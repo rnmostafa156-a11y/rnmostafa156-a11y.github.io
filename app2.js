@@ -599,5 +599,70 @@ async function closeStaleMine(){
 setInterval(() => { heartbeat(); if(camp && !$('campScreen').classList.contains('hidden')) refreshList(); }, 60000);
 document.addEventListener('visibilitychange', () => { if(!document.hidden){ heartbeat(); if(camp && !$('campScreen').classList.contains('hidden')) refreshList(); } });
 
+
+// ====== إضافات آمنة: تسجيل أول دخول + إشعار التحديث + إحصائيات الأدمن ======
+const APP_VER = '7';
+(function(){
+  // 1) تسجيل الاسم أول ما يدخل (مرة واحدة لكل جهاز) - أي فشل يتجاهل بصمت
+  try {
+    const _boot = boot;
+    boot = function(){
+      try {
+        if(nick && localStorage.getItem('ttt_tracked') !== nick){
+          sb.from('app_visitors').upsert({ nickname: nick }, { onConflict: 'nickname', ignoreDuplicates: true })
+            .then(r => { if(r && !r.error) localStorage.setItem('ttt_tracked', nick); }, () => {});
+        }
+      } catch(e) {}
+      return _boot.apply(this, arguments);
+    };
+  } catch(e) {}
+
+  // 2) إشعار "تم عمل تحديث جديد" مرة واحدة بعد كل تحديث
+  try {
+    const old = localStorage.getItem('ttt_ver');
+    if(old !== APP_VER){
+      localStorage.setItem('ttt_ver', APP_VER);
+      if(old !== null || localStorage.getItem('ttt_nick')){
+        const d = document.createElement('div');
+        d.style.cssText = 'position:fixed;top:12px;left:12px;right:12px;max-width:440px;margin:0 auto;z-index:70;background:#1e293b;border:2px solid #fbbf24;border-radius:16px;padding:14px 16px;text-align:center;color:#f1f5f9;box-shadow:0 8px 28px rgba(0,0,0,.5);font-size:1rem;line-height:1.8';
+        d.textContent = '✨ تم عمل تحديث جديد للتطبيق ✨ (دوس للإغلاق)';
+        d.onclick = () => d.remove();
+        document.body.appendChild(d);
+        setTimeout(() => { try { d.remove(); } catch(e) {} }, 9000);
+      }
+    }
+  } catch(e) {}
+
+  // 3) إحصائيات الأدمن: كارت صغير يتضاف فوق شاشة الأدمن
+  try {
+    const _sa = showAdmin;
+    showAdmin = function(){
+      const r = _sa.apply(this, arguments);
+      try { visitorStats(); } catch(e) {}
+      return r;
+    };
+  } catch(e) {}
+})();
+async function visitorStats(){
+  try {
+    const scr = $('adminScreen');
+    if(!scr) return;
+    let c = $('visStats');
+    if(!c){
+      c = document.createElement('div');
+      c.className = 'card'; c.id = 'visStats';
+      scr.insertBefore(c, scr.firstChild);
+    }
+    const { data, error } = await sb.rpc('visitor_stats');
+    if(error || !data){ c.classList.add('hidden'); return; }
+    c.classList.remove('hidden');
+    c.innerHTML = '<h3 class="sec">👥 اللي دخلوا التطبيق</h3>' +
+      '<div class="row"><span>إجمالي اللي دخلوا</span><span class="gold">' + data.entered + '</span></div>' +
+      '<div class="row"><span>دخلوا النهاردة</span><span class="gold">' + data.today + '</span></div>' +
+      '<div class="row"><span>نشيطين (جاوبوا أو ذاكروا)</span><span class="gold">' + data.active + '</span></div>' +
+      '<div class="row"><span>غير نشيطين (دخلوا بس)</span><span class="gold">' + data.inactive + '</span></div>';
+  } catch(e) {}
+}
+
 // البداية
 showMain();
