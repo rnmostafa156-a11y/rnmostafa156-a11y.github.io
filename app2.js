@@ -609,8 +609,8 @@ const APP_VER = '7';
     boot = function(){
       try {
         if(nick && localStorage.getItem('ttt_tracked') !== nick){
-          sb.from('app_visitors').upsert({ nickname: nick }, { onConflict: 'nickname', ignoreDuplicates: true })
-            .then(r => { if(r && !r.error) localStorage.setItem('ttt_tracked', nick); }, () => {});
+          sb.from('app_visitors').insert({ nickname: nick })
+            .then(r => { if(r && (!r.error || r.error.code === '23505')) localStorage.setItem('ttt_tracked', nick); }, () => {});
         }
       } catch(e) {}
       return _boot.apply(this, arguments);
