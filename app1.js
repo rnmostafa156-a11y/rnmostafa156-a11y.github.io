@@ -49,10 +49,10 @@ function showMain(){
 
 async function boot(){
   const { data, error } = await sb.from('camps').select('*').order('created_at', { ascending: false }).limit(1);
-  if(error || !data || data.length === 0){ $('emptyScreen').classList.remove('hidden'); return; }
+  if(error || !data || data.length === 0){ $('emptyScreen').classList.remove('hidden'); try{ checkLatestAnnouncement(); }catch(e){} return; }
   camp = data[0];
   campEnd = new Date(new Date(camp.starts_at).getTime() + camp.duration_minutes * 60000);
-  if(new Date() > campEnd){ $('emptyScreen').classList.remove('hidden'); return; }
+  if(new Date() > campEnd){ $('emptyScreen').classList.remove('hidden'); try{ checkLatestAnnouncement(); }catch(e){} return; }
 
   $('campScreen').classList.remove('hidden');
   $('campName').textContent = camp.name;
@@ -230,7 +230,7 @@ async function checkLatestAnnouncement(){
   if(data && data.length > 0){
     const a = data[0];
     lastAnnId = a.id;
-    const fresh = Date.now() - new Date(a.created_at).getTime() < 30 * 60000;
+    const fresh = Date.now() - new Date(a.created_at).getTime() < 7 * 24 * 3600000;
     if(fresh && localStorage.getItem('ttt_last_ann') !== String(a.id)) showAnnouncement(a.body);
   }
 }
