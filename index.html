@@ -16,25 +16,40 @@
   h1.brand { font-family: 'Great Vibes', cursive; font-size: 2.4rem; color: #fbbf24; margin: 8px 0 2px; }
   .sub { color: #94a3b8; margin-bottom: 16px; }
   .card { background: #1e293b; border-radius: 16px; padding: 20px; width: 100%; max-width: 480px; margin-bottom: 14px; }
-  input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #334155; background: #0f172a; color: #f1f5f9; font-size: 1.1rem; text-align: center; }
+  input, textarea { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #334155; background: #0f172a; color: #f1f5f9; font-size: 1.1rem; text-align: center; }
+  textarea { text-align: right; min-height: 90px; }
   button { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 1.15rem; font-weight: 700; cursor: pointer; margin-top: 10px; }
   .join { background: #22c55e; color: #052e16; }
   .leave { background: #ef4444; color: #fff; }
   .ghost { background: #334155; color: #f1f5f9; }
+  .amber { background: #fbbf24; color: #0f172a; }
   #countdown { font-size: 3rem; font-weight: 800; text-align: center; color: #fbbf24; direction: ltr; }
-  #motivation { text-align: center; padding: 18px; transition: opacity .5s; }
+  #motivation { text-align: center; padding: 18px; }
   #motivation .emoji { font-size: 3rem; }
   #motivation .phrase { font-size: 1.2rem; margin-top: 8px; color: #e2e8f0; }
   .plist { list-style: none; }
-  .plist li { background: #0f172a; border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .plist li { background: #0f172a; border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
   .plist li .in { color: #4ade80; }
-  .row { display: flex; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid #334155; }
+  .row { display: flex; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid #334155; align-items: center; }
   .gold { color: #fbbf24; font-weight: 700; }
   .hidden { display: none; }
   .tabs { display: flex; gap: 8px; width: 100%; max-width: 480px; margin-bottom: 14px; }
   .tabs button { margin-top: 0; flex: 1; background: #334155; color: #f1f5f9; }
   .tabs button.active { background: #fbbf24; color: #0f172a; }
   .streak { text-align: center; color: #fb923c; font-size: 1.1rem; margin-top: 6px; }
+  .mini { width: auto; padding: 8px 14px; font-size: .95rem; margin-top: 0; }
+  #annOverlay { position: fixed; inset: 0; background: rgba(2,6,23,.85); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+  #annOverlay .box { background: #1e293b; border: 2px solid #fbbf24; border-radius: 18px; padding: 26px; max-width: 420px; width: 100%; text-align: center; }
+  #annOverlay .ttl { color: #fbbf24; font-weight: 800; font-size: 1.3rem; margin-bottom: 12px; }
+  #annOverlay .txt { font-size: 1.2rem; line-height: 1.9; white-space: pre-wrap; }
+  .adminLink { text-align: center; margin-top: 4px; }
+  .adminLink button { width: auto; background: none; color: #475569; font-size: .9rem; padding: 6px 10px; }
+  h3.sec { color: #fbbf24; margin: 4px 0 10px; }
+  .campItem { background: #0f172a; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; }
+  .campItem .nm { font-weight: 700; }
+  .campItem .meta { color: #94a3b8; font-size: .9rem; margin-top: 2px; }
+  .campItem .ops { display: flex; gap: 8px; margin-top: 8px; }
+  .campItem .ops button { margin-top: 0; flex: 1; padding: 8px; font-size: .95rem; }
 </style>
 </head>
 <body>
@@ -87,19 +102,74 @@
   <p style="margin-top:8px">مفيش معسكر شغال دلوقتي.. استنى اللي جاي</p>
 </div>
 
+<!-- دخول الأدمن -->
+<div id="loginScreen" class="card hidden">
+  <h3 class="sec" style="text-align:center">دخول الأدمن</h3>
+  <input id="admEmail" type="email" placeholder="الإيميل" style="direction:ltr;text-align:left;margin-bottom:8px">
+  <input id="admPass" type="password" placeholder="الباسورد" style="direction:ltr;text-align:left">
+  <button class="amber" onclick="adminLogin()">دخول</button>
+  <button class="ghost" onclick="showMain()">رجوع</button>
+</div>
+
+<!-- لوحة الأدمن -->
+<div id="adminScreen" class="hidden" style="width:100%;max-width:480px">
+  <div class="card">
+    <h3 class="sec">معسكر جديد</h3>
+    <input id="campNameIn" maxlength="40" placeholder="اسم المعسكر (مثال: معسكر الباطنة)">
+    <input id="campDurIn" type="number" min="5" max="1440" placeholder="المدة بالدقائق (180 = 3 ساعات)" style="margin-top:8px">
+    <input type="hidden" id="editCampId">
+    <button class="join" id="saveCampBtn" onclick="saveCamp()">ابدأ المعسكر دلوقتي</button>
+  </div>
+
+  <div class="card">
+    <h3 class="sec">إعلان لكل الناس</h3>
+    <textarea id="annIn" maxlength="300" placeholder="اكتب الإعلان هنا.. هيظهر فورًا عند كل اللي فاتحين التطبيق"></textarea>
+    <button class="amber" onclick="sendAnnouncement()">ابعت الإعلان</button>
+  </div>
+
+  <div class="card">
+    <h3 class="sec">المعسكرات</h3>
+    <div id="adminCamps"></div>
+  </div>
+
+  <div class="card">
+    <h3 class="sec">الموجودين في المعسكر الحالي</h3>
+    <ul id="adminParts" class="plist"></ul>
+  </div>
+
+  <div class="card">
+    <h3 class="sec">الأعضاء</h3>
+    <div id="adminMembers"></div>
+  </div>
+
+  <button class="ghost" onclick="adminLogout()">خروج من الأدمن</button>
+  <button class="ghost" onclick="showMain()">رجوع للتطبيق</button>
+</div>
+
+<div class="adminLink"><button onclick="showLogin()">دخول الأدمن ⚙️</button></div>
+
+<!-- الإعلان اللحظي -->
+<div id="annOverlay" class="hidden">
+  <div class="box">
+    <div class="ttl">📢 إعلان من مصطفى</div>
+    <div class="txt" id="annText"></div>
+    <button class="amber" onclick="dismissAnn()">تمام</button>
+  </div>
+</div>
+
 <script>
-// ============ الإعدادات: هنحطهم لك جاهزين ============
+// ============ الإعدادات ============
 const SUPABASE_URL = "https://efqvrnbetfctayswjgvq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_2J4LghMDsFriTXfM2hIq2g_V7us-m0p";
-// =====================================================
+// ===================================
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let nick = localStorage.getItem('ttt_nick') || '';
-let camp = null;          // الصف الحالي من جدول camps
-let campEnd = null;       // وقت نهاية المعسكر
+let camp = null;
+let campEnd = null;
 let joined = false;
 let wakeLock = null;
-let channel = null;
+let isAdmin = false;
 
 const MOTIVATION = [
   ['💪', 'ركز دلوقتي.. المستقبل بيتعمل هنا'],
@@ -114,18 +184,26 @@ const MOTIVATION = [
 let motIndex = 0;
 
 function $(id){ return document.getElementById(id); }
+function esc(s){ const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+function hideAll(){
+  ['nameScreen','campScreen','emptyScreen','loginScreen','adminScreen'].forEach(i => $(i).classList.add('hidden'));
+}
 
 function saveNick(){
   const v = $('nickInput').value.trim();
   if(!v) return;
   nick = v;
   localStorage.setItem('ttt_nick', v);
-  $('nameScreen').classList.add('hidden');
+  showMain();
+}
+
+function showMain(){
+  hideAll();
+  if(!nick){ $('nameScreen').classList.remove('hidden'); return; }
   boot();
 }
 
 async function boot(){
-  // هات آخر معسكر اتعمل
   const { data, error } = await sb.from('camps').select('*').order('created_at', { ascending: false }).limit(1);
   if(error || !data || data.length === 0){ $('emptyScreen').classList.remove('hidden'); return; }
   camp = data[0];
@@ -135,9 +213,7 @@ async function boot(){
   $('campScreen').classList.remove('hidden');
   $('campName').textContent = camp.name;
   tick();
-  setInterval(tick, 1000);
 
-  // هل أنا جوه المعسكر؟
   const { data: mine } = await sb.from('participants').select('*')
     .eq('camp_id', camp.id).eq('nickname', nick).is('left_at', null);
   setJoined(mine && mine.length > 0);
@@ -145,13 +221,11 @@ async function boot(){
   await refreshList();
   await refreshBoard();
   await refreshStreak();
-
-  // التحديث اللحظي: أي دخول أو خروج يظهر عند الكل فورًا
-  channel = sb.channel('camp-' + camp.id)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'participants', filter: 'camp_id=eq.' + camp.id },
-        async () => { await refreshList(); })
-    .subscribe();
+  checkLatestAnnouncement();
 }
+
+// عداد تنازلي
+setInterval(() => { if(camp && !$('campScreen').classList.contains('hidden')) tick(); }, 1000);
 
 function tick(){
   const now = new Date();
@@ -168,7 +242,7 @@ function tick(){
 }
 
 function fmt(ms){
-  const s = Math.floor(ms/1000);
+  const s = Math.max(0, Math.floor(ms/1000));
   const h = String(Math.floor(s/3600)).padStart(2,'0');
   const m = String(Math.floor(s%3600/60)).padStart(2,'0');
   const ss = String(s%60).padStart(2,'0');
@@ -183,7 +257,6 @@ function setJoined(v){
 }
 
 async function joinCamp(){
-  // سجّل العضو لو أول مرة
   await sb.from('members').upsert({ nickname: nick }, { onConflict: 'nickname', ignoreDuplicates: true });
   const { error } = await sb.from('participants').insert({ camp_id: camp.id, nickname: nick });
   if(error && error.code !== '23505'){ alert('حصلت مشكلة: ' + error.message); return; }
@@ -210,7 +283,7 @@ async function addStats(mins){
   const today = new Date().toISOString().slice(0,10);
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0,10);
   let streak = row.current_streak;
-  if(row.last_study_date === today){ /* نفس اليوم، ثابت */ }
+  if(row.last_study_date === today){ }
   else if(row.last_study_date === yesterday){ streak += 1; }
   else { streak = 1; }
   const best = Math.max(streak, row.best_streak);
@@ -224,7 +297,8 @@ async function addStats(mins){
 }
 
 async function refreshList(){
-  const { data } = await sb.from('participants').select('nickname, joined_at')
+  if(!camp) return;
+  const { data } = await sb.from('participants').select('id, nickname, joined_at')
     .eq('camp_id', camp.id).is('left_at', null).order('joined_at');
   const list = $('plist');
   list.innerHTML = '';
@@ -235,6 +309,7 @@ async function refreshList(){
     list.appendChild(li);
   });
   $('pcount').textContent = (data || []).length;
+  renderAdminParts(data || []);
 }
 
 async function refreshBoard(){
@@ -268,33 +343,178 @@ function showTab(t){
   if(!campTab) refreshBoard();
 }
 
-// الصور التحفيزية بتتغير كل 20 ثانية
+// الصور التحفيزية
 setInterval(() => {
   motIndex = (motIndex + 1) % MOTIVATION.length;
   $('motEmoji').textContent = MOTIVATION[motIndex][0];
   $('motPhrase').textContent = MOTIVATION[motIndex][1];
 }, 20000);
 
-// خلي الشاشة واخدة وش الطالب طول ما هو جوه المعسكر
+// قفل الشاشة
 async function keepScreenOn(){
-  try {
-    if('wakeLock' in navigator){ wakeLock = await navigator.wakeLock.request('screen'); }
-  } catch(e) { /* مش مشكلة */ }
+  try { if('wakeLock' in navigator){ wakeLock = await navigator.wakeLock.request('screen'); } } catch(e) {}
 }
 function releaseScreen(){ try { if(wakeLock) wakeLock.release(); wakeLock = null; } catch(e) {} }
 document.addEventListener('visibilitychange', () => {
   if(document.visibilityState === 'visible' && joined) keepScreenOn();
 });
 
-function esc(s){
-  const d = document.createElement('div');
-  d.textContent = s;
-  return d.innerHTML;
+// ================== الإعلانات ==================
+function showAnnouncement(t){
+  $('annText').textContent = t;
+  $('annOverlay').classList.remove('hidden');
+}
+function dismissAnn(){
+  $('annOverlay').classList.add('hidden');
+  localStorage.setItem('ttt_last_ann', String(lastAnnId || ''));
+}
+let lastAnnId = null;
+async function checkLatestAnnouncement(){
+  const { data } = await sb.from('announcements').select('id, body, created_at').order('created_at', { ascending: false }).limit(1);
+  if(data && data.length > 0){
+    const a = data[0];
+    lastAnnId = a.id;
+    const fresh = Date.now() - new Date(a.created_at).getTime() < 30 * 60000;
+    if(fresh && localStorage.getItem('ttt_last_ann') !== String(a.id)) showAnnouncement(a.body);
+  }
 }
 
+// ================== الأدمن ==================
+function showLogin(){
+  if(isAdmin){ showAdmin(); return; }
+  hideAll();
+  $('loginScreen').classList.remove('hidden');
+}
+
+async function adminLogin(){
+  const email = $('admEmail').value.trim();
+  const pass = $('admPass').value;
+  if(!email || !pass){ alert('اكتب الإيميل والباسورد'); return; }
+  const { error } = await sb.auth.signInWithPassword({ email: email, password: pass });
+  if(error){
+    if(confirm('مفيش حساب بالإيميل ده أو الباسورد غلط.\nلو دي أول مرة ليك كأدمن: دوس OK عشان نعملك حساب جديد بنفس الإيميل والباسورد.')){
+      const r = await sb.auth.signUp({ email: email, password: pass });
+      if(r.error){ alert('مشكلة: ' + r.error.message); return; }
+      if(!r.data.session){ alert('اتعمل الحساب. سيبك من أي إيميل تأكيد وادخل تاني بنفس الباسورد.'); return; }
+    } else { return; }
+  }
+}
+
+function showAdmin(){
+  hideAll();
+  $('adminScreen').classList.remove('hidden');
+  loadAdminData();
+}
+
+async function adminLogout(){
+  await sb.auth.signOut();
+  showMain();
+}
+
+sb.auth.onAuthStateChange((event, session) => {
+  isAdmin = !!session;
+  if(session && !$('loginScreen').classList.contains('hidden')) showAdmin();
+});
+
+async function saveCamp(){
+  const name = $('campNameIn').value.trim();
+  const dur = parseInt($('campDurIn').value, 10);
+  const editId = $('editCampId').value;
+  if(!name || !dur){ alert('اكتب اسم المعسكر والمدة'); return; }
+  if(editId){
+    const { error } = await sb.from('camps').update({ name: name, duration_minutes: dur }).eq('id', editId);
+    if(error){ alert('مشكلة: ' + error.message); return; }
+  } else {
+    const { error } = await sb.from('camps').insert({ name: name, duration_minutes: dur, starts_at: new Date().toISOString() });
+    if(error){ alert('مشكلة: ' + error.message); return; }
+  }
+  $('campNameIn').value = ''; $('campDurIn').value = ''; $('editCampId').value = '';
+  $('saveCampBtn').textContent = 'ابدأ المعسكر دلوقتي';
+  loadAdminData();
+}
+
+function editCamp(id, name, dur){
+  $('editCampId').value = id;
+  $('campNameIn').value = name;
+  $('campDurIn').value = dur;
+  $('saveCampBtn').textContent = 'احفظ التعديل';
+  window.scrollTo(0, 0);
+}
+
+async function stopCamp(id){
+  if(!confirm('متأكد إنك عايز تمسح المعسكر ده؟ كل الموجودين فيه هيتشالوا.')) return;
+  const { error } = await sb.from('camps').delete().eq('id', id);
+  if(error){ alert('مشكلة: ' + error.message); return; }
+  loadAdminData();
+}
+
+async function sendAnnouncement(){
+  const body = $('annIn').value.trim();
+  if(!body){ alert('اكتب الإعلان الأول'); return; }
+  const { error } = await sb.from('announcements').insert({ body: body });
+  if(error){ alert('مشكلة: ' + error.message); return; }
+  $('annIn').value = '';
+  alert('الإعلان اتبعت ✅');
+}
+
+async function kickParticipant(id){
+  const { error } = await sb.from('participants').update({ left_at: new Date().toISOString() }).eq('id', id);
+  if(error){ alert('مشكلة: ' + error.message); return; }
+  refreshList();
+}
+
+async function loadAdminData(){
+  const { data: camps } = await sb.from('camps').select('*').order('created_at', { ascending: false }).limit(10);
+  const ac = $('adminCamps');
+  ac.innerHTML = '';
+  (camps || []).forEach(c => {
+    const end = new Date(new Date(c.starts_at).getTime() + c.duration_minutes * 60000);
+    const live = new Date() < end;
+    const d = document.createElement('div');
+    d.className = 'campItem';
+    d.innerHTML = '<div class="nm">' + esc(c.name) + (live ? ' 🟢' : ' ⚫') + '</div>' +
+      '<div class="meta">' + c.duration_minutes + ' دقيقة · بدأ ' + new Date(c.starts_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) + '</div>' +
+      '<div class="ops"><button class="ghost" onclick="editCamp(\'' + c.id + '\', \'' + esc(c.name).replace(/'/g, '') + '\', ' + c.duration_minutes + ')">تعديل</button>' +
+      '<button class="leave" onclick="stopCamp(\'' + c.id + '\')">إنهاء ومسح</button></div>';
+    ac.appendChild(d);
+  });
+
+  const { data: members } = await sb.from('members').select('*').order('total_minutes', { ascending: false });
+  const am = $('adminMembers');
+  am.innerHTML = '';
+  (members || []).forEach(m => {
+    const d = document.createElement('div');
+    d.className = 'row';
+    d.innerHTML = '<span>' + esc(m.nickname) + '</span><span>' + m.total_minutes + ' د · 🔥' + m.current_streak + '</span>';
+    am.appendChild(d);
+  });
+}
+
+function renderAdminParts(list){
+  const ap = $('adminParts');
+  if(!ap) return;
+  ap.innerHTML = '';
+  list.forEach(p => {
+    const li = document.createElement('li');
+    const t = new Date(p.joined_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    li.innerHTML = '<span>' + esc(p.nickname) + ' <span class="in">' + t + '</span></span>' +
+      '<button class="leave mini" onclick="kickParticipant(\'' + p.id + '\')">اخراج</button>';
+    ap.appendChild(li);
+  });
+}
+
+// ================== التحديث اللحظي ==================
+sb.channel('live-everything')
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'participants' }, async () => { await refreshList(); })
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'camps' }, () => { if(nick && $('adminScreen').classList.contains('hidden')) showMain(); })
+  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, (payload) => {
+      lastAnnId = payload.new.id;
+      showAnnouncement(payload.new.body);
+  })
+  .subscribe();
+
 // البداية
-if(!nick){ $('nameScreen').classList.remove('hidden'); }
-else { boot(); }
+showMain();
 </script>
 </body>
-</html>
+     </html>
