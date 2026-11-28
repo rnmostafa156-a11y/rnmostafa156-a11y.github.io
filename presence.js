@@ -464,7 +464,7 @@ const endOf = c => new Date(c.starts_at).getTime() + c.duration_minutes * 60000;
 let upcoming = [], todayN = 0;
 async function pick(){
 const r = await sb.from('camps').select('*').order('starts_at', { ascending: false }).limit(30);
-if(!r || r.error || !r.data) return null;
+if(!r || r.error || !r.data) return undefined;
 const t0 = new Date(); t0.setHours(0, 0, 0, 0); const t1 = t0.getTime() + 86400000;
 todayN = r.data.filter(c => { const s = new Date(c.starts_at).getTime(); return s >= t0.getTime() && s < t1; }).length;
 upcoming = r.data.filter(c => endOf(c) > Date.now()).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
@@ -504,26 +504,40 @@ c.appendChild(d);
 });
 } catch(e) {}
 }
-const _boot = boot;
 boot = async function(){
-try {
-const c = await pick();
+window.__tttForce = true;
+let c;
+for(let i = 0; i < 3; i++){ try { const x = await pick(); if(x !== undefined){ c = x; break; } } catch(e) {} await new Promise(r => setTimeout(r, 700 * (i + 1))); }
+if(c === undefined){
+if(camp && Date.now() < endOf(camp)){ $$('campScreen').classList.remove('hidden'); try { tick(); } catch(e) {} return; }
+$$('emptyScreen').classList.remove('hidden');
+setTimeout(() => { try { if(!$$('emptyScreen').classList.contains('hidden') && $$('campScreen').classList.contains('hidden')) showMain(); } catch(e) {} }, 8000);
+return;
+}
 if(!c){ render(); $$('emptyScreen').classList.remove('hidden'); try { checkLatestAnnouncement(); } catch(e) {} return; }
 camp = c;
 campEnd = new Date(endOf(c));
 $$('campScreen').classList.remove('hidden');
 $$('campName').textContent = camp.name;
-tick();
-render();
-const stillOpen = await closeStaleMine();
-setJoined(!!stillOpen);
-heartbeat();
-await refreshList();
-await refreshBoard();
-await refreshStreak();
-checkLatestAnnouncement();
-} catch(e) { try { return _boot.apply(this, arguments); } catch(e2) {} }
+try { tick(); } catch(e) {}
+try { render(); } catch(e) {}
+try { const stillOpen = await closeStaleMine(); setJoined(!!stillOpen); } catch(e) {}
+try { heartbeat(); } catch(e) {}
+try { await refreshList(); } catch(e) {}
+try { await refreshBoard(); } catch(e) {}
+try { await refreshStreak(); } catch(e) {}
+try { checkLatestAnnouncement(); } catch(e) {}
 };
+async function fixLoad(){
+try {
+if(!nick || (typeof isAdmin !== 'undefined' && isAdmin)) return;
+if(!$$('adminScreen').classList.contains('hidden') || !$$('loginScreen').classList.contains('hidden') || !$$('nameScreen').classList.contains('hidden')) return;
+if($$('campScreen').classList.contains('hidden') && $$('emptyScreen').classList.contains('hidden')) return;
+const c = await pick();
+if(c && (!camp || String(c.id) !== String(camp.id))) showMain();
+} catch(e) {}
+}
+[1500, 4000, 9000, 16000].forEach(ms => setTimeout(fixLoad, ms));
 setInterval(() => {
 try {
 if(!nick || !camp) return;
