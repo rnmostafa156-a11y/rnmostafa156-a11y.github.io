@@ -128,6 +128,36 @@
   </div>
 
   <div class="card">
+    <h3 class="sec">صانع الأسئلة</h3>
+    <div id="keyStatus" class="sub" style="margin-bottom:6px"></div>
+    <input id="keyIn" type="password" placeholder="مفتاح Gemini (بيتحفظ مرة واحدة)" style="direction:ltr;text-align:left">
+    <button class="ghost" onclick="saveKey()">احفظ المفتاح</button>
+    <select id="qMode" onchange="qModeChanged()" style="width:100%;padding:12px;margin-top:10px;border-radius:12px;font-size:1.05rem">
+      <option value="mcq">اختيارات (MCQ)</option>
+      <option value="tf">صح / غلط</option>
+      <option value="mix">مخلوط بعدد محدد</option>
+    </select>
+    <div id="qCountBox"><input id="qCount" type="number" min="1" max="100" onchange="saveQSettings();qStatusLine()" placeholder="عدد الأسئلة" style="margin-top:8px"></div>
+    <div id="qMixBox" class="hidden"><input id="qMcq" type="number" min="0" max="100" onchange="saveQSettings();qStatusLine()" placeholder="عدد الاختيارات" style="margin-top:8px"><input id="qTf" type="number" min="0" max="100" onchange="saveQSettings();qStatusLine()" placeholder="عدد صح/غلط" style="margin-top:8px"></div>
+    <textarea id="qInstr" onchange="saveQSettings()" placeholder="تعليمات إضافية (الموضوع، الصعوبة...) اختياري" style="margin-top:8px;min-height:60px"></textarea>
+    <button class="ghost" onclick="qResetInstr()">امسح التعليمات</button>
+    <textarea id="srcText" placeholder="الصق المادة (نص) هنا" style="margin-top:8px"></textarea>
+    <input id="srcFile" type="file" multiple accept=".txt,.pdf,image/*" onchange="srcFilesChanged()" style="margin-top:8px">
+    <div id="srcInfo" class="sub"></div>
+    <button class="amber" onclick="makeQuestions()">اعمل الأسئلة</button>
+    <div id="genState" class="sub" style="margin-top:8px"></div>
+    <div id="genList"></div>
+    <div id="genActions" class="hidden">
+      <button class="join" onclick="publishQs()">انشر للأعضاء</button>
+      <button class="ghost" onclick="cancelQs()">إلغاء</button>
+    </div>
+    <div id="qStatus" class="sub" style="margin-top:10px"></div>
+    <h3 class="sec" style="margin-top:12px">نتايج آخر 15 سؤال</h3>
+    <div id="qStats"></div>
+    <button class="leave" onclick="clearQuiz()">امسح كل الأسئلة المنشورة</button>
+  </div>
+
+  <div class="card">
     <h3 class="sec">المعسكرات</h3>
     <div id="adminCamps"></div>
   </div>
@@ -146,6 +176,24 @@
   <button class="ghost" onclick="showMain()">رجوع للتطبيق</button>
 </div>
 
+<!-- شاشة الأسئلة -->
+<div id="quizScreen" class="hidden" style="width:100%;max-width:480px">
+  <div class="card">
+    <h3 class="sec" style="text-align:center">📝 الأسئلة</h3>
+    <div id="quizScore" class="streak"></div>
+    <p id="quizQ" style="font-size:1.15rem;line-height:1.8;margin:14px 0;direction:ltr;text-align:left"></p>
+    <div id="quizOpts"></div>
+    <p id="quizExp" style="margin-top:12px;line-height:1.8"></p>
+    <button id="quizNext" class="amber hidden" onclick="nextQ()">السؤال اللي بعده</button>
+  </div>
+  <div class="card">
+    <h3 class="sec">ترتيب الأسئلة</h3>
+    <div id="quizBoard"></div>
+  </div>
+  <button class="ghost" onclick="showMain()">رجوع</button>
+</div>
+
+<div class="adminLink" id="quizLink"><button onclick="showQuiz()" style="color:#fbbf24">📝 الأسئلة</button></div>
 <div class="adminLink hidden" id="adminLink"><button onclick="showLogin()">دخول الأدمن ⚙️</button></div>
 
 <!-- الإعلان اللحظي -->
@@ -186,7 +234,7 @@ let motIndex = 0;
 function $(id){ return document.getElementById(id); }
 function esc(s){ const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
 function hideAll(){
-  ['nameScreen','campScreen','emptyScreen','loginScreen','adminScreen'].forEach(i => $(i).classList.add('hidden'));
+  ['nameScreen','campScreen','emptyScreen','loginScreen','adminScreen','quizScreen'].forEach(i => $(i).classList.add('hidden'));
 }
 
 function saveNick(){
@@ -214,9 +262,9 @@ async function boot(){
   $('campName').textContent = camp.name;
   tick();
 
-  const { data: mine } = await sb.from('participants').select('*')
-    .eq('camp_id', camp.id).eq('nickname', nick).is('left_at', null);
-  setJoined(mine && mine.length > 0);
+  const stillOpen = await closeStaleMine();
+  setJoined(!!stillOpen);
+  heartbeat();
 
   await refreshList();
   await refreshBoard();
@@ -227,7 +275,15 @@ async function boot(){
 // عداد تنازلي
 setInterval(() => { if(camp && !$('campScreen').classList.contains('hidden')) tick(); }, 1000);
 
+let myJoinedAt = null, myBase = 0, myStreakN = 0;
+function liveMine(){
+  const el = $('myStreak');
+  if(!el) return;
+  const cur = myJoinedAt ? Math.max(0, Math.floor((Date.now() - myJoinedAt)/60000)) : 0;
+  el.textContent = '🔥 ستريك ' + myStreakN + ' يوم · مجموعك ' + (myBase + cur) + ' دقيقة' + (myJoinedAt ? ' (الجلسة دلوقتي ' + cur + ' د)' : '');
+}
 function tick(){
+  liveMine();
   const now = new Date();
   const start = new Date(camp.starts_at);
   if(now < start){
@@ -258,7 +314,7 @@ function setJoined(v){
 
 async function joinCamp(){
   await sb.from('members').upsert({ nickname: nick }, { onConflict: 'nickname', ignoreDuplicates: true });
-  const { error } = await sb.from('participants').insert({ camp_id: camp.id, nickname: nick });
+  const { error } = await sb.from('participants').insert({ camp_id: camp.id, nickname: nick, last_seen: new Date().toISOString() });
   if(error && error.code !== '23505'){ alert('حصلت مشكلة: ' + error.message); return; }
   setJoined(true);
 }
@@ -298,11 +354,14 @@ async function addStats(mins){
 
 async function refreshList(){
   if(!camp) return;
-  const { data } = await sb.from('participants').select('id, nickname, joined_at')
+  const { data: all } = await sb.from('participants').select('id, nickname, joined_at, last_seen')
     .eq('camp_id', camp.id).is('left_at', null).order('joined_at');
+  const data = (all || []).filter(p => Date.now() - new Date(p.last_seen || p.joined_at).getTime() < STALE_MS);
   const list = $('plist');
   list.innerHTML = '';
+  myJoinedAt = null;
   (data || []).forEach(p => {
+    if(p.nickname === nick) myJoinedAt = new Date(p.joined_at).getTime();
     const li = document.createElement('li');
     const t = new Date(p.joined_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
     li.innerHTML = '<span>' + esc(p.nickname) + '</span><span class="in">دخل ' + t + '</span>';
@@ -330,7 +389,7 @@ async function refreshBoard(){
 async function refreshStreak(){
   const { data } = await sb.from('members').select('current_streak, total_minutes').eq('nickname', nick).limit(1);
   if(data && data.length > 0){
-    $('myStreak').textContent = '🔥 ستريك ' + data[0].current_streak + ' يوم · مجموعك ' + data[0].total_minutes + ' دقيقة';
+    myBase = data[0].total_minutes; myStreakN = data[0].current_streak; liveMine();
   }
 }
 
@@ -421,6 +480,7 @@ function showAdmin(){
   hideAll();
   $('adminScreen').classList.remove('hidden');
   loadAdminData();
+  loadQSettings(); loadKeyStatus(); qStatusLine(); loadQuizStats();
 }
 
 async function adminLogout(){
@@ -544,8 +604,394 @@ sb.channel('live-everything')
   })
   .subscribe();
 
+// ================== صانع الأسئلة (زي البوت) ==================
+const GEM_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+const GEM_BATCH = 15, GEM_MAX_CHARS = 60000;
+let geminiKey = null, genQs = [], genBusy = false;
+let srcParts = [], srcText = '';
+
+function tfPrompt(text, instr, n, previous){
+  const prev = previous.length ? 'Already written, do NOT repeat or rephrase these:\n- ' + previous.slice(-80).join('\n- ') + '\n\n' : '';
+  return 'You are a nursing exam question writer. Create exactly ' + n + ' TRUE/FALSE statements from the material below, in ENGLISH. ' +
+    'Each is ONE clear factual statement (a short sentence, no question mark) that is either true or false according to the material. ' +
+    'Make about half true and half false. False ones must be plausible but wrong, never silly.\n' +
+    'EXTRA INSTRUCTIONS: ' + (instr || 'none') + '\n\n' + prev +
+    'Return ONLY a JSON array like: [{"question": "statement", "answer": true, "explanation": "..."}]\n' +
+    'Rules: statement under 250 characters, answer is true or false (JSON boolean), explanation under 200 characters. Use only the material. Cover different parts of it.\n\nTEXT:\n' + text;
+}
+function mcqPrompt(text, instr, n, previous){
+  const prev = previous.length ? 'Already written, do NOT repeat or rephrase these:\n- ' + previous.slice(-80).join('\n- ') + '\n\n' : '';
+  return 'You are a nursing exam question writer. Create exactly ' + n + ' multiple choice questions from the material below, in ENGLISH. ' +
+    'Each has one clear question with exactly 4 options and exactly one correct answer. Wrong options must be plausible.\n' +
+    'EXTRA INSTRUCTIONS: ' + (instr || 'none') + '\n\n' + prev +
+    'Return ONLY a JSON array like: [{"question": "...", "options": ["A", "B", "C", "D"], "answer": 0, "explanation": "..."}]\n' +
+    'Rules: question under 250 characters, answer = 0-based index of the correct option, explanation under 200 characters. Use only the material. Cover different parts of it.\n\nTEXT:\n' + text;
+}
+
+function parseQuestions(raw){
+  let s = String(raw || '').trim().replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/, '').trim();
+  let data;
+  try { data = JSON.parse(s); }
+  catch(e){
+    const a = s.indexOf('['), b = s.lastIndexOf(']');
+    if(a < 0 || b <= a) return [];
+    try { data = JSON.parse(s.slice(a, b + 1)); } catch(e2){ return []; }
+  }
+  if(data && !Array.isArray(data)) data = data.questions || [];
+  return Array.isArray(data) ? data : [];
+}
+
+function normalizeQ(q, kind){
+  try{
+    if(!q || !q.question) return null;
+    const question = String(q.question).trim();
+    const explanation = String(q.explanation || '').trim().slice(0, 200);
+    if(kind === 'tf'){
+      let a = q.answer;
+      if(typeof a === 'string') a = ['true','t','yes','1'].includes(a.trim().toLowerCase());
+      return { kind: 'tf', question: question, options: ['True', 'False'], answer: a ? 0 : 1, explanation: explanation };
+    }
+    const opts = (q.options || []).map(o => String(o)).slice(0, 10);
+    if(opts.length < 2) return null;
+    let idx = q.answer;
+    if(typeof idx === 'string'){
+      const u = idx.trim().toUpperCase();
+      idx = u ? 'ABCD'.indexOf(u[0]) : -1;
+      if(idx < 0 || u.length > 1){
+        idx = opts.findIndex(o => o.trim().toUpperCase() === u);
+      }
+    }
+    if(!Number.isInteger(idx) || idx < 0 || idx >= opts.length) return null;
+    return { kind: 'mcq', question: question, options: opts, answer: idx, explanation: explanation };
+  }catch(e){ return null; }
+}
+
+async function callGemini(parts){
+  const key = await getKey();
+  if(!key) throw new Error('مفيش مفتاح Gemini. احفظه الأول.');
+  let lastErr = 'unknown';
+  for(const m of GEM_MODELS){
+    try{
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(key), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.7 } })
+      });
+      if(!r.ok){ lastErr = m + ' ' + r.status; continue; }
+      const j = await r.json();
+      const cand = j.candidates && j.candidates[0];
+      const txt = cand && cand.content && cand.content.parts ? cand.content.parts.map(p => p.text || '').join('') : '';
+      if(txt) return txt;
+      lastErr = m + ' empty';
+    }catch(e){ lastErr = m + ' ' + (e.message || e); }
+  }
+  throw new Error('Gemini مردش (' + lastErr + ')');
+}
+
+async function genOne(kind, n, instr){
+  const out = [];
+  const seen = new Set();
+  let fails = 0;
+  const base = srcText.slice(0, GEM_MAX_CHARS);
+  while(out.length < n && fails < 3){
+    const batch = Math.min(GEM_BATCH, n - out.length);
+    const prompt = (kind === 'tf' ? tfPrompt : mcqPrompt)(base || '(see attached files)', instr, batch, out.map(x => x.question));
+    const raw = await callGemini(srcParts.concat([{ text: prompt }]));
+    let added = 0;
+    for(const q of parseQuestions(raw)){
+      const z = normalizeQ(q, kind);
+      if(!z) continue;
+      const k = z.question.toLowerCase();
+      if(seen.has(k)) continue;
+      seen.add(k); out.push(z); added++;
+      if(out.length >= n) break;
+    }
+    if(added === 0) fails++;
+  }
+  return out;
+}
+
+async function getKey(){
+  if(geminiKey) return geminiKey;
+  const { data } = await sb.from('app_secrets').select('value').eq('key', 'gemini').limit(1);
+  if(data && data.length) geminiKey = data[0].value;
+  return geminiKey;
+}
+
+// ---------- واجهة الأدمن للأسئلة ----------
+function qSetting(k, d){ const v = localStorage.getItem('ttt_q_' + k); return v == null ? d : v; }
+function loadQSettings(){
+  $('qMode').value = qSetting('mode', 'mcq');
+  $('qCount').value = qSetting('count', '10');
+  $('qMcq').value = qSetting('mcq', '10');
+  $('qTf').value = qSetting('tf', '10');
+  $('qInstr').value = qSetting('instr', '');
+  qModeChanged();
+}
+function saveQSettings(){
+  localStorage.setItem('ttt_q_mode', $('qMode').value);
+  localStorage.setItem('ttt_q_count', $('qCount').value);
+  localStorage.setItem('ttt_q_mcq', $('qMcq').value);
+  localStorage.setItem('ttt_q_tf', $('qTf').value);
+  localStorage.setItem('ttt_q_instr', $('qInstr').value);
+}
+function qModeChanged(){
+  const mix = $('qMode').value === 'mix';
+  $('qMixBox').classList.toggle('hidden', !mix);
+  $('qCountBox').classList.toggle('hidden', mix);
+  saveQSettings();
+  qStatusLine();
+}
+function qResetInstr(){ $('qInstr').value = ''; saveQSettings(); qStatusLine(); }
+async function qStatusLine(){
+  const mode = { mcq: 'اختيارات فقط', tf: 'صح/غلط فقط', mix: 'مخلوط' }[$('qMode').value];
+  const n = $('qMode').value === 'mix' ? ($('qMcq').value + ' اختيارات + ' + $('qTf').value + ' صح/غلط') : ($('qCount').value + ' سؤال');
+  const { count } = await sb.from('quiz_questions').select('id', { count: 'exact', head: true });
+  $('qStatus').textContent = 'النمط: ' + mode + ' | العدد: ' + n + ' | منشور: ' + (count || 0);
+}
+async function loadKeyStatus(){
+  const { data } = await sb.from('app_secrets').select('key').eq('key', 'gemini').limit(1);
+  $('keyStatus').textContent = (data && data.length) ? 'المفتاح محفوظ ✅' : 'مفيش مفتاح لسه';
+}
+async function saveKey(){
+  const v = $('keyIn').value.trim();
+  if(!v){ alert('الصق المفتاح الأول'); return; }
+  const { error } = await sb.from('app_secrets').upsert({ key: 'gemini', value: v });
+  if(error){ alert('مشكلة: ' + error.message); return; }
+  geminiKey = v;
+  $('keyIn').value = '';
+  loadKeyStatus();
+  alert('المفتاح اتحفظ ✅');
+}
+function readB64(file){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1]);
+    r.onerror = () => rej(new Error('مقدرتش أقرأ الملف'));
+    r.readAsDataURL(file);
+  });
+}
+function readTxt(file){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.onerror = () => rej(new Error('مقدرتش أقرأ الملف'));
+    r.readAsText(file);
+  });
+}
+async function srcFilesChanged(){
+  srcParts = []; srcText = '';
+  const files = $('srcFile').files;
+  let names = [];
+  for(const f of files){
+    if(f.size > 15 * 1024 * 1024){ alert('الملف ' + f.name + ' كبير (أكتر من 15MB)'); continue; }
+    names.push(f.name);
+    if(/\.txt$/i.test(f.name) || f.type === 'text/plain'){ srcText += '\n' + await readTxt(f); }
+    else {
+      const mt = f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'image/jpeg');
+      srcParts.push({ inline_data: { mime_type: mt, data: await readB64(f) } });
+    }
+  }
+  $('srcInfo').textContent = names.length ? ('الملفات: ' + names.join('، ')) : '';
+}
+async function makeQuestions(){
+  if(genBusy) return;
+  const pasted = $('srcText').value.trim();
+  const fullText = (srcText + '\n' + pasted).trim();
+  srcText = fullText;
+  if(!fullText && srcParts.length === 0){ alert('الصق نص أو اختار ملف (PDF / صورة / txt) الأول'); return; }
+  saveQSettings();
+  const instr = $('qInstr').value.trim();
+  const mode = $('qMode').value;
+  genBusy = true;
+  const frames = ['▱▱▱▱▱','▰▱▱▱▱','▰▰▱▱▱','▰▰▰▱▱','▰▰▰▰▱','▰▰▰▰▰'];
+  let fi = 0;
+  const st = $('genState');
+  const timer = setInterval(() => { st.textContent = '⏳ بعمل الأسئلة... ' + frames[fi++ % frames.length]; }, 700);
+  try{
+    let out = [];
+    if(mode === 'mix'){
+      const a = Math.max(0, parseInt($('qMcq').value, 10) || 0), b = Math.max(0, parseInt($('qTf').value, 10) || 0);
+      if(a + b < 1) throw new Error('اكتب عدد الأسئلة');
+      const m = a ? await genOne('mcq', a, instr) : [];
+      const t = b ? await genOne('tf', b, instr) : [];
+      let i = 0, j = 0;
+      while(i < m.length || j < t.length){ if(i < m.length) out.push(m[i++]); if(j < t.length) out.push(t[j++]); }
+    } else {
+      const n = Math.max(1, parseInt($('qCount').value, 10) || 10);
+      out = await genOne(mode, n, instr);
+    }
+    genQs = out;
+    st.textContent = out.length ? ('تمام: ' + out.length + ' سؤال جاهزين للمراجعة. لسه مفيش حاجة اتنشرت.') : 'معرفتش أطلع أسئلة. جرب نص أوضح.';
+    renderGen();
+  }catch(e){
+    st.textContent = 'مشكلة: ' + (e.message || e);
+  }finally{
+    clearInterval(timer);
+    genBusy = false;
+  }
+}
+function renderGen(){
+  const box = $('genList');
+  box.innerHTML = '';
+  genQs.forEach((q, i) => {
+    const d = document.createElement('div');
+    d.className = 'campItem';
+    const t = document.createElement('div');
+    t.className = 'nm';
+    t.textContent = (i + 1) + '. ' + q.question;
+    d.appendChild(t);
+    q.options.forEach((o, k) => {
+      const m = document.createElement('div');
+      m.className = 'meta';
+      m.style.direction = 'ltr'; m.style.textAlign = 'left';
+      m.textContent = (k === q.answer ? '✅ ' : '• ') + o;
+      d.appendChild(m);
+    });
+    const rm = document.createElement('button');
+    rm.className = 'ghost mini';
+    rm.style.marginTop = '8px';
+    rm.textContent = 'شيل السؤال ده';
+    rm.onclick = () => { genQs.splice(i, 1); renderGen(); };
+    d.appendChild(rm);
+    box.appendChild(d);
+  });
+  $('genActions').classList.toggle('hidden', genQs.length === 0);
+}
+async function publishQs(){
+  if(!genQs.length) return;
+  const rows = genQs.map(q => ({ kind: q.kind, question: q.question, options: q.options, answer: q.answer, explanation: q.explanation, published: true }));
+  const { error } = await sb.from('quiz_questions').insert(rows);
+  if(error){ alert('مشكلة: ' + error.message); return; }
+  alert('اتنشر ' + rows.length + ' سؤال ✅ الأعضاء هيلاقوهم في زرار الأسئلة.');
+  genQs = []; renderGen(); $('genState').textContent = '';
+  qStatusLine(); loadQuizStats();
+}
+function cancelQs(){ genQs = []; renderGen(); $('genState').textContent = 'اتلغت. مفيش حاجة اتنشرت.'; }
+async function clearQuiz(){
+  if(!confirm('تمسح كل الأسئلة المنشورة ونتايج الأعضاء فيها؟')) return;
+  const { error } = await sb.from('quiz_questions').delete().not('id', 'is', null);
+  if(error){ alert('مشكلة: ' + error.message); return; }
+  qStatusLine(); loadQuizStats();
+}
+async function loadQuizStats(){
+  const { data: qs } = await sb.from('quiz_questions').select('id, question').order('created_at', { ascending: false }).limit(15);
+  const box = $('qStats');
+  box.innerHTML = '';
+  if(!qs || !qs.length){ box.textContent = 'مفيش أسئلة منشورة.'; return; }
+  const { data: ans } = await sb.from('quiz_answers').select('qid, correct').in('qid', qs.map(q => q.id));
+  qs.forEach(q => {
+    const a = (ans || []).filter(x => x.qid === q.id);
+    const ok = a.filter(x => x.correct).length;
+    const d = document.createElement('div');
+    d.className = 'row';
+    const l = document.createElement('span'); l.textContent = q.question.slice(0, 45); l.style.fontSize = '.9rem';
+    const r = document.createElement('span'); r.textContent = ok + '/' + a.length; r.className = 'gold';
+    d.appendChild(l); d.appendChild(r); box.appendChild(d);
+  });
+}
+
+// ---------- شاشة الأسئلة للأعضاء ----------
+let quizList = [], quizIdx = 0, quizScore = 0, quizTotalAns = 0, quizAnswered = false;
+async function showQuiz(){
+  if(!nick){ showMain(); return; }
+  hideAll();
+  $('quizScreen').classList.remove('hidden');
+  $('quizQ').textContent = 'بحمّل...';
+  $('quizOpts').innerHTML = '';
+  $('quizExp').textContent = '';
+  $('quizNext').classList.add('hidden');
+  const [r1, r2] = await Promise.all([
+    sb.from('quiz_questions').select('*').eq('published', true).order('created_at', { ascending: true }).limit(500),
+    sb.from('quiz_answers').select('qid, correct').eq('nickname', nick).limit(5000)
+  ]);
+  const done = new Set((r2.data || []).map(a => a.qid));
+  quizScore = (r2.data || []).filter(a => a.correct).length;
+  quizTotalAns = (r2.data || []).length;
+  quizList = (r1.data || []).filter(q => !done.has(q.id));
+  quizIdx = 0;
+  renderQuiz();
+  loadQuizBoard();
+}
+function renderQuiz(){
+  $('quizScore').textContent = 'نتيجتك: ' + quizScore + ' / ' + quizTotalAns;
+  $('quizOpts').innerHTML = '';
+  $('quizExp').textContent = '';
+  $('quizNext').classList.add('hidden');
+  quizAnswered = false;
+  if(quizIdx >= quizList.length){
+    $('quizQ').textContent = quizTotalAns ? 'خلصت كل الأسئلة 🎉 استنى أسئلة جديدة.' : 'مفيش أسئلة لسه.';
+    return;
+  }
+  const q = quizList[quizIdx];
+  $('quizQ').textContent = '(' + (quizIdx + 1) + '/' + quizList.length + ') ' + q.question;
+  const opts = Array.isArray(q.options) ? q.options : [];
+  opts.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.className = 'ghost';
+    b.style.direction = 'ltr'; b.style.textAlign = 'left';
+    b.textContent = o;
+    b.onclick = () => pickAns(i, b);
+    $('quizOpts').appendChild(b);
+  });
+}
+async function pickAns(i, btn){
+  if(quizAnswered) return;
+  quizAnswered = true;
+  const q = quizList[quizIdx];
+  const ok = i === q.answer;
+  const btns = $('quizOpts').querySelectorAll('button');
+  btns.forEach((b, k) => { if(k === q.answer){ b.style.background = '#22c55e'; b.style.color = '#052e16'; } });
+  if(!ok){ btn.style.background = '#ef4444'; btn.style.color = '#fff'; }
+  $('quizExp').textContent = (ok ? '✅ صح. ' : '❌ غلط. ') + (q.explanation || '');
+  quizTotalAns++; if(ok) quizScore++;
+  $('quizScore').textContent = 'نتيجتك: ' + quizScore + ' / ' + quizTotalAns;
+  $('quizNext').classList.remove('hidden');
+  await sb.from('quiz_answers').insert({ qid: q.id, nickname: nick, correct: ok });
+  loadQuizBoard();
+}
+function nextQ(){ quizIdx++; renderQuiz(); }
+async function loadQuizBoard(){
+  const { data } = await sb.from('quiz_answers').select('nickname, correct').limit(10000);
+  const agg = {};
+  (data || []).forEach(a => { const o = agg[a.nickname] || (agg[a.nickname] = { ok: 0, n: 0 }); o.n++; if(a.correct) o.ok++; });
+  const rows = Object.keys(agg).map(k => ({ n: k, ok: agg[k].ok, t: agg[k].n })).sort((a, b) => b.ok - a.ok || a.t - b.t).slice(0, 10);
+  const box = $('quizBoard');
+  box.innerHTML = '';
+  rows.forEach((r, i) => {
+    const d = document.createElement('div'); d.className = 'row';
+    const l = document.createElement('span'); l.textContent = (i + 1) + '. ' + r.n;
+    const v = document.createElement('span'); v.className = 'gold'; v.textContent = r.ok + ' / ' + r.t;
+    d.appendChild(l); d.appendChild(v); box.appendChild(d);
+  });
+}
+
+// ---------- نبضة الحضور + احتساب الدقايق لو التطبيق اتقفل ----------
+const STALE_MS = 4 * 60000;
+async function heartbeat(){
+  if(!camp || !joined) return;
+  await sb.from('participants').update({ last_seen: new Date().toISOString() })
+    .eq('camp_id', camp.id).eq('nickname', nick).is('left_at', null);
+}
+async function closeStaleMine(){
+  const { data: mine } = await sb.from('participants').select('*')
+    .eq('camp_id', camp.id).eq('nickname', nick).is('left_at', null);
+  let open = false;
+  for(const row of (mine || [])){
+    const seen = new Date(row.last_seen || row.joined_at).getTime();
+    if(Date.now() - seen > STALE_MS){
+      const mins = Math.round((seen - new Date(row.joined_at).getTime()) / 60000);
+      await sb.from('participants').update({ left_at: new Date(seen).toISOString() }).eq('id', row.id);
+      if(mins >= 1) await addStats(mins);
+    } else open = true;
+  }
+  return open;
+}
+setInterval(() => { heartbeat(); if(camp && !$('campScreen').classList.contains('hidden')) refreshList(); }, 60000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ heartbeat(); if(camp && !$('campScreen').classList.contains('hidden')) refreshList(); } });
+
 // البداية
 showMain();
 </script>
 </body>
- </html>
+                                                           </html>
