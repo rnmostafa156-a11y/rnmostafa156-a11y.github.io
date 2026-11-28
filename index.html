@@ -392,10 +392,26 @@ async function adminLogin(){
   if(!email || !pass){ alert('اكتب الإيميل والباسورد'); return; }
   const { error } = await sb.auth.signInWithPassword({ email: email, password: pass });
   if(error){
-    if(confirm('مفيش حساب بالإيميل ده أو الباسورد غلط.\nلو دي أول مرة ليك كأدمن: دوس OK عشان نعملك حساب جديد بنفس الإيميل والباسورد.')){
+    const msg = (error.message || '').toLowerCase();
+    if(msg.indexOf('not confirmed') !== -1){
+      alert('لازم تأكد الإيميل الأول: افتح Gmail ودوس على اللينك اللي وصلك من Supabase، وبعدها ارجع ادخل هنا تاني.');
+      return;
+    }
+    if(confirm('مفيش حساب متحقق منه بالإيميل ده، أو الباسورد غلط.\nلو دي أول مرة ليك كأدمن: دوس OK عشان نعملك حساب جديد بنفس الإيميل والباسورد.')){
       const r = await sb.auth.signUp({ email: email, password: pass });
-      if(r.error){ alert('مشكلة: ' + r.error.message); return; }
-      if(!r.data.session){ alert('اتعمل الحساب. سيبك من أي إيميل تأكيد وادخل تاني بنفس الباسورد.'); return; }
+      if(r.error){
+        const em = (r.error.message || '').toLowerCase();
+        if(em.indexOf('already registered') !== -1){
+          alert('الإيميل ده متسجل بس لسه مش متأكد، أو الباسورد غلط. دوّر في Gmail على إيميل التأكيد ودوس اللينك، أو جرب باسورد تاني.');
+        } else {
+          alert('مشكلة: ' + r.error.message);
+        }
+        return;
+      }
+      if(!r.data.session){
+        alert('اتبعتلك إيميل تأكيد ✅\nافتح Gmail دلوقتي ودوس على اللينك اللي فيه. (مش لاقيه؟ بص في Spam)\nبعد ما تدوس اللينك ارجع هنا وادخل بنفس الإيميل والباسورد.');
+        return;
+      }
     } else { return; }
   }
 }
@@ -517,4 +533,4 @@ sb.channel('live-everything')
 showMain();
 </script>
 </body>
-     </html>
+ </html>
