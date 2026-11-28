@@ -32,7 +32,7 @@
   .plist li .in { color: #4ade80; }
   .row { display: flex; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid #334155; align-items: center; }
   .gold { color: #fbbf24; font-weight: 700; }
-  .hidden { display: none; }
+  .hidden { display: none !important; }
   .tabs { display: flex; gap: 8px; width: 100%; max-width: 480px; margin-bottom: 14px; }
   .tabs button { margin-top: 0; flex: 1; background: #334155; color: #f1f5f9; }
   .tabs button.active { background: #fbbf24; color: #0f172a; }
@@ -361,6 +361,7 @@ document.addEventListener('visibilitychange', () => {
 
 // ================== الإعلانات ==================
 function showAnnouncement(t){
+  if(!t || !String(t).trim()) return;
   $('annText').textContent = t;
   $('annOverlay').classList.remove('hidden');
 }
