@@ -54,7 +54,7 @@
 </head>
 <body>
 
-<h1 class="brand">Together To The Top</h1>
+<h1 class="brand" id="brandTitle" onclick="brandTap()">Together To The Top</h1>
 <div class="sub">معسكرات المذاكرة — معسكر تلو معسكر</div>
 
 <!-- شاشة الاسم -->
@@ -146,7 +146,7 @@
   <button class="ghost" onclick="showMain()">رجوع للتطبيق</button>
 </div>
 
-<div class="adminLink"><button onclick="showLogin()">دخول الأدمن ⚙️</button></div>
+<div class="adminLink hidden" id="adminLink"><button onclick="showLogin()">دخول الأدمن ⚙️</button></div>
 
 <!-- الإعلان اللحظي -->
 <div id="annOverlay" class="hidden">
@@ -425,13 +425,27 @@ function showAdmin(){
 
 async function adminLogout(){
   await sb.auth.signOut();
+  $('adminLink').classList.add('hidden');
   showMain();
 }
 
 sb.auth.onAuthStateChange((event, session) => {
   isAdmin = !!session;
+  if(session) $('adminLink').classList.remove('hidden');
   if(session && !$('loginScreen').classList.contains('hidden')) showAdmin();
 });
+
+// زر الأدمن المخفي: دوس على اسم التطبيق 5 مرات بسرعة عشان يظهر
+let brandTaps = 0, brandTimer = null;
+function brandTap(){
+  brandTaps++;
+  clearTimeout(brandTimer);
+  brandTimer = setTimeout(() => { brandTaps = 0; }, 3000);
+  if(brandTaps >= 5){
+    brandTaps = 0;
+    $('adminLink').classList.remove('hidden');
+  }
+}
 
 async function saveCamp(){
   const name = $('campNameIn').value.trim();
