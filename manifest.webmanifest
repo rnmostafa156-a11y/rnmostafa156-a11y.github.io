@@ -1,4 +1,3 @@
-
 {
   "name": "Together To The Top",
   "short_name": "ToTheTop",
@@ -11,7 +10,7 @@
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "icons": [
-    { "src": "/IMG-20261128-WA0317.jpg", "sizes": "192x192", "type": "image/jpeg" },
-    { "src": "/IMG-20261128-WA0318.jpg", "sizes": "512x512", "type": "image/jpeg", "purpose": "any" }
+    { "src": "https://files.catbox.moe/gvkjxs.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "https://files.catbox.moe/r8nmx3.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
