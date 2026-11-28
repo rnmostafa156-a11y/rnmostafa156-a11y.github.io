@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Together To The Top</title>
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+  body { background: #0f172a; color: #f1f5f9; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 16px; }
+  h1.brand { font-family: 'Great Vibes', cursive; font-size: 2.4rem; color: #fbbf24; margin: 8px 0 2px; }
+  .sub { color: #94a3b8; margin-bottom: 16px; }
+  .card { background: #1e293b; border-radius: 16px; padding: 20px; width: 100%; max-width: 480px; margin-bottom: 14px; }
+  input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #334155; background: #0f172a; color: #f1f5f9; font-size: 1.1rem; text-align: center; }
+  button { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 1.15rem; font-weight: 700; cursor: pointer; margin-top: 10px; }
+  .join { background: #22c55e; color: #052e16; }
+  .leave { background: #ef4444; color: #fff; }
+  .ghost { background: #334155; color: #f1f5f9; }
+  #countdown { font-size: 3rem; font-weight: 800; text-align: center; color: #fbbf24; direction: ltr; }
+  #motivation { text-align: center; padding: 18px; transition: opacity .5s; }
+  #motivation .emoji { font-size: 3rem; }
+  #motivation .phrase { font-size: 1.2rem; margin-top: 8px; color: #e2e8f0; }
+  .plist { list-style: none; }
+  .plist li { background: #0f172a; border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .plist li .in { color: #4ade80; }
+  .row { display: flex; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid #334155; }
+  .gold { color: #fbbf24; font-weight: 700; }
+  .hidden { display: none; }
+  .tabs { display: flex; gap: 8px; width: 100%; max-width: 480px; margin-bottom: 14px; }
+  .tabs button { margin-top: 0; flex: 1; background: #334155; color: #f1f5f9; }
+  .tabs button.active { background: #fbbf24; color: #0f172a; }
+  .streak { text-align: center; color: #fb923c; font-size: 1.1rem; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<h1 class="brand">Together To The Top</h1>
+<div class="sub">معسكرات المذاكرة — معسكر تلو معسكر</div>
+
+<!-- شاشة الاسم -->
+<div id="nameScreen" class="card hidden">
+  <p style="text-align:center;margin-bottom:10px">اكتب اسمك اللي هيظهر لزمايلك في المعسكر</p>
+  <input id="nickInput" maxlength="20" placeholder="اسمك">
+  <button class="join" onclick="saveNick()">يلا بينا</button>
+</div>
+
+<!-- شاشة المعسكر -->
+<div id="campScreen" class="hidden" style="width:100%;max-width:480px">
+  <div class="card" style="text-align:center">
+    <h2 id="campName"></h2>
+    <div id="countdown">--:--:--</div>
+    <div id="campState" class="sub"></div>
+    <button id="joinBtn" class="join" onclick="joinCamp()">ادخل المعسكر</button>
+    <button id="leaveBtn" class="leave hidden" onclick="leaveCamp()">اخرج من المعسكر</button>
+    <div id="myStreak" class="streak"></div>
+  </div>
+
+  <div class="card" id="motivation">
+    <div class="emoji" id="motEmoji">💪</div>
+    <div class="phrase" id="motPhrase">ركز دلوقتي.. المستقبل بيتعمل هنا</div>
+  </div>
+
+  <div class="tabs">
+    <button id="tabCamp" class="active" onclick="showTab('camp')">المعسكر</button>
+    <button id="tabTop" onclick="showTab('top')">الترتيب</button>
+  </div>
+
+  <div id="paneCamp" class="card">
+    <h3 style="margin-bottom:10px">الموجودين دلوقتي (<span id="pcount">0</span>)</h3>
+    <ul id="plist" class="plist"></ul>
+  </div>
+
+  <div id="paneTop" class="card hidden">
+    <h3 style="margin-bottom:10px">أعلى المذاكرين</h3>
+    <div id="board"></div>
+  </div>
+</div>
+
+<!-- مفيش معسكر -->
+<div id="emptyScreen" class="card hidden" style="text-align:center">
+  <div style="font-size:2.5rem">⛺</div>
+  <p style="margin-top:8px">مفيش معسكر شغال دلوقتي.. استنى اللي جاي</p>
+</div>
+
+<script>
+// ============ الإعدادات: هنحطهم لك جاهزين ============
+const SUPABASE_URL = "https://efqvrnbetfctayswjgvq.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_2J4LghMDsFriTXfM2hIq2g_V7us-m0p";
+// =====================================================
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let nick = localStorage.getItem('ttt_nick') || '';
+let camp = null;          // الصف الحالي من جدول camps
+let campEnd = null;       // وقت نهاية المعسكر
+let joined = false;
+let wakeLock = null;
+let channel = null;
+
+const MOTIVATION = [
+  ['💪', 'ركز دلوقتي.. المستقبل بيتعمل هنا'],
+  ['🔥', 'كل دقيقة مذاكرة بتقربك من القمة'],
+  ['📚', 'اللي بيذاكر دلوقتي، بيرتاح بكرة'],
+  ['⛰️', 'القمة مستنياك.. كمّل'],
+  ['🌙', 'سهر الليلة.. راحة سنين'],
+  ['🎯', 'هدفك قريب.. متسيبش التركيز'],
+  ['☕', 'نفس عميق.. وارجع اكمل'],
+  ['🏆', 'انت مش لوحدك.. كلنا هنا بنذاكر']
+];
+let motIndex = 0;
+
+function $(id){ return document.getElementById(id); }
+
+function saveNick(){
+  const v = $('nickInput').value.trim();
+  if(!v) return;
+  nick = v;
+  localStorage.setItem('ttt_nick', v);
+  $('nameScreen').classList.add('hidden');
+  boot();
+}
+
+async function boot(){
+  // هات آخر معسكر اتعمل
+  const { data, error } = await sb.from('camps').select('*').order('created_at', { ascending: false }).limit(1);
+  if(error || !data || data.length === 0){ $('emptyScreen').classList.remove('hidden'); return; }
+  camp = data[0];
+  campEnd = new Date(new Date(camp.starts_at).getTime() + camp.duration_minutes * 60000);
+  if(new Date() > campEnd){ $('emptyScreen').classList.remove('hidden'); return; }
+
+  $('campScreen').classList.remove('hidden');
+  $('campName').textContent = camp.name;
+  tick();
+  setInterval(tick, 1000);
+
+  // هل أنا جوه المعسكر؟
+  const { data: mine } = await sb.from('participants').select('*')
+    .eq('camp_id', camp.id).eq('nickname', nick).is('left_at', null);
+  setJoined(mine && mine.length > 0);
+
+  await refreshList();
+  await refreshBoard();
+  await refreshStreak();
+
+  // التحديث اللحظي: أي دخول أو خروج يظهر عند الكل فورًا
+  channel = sb.channel('camp-' + camp.id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'participants', filter: 'camp_id=eq.' + camp.id },
+        async () => { await refreshList(); })
+    .subscribe();
+}
+
+function tick(){
+  const now = new Date();
+  const start = new Date(camp.starts_at);
+  if(now < start){
+    $('campState').textContent = 'المعسكر يبدأ بعد:';
+    $('countdown').textContent = fmt(start - now);
+    return;
+  }
+  const left = campEnd - now;
+  if(left <= 0){ $('campState').textContent = 'المعسكر خلص.. برافو عليكم 👏'; $('countdown').textContent = '00:00:00'; return; }
+  $('campState').textContent = 'فاضل على نهاية المعسكر:';
+  $('countdown').textContent = fmt(left);
+}
+
+function fmt(ms){
+  const s = Math.floor(ms/1000);
+  const h = String(Math.floor(s/3600)).padStart(2,'0');
+  const m = String(Math.floor(s%3600/60)).padStart(2,'0');
+  const ss = String(s%60).padStart(2,'0');
+  return h + ':' + m + ':' + ss;
+}
+
+function setJoined(v){
+  joined = v;
+  $('joinBtn').classList.toggle('hidden', v);
+  $('leaveBtn').classList.toggle('hidden', !v);
+  if(v) keepScreenOn();
+}
+
+async function joinCamp(){
+  // سجّل العضو لو أول مرة
+  await sb.from('members').upsert({ nickname: nick }, { onConflict: 'nickname', ignoreDuplicates: true });
+  const { error } = await sb.from('participants').insert({ camp_id: camp.id, nickname: nick });
+  if(error && error.code !== '23505'){ alert('حصلت مشكلة: ' + error.message); return; }
+  setJoined(true);
+}
+
+async function leaveCamp(){
+  const { data: mine } = await sb.from('participants').select('*')
+    .eq('camp_id', camp.id).eq('nickname', nick).is('left_at', null).limit(1);
+  if(mine && mine.length > 0){
+    const row = mine[0];
+    const mins = Math.max(1, Math.round((Date.now() - new Date(row.joined_at).getTime())/60000));
+    await sb.from('participants').update({ left_at: new Date().toISOString() }).eq('id', row.id);
+    await addStats(mins);
+  }
+  setJoined(false);
+  releaseScreen();
+}
+
+async function addStats(mins){
+  const { data: m } = await sb.from('members').select('*').eq('nickname', nick).limit(1);
+  if(!m || m.length === 0) return;
+  const row = m[0];
+  const today = new Date().toISOString().slice(0,10);
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0,10);
+  let streak = row.current_streak;
+  if(row.last_study_date === today){ /* نفس اليوم، ثابت */ }
+  else if(row.last_study_date === yesterday){ streak += 1; }
+  else { streak = 1; }
+  const best = Math.max(streak, row.best_streak);
+  await sb.from('members').update({
+    total_minutes: row.total_minutes + mins,
+    current_streak: streak,
+    best_streak: best,
+    last_study_date: today
+  }).eq('nickname', nick);
+  await refreshStreak();
+}
+
+async function refreshList(){
+  const { data } = await sb.from('participants').select('nickname, joined_at')
+    .eq('camp_id', camp.id).is('left_at', null).order('joined_at');
+  const list = $('plist');
+  list.innerHTML = '';
+  (data || []).forEach(p => {
+    const li = document.createElement('li');
+    const t = new Date(p.joined_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    li.innerHTML = '<span>' + esc(p.nickname) + '</span><span class="in">دخل ' + t + '</span>';
+    list.appendChild(li);
+  });
+  $('pcount').textContent = (data || []).length;
+}
+
+async function refreshBoard(){
+  const { data } = await sb.from('members').select('nickname, total_minutes, current_streak')
+    .order('total_minutes', { ascending: false }).limit(20);
+  const b = $('board');
+  b.innerHTML = '';
+  (data || []).forEach((m, i) => {
+    const d = document.createElement('div');
+    d.className = 'row';
+    const medal = i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : (i+1) + '. ';
+    d.innerHTML = '<span class="' + (i < 3 ? 'gold' : '') + '">' + medal + esc(m.nickname) + '</span>' +
+                  '<span>' + m.total_minutes + ' دقيقة · 🔥' + m.current_streak + '</span>';
+    b.appendChild(d);
+  });
+}
+
+async function refreshStreak(){
+  const { data } = await sb.from('members').select('current_streak, total_minutes').eq('nickname', nick).limit(1);
+  if(data && data.length > 0){
+    $('myStreak').textContent = '🔥 ستريك ' + data[0].current_streak + ' يوم · مجموعك ' + data[0].total_minutes + ' دقيقة';
+  }
+}
+
+function showTab(t){
+  const campTab = t === 'camp';
+  $('paneCamp').classList.toggle('hidden', !campTab);
+  $('paneTop').classList.toggle('hidden', campTab);
+  $('tabCamp').classList.toggle('active', campTab);
+  $('tabTop').classList.toggle('active', !campTab);
+  if(!campTab) refreshBoard();
+}
+
+// الصور التحفيزية بتتغير كل 20 ثانية
+setInterval(() => {
+  motIndex = (motIndex + 1) % MOTIVATION.length;
+  $('motEmoji').textContent = MOTIVATION[motIndex][0];
+  $('motPhrase').textContent = MOTIVATION[motIndex][1];
+}, 20000);
+
+// خلي الشاشة واخدة وش الطالب طول ما هو جوه المعسكر
+async function keepScreenOn(){
+  try {
+    if('wakeLock' in navigator){ wakeLock = await navigator.wakeLock.request('screen'); }
+  } catch(e) { /* مش مشكلة */ }
+}
+function releaseScreen(){ try { if(wakeLock) wakeLock.release(); wakeLock = null; } catch(e) {} }
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && joined) keepScreenOn();
+});
+
+function esc(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// البداية
+if(!nick){ $('nameScreen').classList.remove('hidden'); }
+else { boot(); }
+</script>
+</body>
+  </html>
