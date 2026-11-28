@@ -393,7 +393,8 @@ const wl = document.createElement('div'); wl.id = 'fbWall';
 wc.appendChild(wh); wc.appendChild(wl); s.appendChild(wc);
 window.__fbWallLoad = async function(){
 try {
-const r = await sb.from('app_feedback').select('id,nickname,body,created_at').order('created_at', { ascending: false }).limit(50);
+let r = await sb.from('app_feedback').select('id,nickname,body,created_at,reply').order('created_at', { ascending: false }).limit(50);
+if(r && r.error) r = await sb.from('app_feedback').select('id,nickname,body,created_at').order('created_at', { ascending: false }).limit(50);
 if(!r || r.error || !r.data){ if(!wl.childNodes.length) wl.textContent = 'مش قادر أحمّل الآراء دلوقتي'; return; }
 wl.textContent = '';
 if(!r.data.length){ wl.textContent = 'لسه مفيش آراء، كن أول واحد 🤍'; return; }
@@ -404,7 +405,9 @@ const a = document.createElement('div'); a.style.cssText = 'font-size:.75rem;opa
 let when = ''; try { when = new Date(f.created_at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch(e) {}
 a.textContent = (f.nickname || 'طالب') + ' · ' + when;
 const t = document.createElement('div'); t.style.cssText = 'white-space:pre-wrap;word-break:break-word;margin-top:2px'; t.textContent = f.body;
-d.appendChild(a); d.appendChild(t); wl.appendChild(d);
+d.appendChild(a); d.appendChild(t);
+if(f.reply){ const rp = document.createElement('div'); rp.style.cssText = 'white-space:pre-wrap;word-break:break-word;margin:6px 0 0;padding:6px 10px;border-right:3px solid #fbbf24;background:rgba(251,191,36,.08);border-radius:6px;font-size:.9rem'; rp.textContent = '↩️ رد الأدمن: ' + f.reply; d.appendChild(rp); }
+wl.appendChild(d);
 });
 } catch(e) {}
 };
@@ -436,7 +439,8 @@ const list = document.createElement('div'); list.id = 'fbList'; list.style.margi
 async function loadFb(){
 try {
 list.textContent = '...';
-const r = await sb.from('app_feedback').select('id,nickname,body,created_at').order('created_at', { ascending: false }).limit(100);
+let r = await sb.from('app_feedback').select('id,nickname,body,created_at,reply').order('created_at', { ascending: false }).limit(100);
+if(r && r.error) r = await sb.from('app_feedback').select('id,nickname,body,created_at').order('created_at', { ascending: false }).limit(100);
 list.textContent = '';
 if(!r || r.error){ list.textContent = 'ما قدرتش أجيبها'; return; }
 if(!r.data.length){ list.textContent = 'مفيش آراء لسه'; return; }
@@ -449,7 +453,10 @@ a.textContent = (f.nickname || 'بدون اسم') + ' · ' + when;
 const t = document.createElement('div'); t.style.cssText = 'white-space:pre-wrap;word-break:break-word;margin:3px 0'; t.textContent = f.body;
 const x = document.createElement('button'); x.textContent = 'حذف'; x.style.cssText = 'width:auto;padding:4px 12px;font-size:.8rem;margin:0';
 x.onclick = async () => { try { const q = await sb.from('app_feedback').delete().eq('id', f.id); if(!q.error) d.remove(); } catch(e) {} };
-d.appendChild(a); d.appendChild(t); d.appendChild(x); list.appendChild(d);
+const rv = document.createElement('div'); rv.style.cssText = 'white-space:pre-wrap;word-break:break-word;margin:4px 0;font-size:.85rem;color:#fbbf24'; rv.textContent = f.reply ? ('↩️ ' + f.reply) : '';
+const rb = document.createElement('button'); rb.textContent = f.reply ? 'عدّل الرد' : 'رد'; rb.style.cssText = 'width:auto;padding:4px 12px;font-size:.8rem;margin:0 0 0 6px';
+rb.onclick = async () => { try { const v0 = prompt('اكتب الرد (500 حرف بالكتير، سيبه فاضي لمسح الرد):', f.reply || ''); if(v0 === null) return; const v = v0.trim().slice(0, 500); const q = await sb.from('app_feedback').update({ reply: v || null, reply_at: v ? new Date().toISOString() : null }).eq('id', f.id); if(q.error){ alert('الرد ما اتحفظش. اتأكد إنك شغلت خطوة الـSQL الأول.'); return; } f.reply = v; rv.textContent = v ? ('↩️ ' + v) : ''; rb.textContent = v ? 'عدّل الرد' : 'رد'; } catch(e) { alert('الرد ما اتحفظش'); } };
+d.appendChild(a); d.appendChild(t); d.appendChild(rv); d.appendChild(rb); d.appendChild(x); list.appendChild(d);
 });
 } catch(e) {}
 }
@@ -690,4 +697,69 @@ frag.appendChild(d3);
 qc.appendChild(frag);
 } catch(e) {}
 })();
+} catch(e) {}
+try {
+const _rs = renderSubjects;
+let phSeq = 0, phCache = null, phAt = 0;
+async function applyPh(force){
+const my = ++phSeq;
+try {
+const box = document.getElementById('subjList');
+if(!box) return;
+let rows;
+if(!force && phCache && Date.now() - phAt < 20000) rows = phCache;
+else {
+const q = await sb.from('quiz_subjects').select('name,icon').order('created_at', { ascending: true }).limit(100);
+rows = (q && !q.error && q.data) ? q.data : [];
+phCache = rows; phAt = Date.now();
+}
+if(my !== phSeq) return;
+const adm = (typeof isAdmin !== 'undefined') && isAdmin;
+box.querySelectorAll('.phSubj').forEach(e => e.remove());
+const have = {};
+((typeof quizAll !== 'undefined' && quizAll) || []).forEach(x => { have[x.subject || 'عام'] = 1; });
+const ph = rows.filter(x => x && x.name && !have[x.name]);
+const real = box.querySelectorAll('button.subj').length;
+if(!real) box.textContent = '';
+ph.forEach(x => {
+const b = document.createElement('button'); b.className = 'subj phSubj'; b.style.opacity = '.7';
+const t = document.createElement('div'); t.className = 't'; t.textContent = (x.icon || '📘') + ' ' + x.name;
+const m = document.createElement('div'); m.className = 'm'; m.textContent = adm ? 'قريبًا ⏳ (دوس عشان تمسح المادة)' : 'قريبًا ⏳ الأسئلة جاية';
+b.appendChild(t); b.appendChild(m);
+b.onclick = async () => {
+if(!adm){ m.textContent = 'الأسئلة جاية قريب إن شاء الله 🤍'; return; }
+try { if(!confirm('تمسح المادة "' + x.name + '" من القايمة؟')) return; const d = await sb.from('quiz_subjects').delete().eq('name', x.name); if(d.error){ alert('ما اتمسحتش'); return; } applyPh(true); } catch(e) {}
+};
+box.appendChild(b);
+});
+if(!box.children.length){
+box.textContent = '';
+const d = document.createElement('div'); d.className = 'phSubj'; d.style.cssText = 'text-align:center;padding:18px 8px;line-height:2';
+const e = document.createElement('div'); e.style.fontSize = '3rem'; e.textContent = '📚';
+const t = document.createElement('div'); t.style.cssText = 'font-weight:800;font-size:1.2rem;color:#fbbf24'; t.textContent = 'الأسئلة جاية قريب ⏳';
+const m = document.createElement('div'); m.style.cssText = 'opacity:.85'; m.textContent = 'بنجهّز لكم أسئلة المواد، وهتظهر هنا أول ما تتنشر إن شاء الله 🤍';
+d.appendChild(e); d.appendChild(t); d.appendChild(m); box.appendChild(d);
+}
+let ab = document.getElementById('phAdd');
+if(!ab){
+ab = document.createElement('button'); ab.id = 'phAdd'; ab.textContent = '➕ إضافة مادة'; ab.className = 'ghost';
+ab.onclick = async () => {
+try {
+const n = (prompt('اسم المادة:') || '').trim().slice(0, 40); if(!n) return;
+const ic = (prompt('أيقونة المادة (إيموجي) أو سيبها فاضية:') || '').trim().slice(0, 4);
+const q = await sb.from('quiz_subjects').insert({ name: n, icon: ic });
+if(q && q.error){ alert(q.error.code === '23505' ? 'المادة دي موجودة' : 'ما اتحفظتش. اتأكد إنك شغلت خطوة الـSQL الأول.'); return; }
+applyPh(true);
+} catch(e) { alert('ما اتحفظتش'); }
+};
+box.parentNode.insertBefore(ab, box);
+}
+ab.style.display = adm ? '' : 'none';
+} catch(e) {}
+}
+renderSubjects = function(){
+const r = _rs.apply(this, arguments);
+try { applyPh(false); } catch(e) {}
+return r;
+};
 } catch(e) {}
