@@ -24,6 +24,23 @@
     try { if(navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch(e) {}
   }
 
+  // إشعار التحديث (مرة واحدة لكل جهاز) بنسخته الخاصة، من غير تكرار مع إشعار app2.js
+  try {
+    const SV = 'sched1';
+    if(localStorage.getItem('ttt_sched_ver') !== SV){
+      localStorage.setItem('ttt_sched_ver', SV);
+      const already = (document.body.textContent || '').indexOf('تم عمل تحديث جديد') !== -1;
+      if(!already && localStorage.getItem('ttt_nick')){
+        const d = document.createElement('div');
+        d.style.cssText = 'position:fixed;top:12px;left:12px;right:12px;max-width:440px;margin:0 auto;z-index:70;background:#1e293b;border:2px solid #fbbf24;border-radius:16px;padding:14px 16px;text-align:center;color:#f1f5f9;box-shadow:0 8px 28px rgba(0,0,0,.5);font-size:1rem;line-height:1.8';
+        d.textContent = '✨ تم عمل تحديث جديد للتطبيق ✨ (دوس للإغلاق)';
+        d.onclick = () => d.remove();
+        document.body.appendChild(d);
+        setTimeout(() => { try { d.remove(); } catch(e) {} }, 9000);
+      }
+    }
+  } catch(e) {}
+
   // 1) خانة وقت البداية في فورم الأدمن + حفظ starts_at
   try {
     const dur = document.getElementById('campDurIn');
