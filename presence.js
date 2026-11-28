@@ -139,8 +139,10 @@ try { heartbeat = async function(){}; } catch(e) {}
 try {
 const prevList = refreshList;
 let lastRun = 0, timer = null;
+let seq = 0;
 async function doList(){
 lastRun = Date.now();
+const my = ++seq;
 try {
 if(!camp) return;
 const adm = (typeof isAdmin !== 'undefined') && isAdmin;
@@ -148,6 +150,7 @@ let q = sb.from('participants').select('id, nickname, joined_at', { count: 'exac
 .eq('camp_id', camp.id).is('left_at', null).order('joined_at', { ascending: adm });
 if(!adm) q = q.limit(50);
 const r = await q;
+if(my !== seq) return;
 if(r.error) return prevList.apply(this, arguments);
 const rows = r.data || [];
 const total = adm ? rows.length : (typeof r.count === 'number' ? r.count : rows.length);
@@ -527,17 +530,18 @@ try { await refreshList(); } catch(e) {}
 try { await refreshBoard(); } catch(e) {}
 try { await refreshStreak(); } catch(e) {}
 try { checkLatestAnnouncement(); } catch(e) {}
+[4000, 10000].forEach(ms => setTimeout(() => { try { window.__tttForce = true; refreshList(); } catch(e) {} }, ms));
 };
 async function fixLoad(){
 try {
-if(!nick || (typeof isAdmin !== 'undefined' && isAdmin)) return;
+if(!nick) return;
 if(!$$('adminScreen').classList.contains('hidden') || !$$('loginScreen').classList.contains('hidden') || !$$('nameScreen').classList.contains('hidden')) return;
 if($$('campScreen').classList.contains('hidden') && $$('emptyScreen').classList.contains('hidden')) return;
 const c = await pick();
 if(c && (!camp || String(c.id) !== String(camp.id))) showMain();
 } catch(e) {}
 }
-[1500, 4000, 9000, 16000].forEach(ms => setTimeout(fixLoad, ms));
+[1000, 2500, 4000, 6000, 9000, 13000, 20000, 30000, 45000].forEach(ms => setTimeout(fixLoad, ms));
 setInterval(() => {
 try {
 if(!nick || !camp) return;
