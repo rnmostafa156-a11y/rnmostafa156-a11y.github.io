@@ -321,7 +321,7 @@ if(!items.length){ list.textContent = 'مفيش إشعارات دلوقتي'; li
 list.style.opacity = '';
 items.forEach((x, i) => {
 const d = document.createElement('div');
-d.style.cssText = 'display:flex;gap:8px;align-items:flex-start;border-top:1px solid rgba(255,255,255,.12);padding:6px 0;text-align:right';
+d.style.cssText = 'display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line, rgba(127,127,127,.22));padding:6px 0;text-align:right';
 const tx = document.createElement('div'); tx.style.cssText = 'flex:1;white-space:pre-wrap;word-break:break-word;font-size:.85rem'; tx.textContent = x;
 const del = document.createElement('button'); del.textContent = 'مسح'; del.style.cssText = 'width:auto;padding:4px 12px;font-size:.8rem;margin:0';
 del.onclick = async () => { try { del.disabled = true; const n = parse(last); n.splice(i, 1); st.textContent = '...'; if(await save(n)) st.textContent = 'اتمسح ✅'; } catch(e) { st.textContent = 'ما اتمسحش'; } del.disabled = false; };
@@ -393,7 +393,7 @@ wl.textContent = '';
 if(!r.data.length){ wl.textContent = 'لسه مفيش آراء، كن أول واحد 🤍'; return; }
 r.data.forEach(f => {
 const d = document.createElement('div');
-d.style.cssText = 'border-top:1px solid rgba(255,255,255,.12);padding:8px 0';
+d.style.cssText = 'border-top:1px solid var(--line, rgba(127,127,127,.22));padding:8px 0';
 const a = document.createElement('div'); a.style.cssText = 'font-size:.75rem;opacity:.7';
 let when = ''; try { when = new Date(f.created_at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch(e) {}
 a.textContent = (f.nickname || 'طالب') + ' · ' + when;
@@ -439,14 +439,14 @@ if(!r || r.error){ list.textContent = 'ما قدرتش أجيبها'; return; }
 if(!r.data.length){ list.textContent = 'مفيش آراء لسه'; return; }
 r.data.forEach(f => {
 const d = document.createElement('div');
-d.style.cssText = 'border-top:1px solid rgba(255,255,255,.12);padding:8px 0;text-align:right';
+d.style.cssText = 'border-top:1px solid var(--line, rgba(127,127,127,.22));padding:8px 0;text-align:right';
 const a = document.createElement('div'); a.style.cssText = 'font-size:.75rem;opacity:.7';
 let when = ''; try { when = new Date(f.created_at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch(e) {}
 a.textContent = (f.nickname || 'بدون اسم') + ' · ' + when;
 const t = document.createElement('div'); t.style.cssText = 'white-space:pre-wrap;word-break:break-word;margin:3px 0'; t.textContent = f.body;
 const x = document.createElement('button'); x.textContent = 'حذف'; x.style.cssText = 'width:auto;padding:4px 12px;font-size:.8rem;margin:0';
 x.onclick = async () => { try { const q = await sb.from('app_feedback').delete().eq('id', f.id); if(!q.error) d.remove(); } catch(e) {} };
-const rv = document.createElement('div'); rv.style.cssText = 'white-space:pre-wrap;word-break:break-word;margin:4px 0;font-size:.85rem;color:#fbbf24'; rv.textContent = f.reply ? ('↩️ ' + f.reply) : '';
+const rv = document.createElement('div'); rv.style.cssText = 'white-space:pre-wrap;word-break:break-word;margin:4px 0;font-size:.85rem;color:var(--gold,#b7791f)'; rv.textContent = f.reply ? ('↩️ ' + f.reply) : '';
 const rb = document.createElement('button'); rb.textContent = f.reply ? 'عدّل الرد' : 'رد'; rb.style.cssText = 'width:auto;padding:4px 12px;font-size:.8rem;margin:0 0 0 6px';
 rb.onclick = async () => { try { const v0 = prompt('اكتب الرد (500 حرف بالكتير، سيبه فاضي لمسح الرد):', f.reply || ''); if(v0 === null) return; const v = v0.trim().slice(0, 500); const q = await sb.from('app_feedback').update({ reply: v || null, reply_at: v ? new Date().toISOString() : null }).eq('id', f.id); if(q.error){ alert('الرد ما اتحفظش. اتأكد إنك شغلت خطوة الـSQL الأول.'); return; } f.reply = v; rv.textContent = v ? ('↩️ ' + v) : ''; rb.textContent = v ? 'عدّل الرد' : 'رد'; } catch(e) { alert('الرد ما اتحفظش'); } };
 d.appendChild(a); d.appendChild(t); d.appendChild(rv); d.appendChild(rb); d.appendChild(x); list.appendChild(d);
