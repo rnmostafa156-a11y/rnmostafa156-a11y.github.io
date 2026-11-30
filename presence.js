@@ -350,14 +350,7 @@ try {
 (function(){
 const $$ = id => document.getElementById(id);
 function dev(){ try { return localStorage.getItem('ttt_dev') || ''; } catch(e) { return ''; } }
-const nav = $$('bottomNav');
-if(nav && !$$('navFb')){
-const b = document.createElement('button');
-b.id = 'navFb'; b.textContent = '💬 رأيك';
-b.style.cssText = 'padding:8px 2px;font-size:.74rem;flex:1 1 0;min-width:0;white-space:nowrap;line-height:1.3';
-b.onclick = () => window.showFb();
-nav.appendChild(b);
-}
+const nav = $('bottomNav');
 if(!$$('fbScreen')){
 const s = document.createElement('div');
 s.id = 'fbScreen'; s.className = 'hidden'; s.style.cssText = 'width:100%;max-width:480px;padding-bottom:90px';
