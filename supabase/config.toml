@@ -1,0 +1,2 @@
+[functions.student-avatar]
+verify_jwt = false
