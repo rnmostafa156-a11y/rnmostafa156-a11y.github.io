@@ -10,6 +10,7 @@ create table if not exists public.student_profiles (
 );
 
 alter table public.student_profiles enable row level security;
+grant select on public.student_profiles to anon, authenticated;
 
 drop policy if exists "student_profiles_public_read" on public.student_profiles;
 create policy "student_profiles_public_read"
@@ -86,10 +87,28 @@ using (bucket_id = 'student-avatars');
 -- Avatar path updates must also be performed by the trusted Edge Function.
 -- Do not add an anon INSERT/UPDATE/DELETE policy to storage.objects.
 
--- IMPORTANT: Extend the existing rename_member function with this statement
--- immediately after its "update member_tokens ..." statement and before deleting
--- the old members row:
---   update student_profiles set nickname = nn, updated_at = now()
---   where nickname = old_nick;
--- The existing function body is not replaced here to avoid accidentally
--- changing any of its current device-binding safeguards.
+-- Keep profile ownership in sync automatically when the existing
+-- rename_member RPC updates member_tokens.nickname.
+create or replace function public.sync_student_profile_nickname()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.nickname is distinct from old.nickname then
+    update public.student_profiles
+    set nickname = new.nickname, updated_at = now()
+    where nickname = old.nickname;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_sync_student_profile_nickname on public.member_tokens;
+create trigger trg_sync_student_profile_nickname
+after update of nickname on public.member_tokens
+for each row execute function public.sync_student_profile_nickname();
+
+-- Avatar upload remains disabled until a token-verifying Edge Function exists.
+-- Never expose the Supabase service-role key in browser code.
