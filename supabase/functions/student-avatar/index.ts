@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
     const { data: member } = await admin.from("members").select("nickname").eq("nickname", nickname).maybeSingle();
     if (!member) return Response.json({ error: "missing" }, { status: 404, headers: cors });
 
-    const base64 = raw.replace(/^data:image\\/(webp|jpeg|png);base64,/, "");
+    const base64 = raw.replace(/^data:image\/(webp|jpeg|png);base64,/, "");
     if (base64.length > 1_500_000) return Response.json({ error: "too_large" }, { status: 413, headers: cors });
     const binary = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
     if (binary.byteLength > 1_000_000) return Response.json({ error: "too_large" }, { status: 413, headers: cors });
