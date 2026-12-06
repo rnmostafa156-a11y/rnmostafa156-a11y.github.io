@@ -79,27 +79,14 @@
   async function fullHonor() {
     var box = document.getElementById('honorList');
     if (!box) return;
-    var ans = await sb.from('quiz_answers').select('nickname, correct').limit(20000);
-    if (ans.error || !ans.data) return;
-    var mins = await sb.from('member_minutes').select('nickname, minutes').limit(2000);
-    var pts = {};
-    var get = function (k) { return pts[k] || (pts[k] = { ok: 0, n: 0, min: 0 }); };
-    ans.data.forEach(function (a) {
-      var o = get(a.nickname);
-      o.n++;
-      if (a.correct) o.ok++;
-    });
-    if (!mins.error && mins.data) {
-      mins.data.forEach(function (m) { get(m.nickname).min = m.minutes || 0; });
-    }
-    var rows = Object.keys(pts)
-      .filter(function (k) { return pts[k].n > 0; })
-      .map(function (k) {
-        var o = pts[k];
-        return { n: k, ok: o.ok, t: o.n, min: o.min, p: o.ok * 2 + Math.floor(o.min / 10) };
-      })
-      .sort(function (a, b) { return b.p - a.p || b.ok - a.ok || (a.n < b.n ? -1 : 1); });
-
+    /* نفس مصدر اللوحة الأصلية بالحرف (view honor_board) — بس بدون سقف 50 */
+    var r = await sb.from('honor_board')
+      .select('nickname, ok, minutes, points')
+      .gt('points', 0)
+      .order('points', { ascending: false })
+      .order('ok', { ascending: false });
+    if (r.error || !r.data) return;
+    var rows = r.data;
     box.innerHTML = '';
     if (!rows.length) {
       box.textContent = 'لسه مفيش نقاط.. كن أول واحد 💪';
@@ -107,17 +94,17 @@
     }
     var me = (typeof nick !== 'undefined' && nick) ? nick : '';
     var frag = document.createDocumentFragment();
-    rows.forEach(function (r, i) {
+    rows.forEach(function (x, i) {
       var d = document.createElement('div');
       d.className = 'row';
       var medal = i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : (i + 1) + '. ';
       var l = document.createElement('span');
       l.className = i < 3 ? 'gold' : '';
-      l.textContent = medal + r.n + (r.n === me ? ' (أنت)' : '');
+      l.textContent = medal + x.nickname + (x.nickname === me ? ' (أنت)' : '');
       var v = document.createElement('span');
       v.className = 'gold';
-      v.textContent = r.p + ' نقطة';
-      v.title = r.ok + ' إجابة صح · ' + r.min + ' دقيقة';
+      v.textContent = x.points + ' نقطة';
+      v.title = x.ok + ' إجابة صح · ' + x.minutes + ' دقيقة';
       d.appendChild(l);
       d.appendChild(v);
       frag.appendChild(d);
