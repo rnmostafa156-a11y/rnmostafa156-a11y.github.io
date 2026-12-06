@@ -414,14 +414,7 @@
       /* تمييز المينشن جوه الرسالة */
       '.cfmM{color:#7dd3fc;font-weight:800;background:rgba(56,189,248,.14);border-radius:6px;padding:0 3px}',
       '.m.me .cfmM{color:#e0f2fe;background:rgba(255,255,255,.18)}',
-      /* ترتيب: رسايل متتالية من نفس الشخص */
-      '#xCM .m.same .nm{display:none}',
-      '#xCM .m.same{margin-top:-4px}',
-      '#xCM .m.same .b{border-start-start-radius:6px;border-start-end-radius:6px}',
-      /* فاصل اليوم */
-      '#xCM .cfmDay{display:flex;align-items:center;gap:8px;margin:6px 2px;font-size:.68rem;font-weight:800;',
-      'color:#94a3b8;opacity:.9}',
-      '#xCM .cfmDay:before,#xCM .cfmDay:after{content:"";flex:1;height:1px;background:rgba(148,163,184,.28)}'
+      /* التطبيق نفسه بيعمل فواصل أيام وتجميع للمرسلين — مش بنكررهم */
     ].join('');
     var st = document.createElement('style');
     st.id = 'cfm-css';
@@ -587,41 +580,11 @@
   function organize() {
     var boxEl = $('xCM');
     if (!boxEl) return;
-    var ms = boxEl.querySelectorAll('.m');
-    var prevNick = null, prevTime = 0, prevDay = null;
-    for (var i = 0; i < ms.length; i++) {
-      var m = ms[i];
-      var b = m.querySelector('.b');
-      if (b) highlight(b);
-      var nmEl = m.querySelector('.nm');
-      var nk = nmEl ? (nmEl.textContent || '').trim() : (m.classList.contains('me') ? '__me' : '');
-      var tmEl = m.querySelector('.tm');
-      var t = tmEl ? (tmEl.textContent || '') : '';
-      /* فاصل اليوم */
-      var id = m.dataset.id || '';
-      var dayKey = null;
-      try {
-        var row = (window.__cfRows && window.__cfRows[id]) || null;
-        dayKey = row && row.created_at ? dayLabel(row.created_at) : null;
-      } catch (e) {}
-      if (dayKey && dayKey !== prevDay) {
-        var prev = m.previousElementSibling;
-        var already = prev && prev.classList && prev.classList.contains('cfmDay') && prev.dataset.day === dayKey;
-        if (!already) {
-          var dEl = document.createElement('div');
-          dEl.className = 'cfmDay';
-          dEl.dataset.day = dayKey;
-          dEl.textContent = dayKey;
-          m.parentNode.insertBefore(dEl, m);
-        }
-        prevDay = dayKey;
-        prevNick = null;
-      }
-      /* نفس الشخص ورا بعض */
-      if (nk && nk === prevNick) m.classList.add('same');
-      else m.classList.remove('same');
-      prevNick = nk || null;
-    }
+    /* نضّف أي فواصل قديمة اتحطت بنسخة سابقة (التطبيق عنده فواصله) */
+    var old = boxEl.querySelectorAll('.cfmDay');
+    for (var k = 0; k < old.length; k++) { try { old[k].remove(); } catch (e) {} }
+    var bs = boxEl.querySelectorAll('.b');
+    for (var i = 0; i < bs.length; i++) highlight(bs[i]);
   }
 
   var pending = false;
