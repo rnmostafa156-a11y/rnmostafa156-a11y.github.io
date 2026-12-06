@@ -157,7 +157,11 @@
       '#holoWrap #countdown{display:block!important;position:static!important;height:auto!important;line-height:1.15!important;',
       'margin:0!important;padding:0!important;text-align:center!important}',
       '#holoPhrase{display:block!important;position:static!important;width:100%!important;margin:12px 0 2px!important;clear:both!important}',
-      '#motivation{display:none!important}',
+      '#holoWrap #xRing{position:static!important;display:block!important;width:100%!important;max-width:100%!important;height:auto!important;',
+      'background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}',
+      '#holoWrap #xRing svg{display:none!important}',
+      '#holoWrap #countdown{font-size:2.6rem!important;font-weight:800!important;letter-spacing:.04em!important}',
+      '#motivation,#motTick{display:none!important}',
       '@media (prefers-reduced-motion:reduce){#holoSweep{animation:none;opacity:.25}}'
     ].join('');
     var st = document.createElement('style');
@@ -181,6 +185,7 @@
     phraseEl = document.createElement('div');
     phraseEl.id = 'holoPhrase';
     phraseEl.textContent = PHRASES[idx];
+    phraseEl.style.opacity = '1';
     cd.parentNode.insertBefore(wrap, cd);
     wrap.appendChild(sweep);
     wrap.appendChild(scan);
@@ -192,12 +197,10 @@
 
   function swap() {
     if (!phraseEl) return;
-    phraseEl.classList.add('out');
-    setTimeout(function () {
-      idx = (idx + 1) % PHRASES.length;
-      phraseEl.textContent = PHRASES[idx];
-      phraseEl.classList.remove('out');
-    }, 360);
+    idx = (idx + 1) % PHRASES.length;
+    phraseEl.textContent = PHRASES[idx];
+    phraseEl.style.opacity = '1';
+    phraseEl.style.transform = 'translateY(0)';
   }
 
   function startRotation() {
