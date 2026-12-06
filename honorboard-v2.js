@@ -156,6 +156,24 @@
             }
           }
           if (!done) b.textContent = b.textContent.replace('ملازم', 'PDF');
+          if (!b.querySelector('svg')) {
+            var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('class', 'ic');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('stroke-width', '1.9');
+            svg.setAttribute('stroke-linecap', 'round');
+            svg.setAttribute('stroke-linejoin', 'round');
+            svg.setAttribute('aria-hidden', 'true');
+            svg.style.width = '23px';
+            svg.style.height = '23px';
+            svg.style.margin = '0';
+            var pth = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            pth.setAttribute('d', 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M9 8h6');
+            svg.appendChild(pth);
+            b.insertBefore(svg, b.firstChild);
+          }
         }
       }
     } catch (e) {}
