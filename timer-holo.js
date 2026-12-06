@@ -150,6 +150,14 @@
       'text-shadow:0 0 10px rgba(56,189,248,.9),0 0 26px rgba(56,189,248,.55);line-height:1.7;',
       'transition:opacity .35s ease,transform .35s ease;opacity:1;transform:translateY(0)}',
       '#holoPhrase.out{opacity:0;transform:translateY(4px)}',
+      '#holoWrap{display:flex!important;flex-direction:column!important;align-items:center!important;height:auto!important;min-height:0!important;overflow:hidden!important}',
+      '#holoWrap > *:not(#holoScan):not(#holoSweep):not(#holoPhrase){position:static!important;display:block!important;',
+      'width:100%!important;max-width:100%!important;height:auto!important;background:none!important;border:0!important;',
+      'box-shadow:none!important;padding:0!important;margin:0!important}',
+      '#holoWrap #countdown{display:block!important;position:static!important;height:auto!important;line-height:1.15!important;',
+      'margin:0!important;padding:0!important;text-align:center!important}',
+      '#holoPhrase{display:block!important;position:static!important;width:100%!important;margin:12px 0 2px!important;clear:both!important}',
+      '#motivation{display:none!important}',
       '@media (prefers-reduced-motion:reduce){#holoSweep{animation:none;opacity:.25}}'
     ].join('');
     var st = document.createElement('style');
