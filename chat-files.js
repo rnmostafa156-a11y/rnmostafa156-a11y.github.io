@@ -255,22 +255,7 @@
     } catch (e) {}
   }
 
-  function refreshRows() {
-    try {
-      if (typeof sb === 'undefined' || !sb || !sb.from) return;
-      var now = Date.now();
-      if (window.__cfRowsAt && now - window.__cfRowsAt < 15000) return;
-      window.__cfRowsAt = now;
-      Promise.resolve(sb.from('chat_messages').select('id,created_at').order('created_at', { ascending: false }).limit(200)).then(function (r) {
-        if (!r || !r.data) return;
-        var map = window.__cfRows || (window.__cfRows = {});
-        r.data.forEach(function (x) { if (x && x.id) map[x.id] = x; });
-      }, function () {});
-    } catch (e) {}
-  }
-
   function sweep() {
-    refreshRows();
     var box = $('xCM');
     if (!box) return;
     var bs = box.querySelectorAll('.b');
@@ -563,18 +548,6 @@
         return;
       }
     } catch (e) {}
-  }
-
-  function dayLabel(iso) {
-    try {
-      var d = new Date(iso);
-      var now = new Date();
-      var same = d.toDateString() === now.toDateString();
-      if (same) return 'النهارده';
-      var y = new Date(now.getTime() - 864e5);
-      if (d.toDateString() === y.toDateString()) return 'امبارح';
-      return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
-    } catch (e) { return ''; }
   }
 
   function organize() {
