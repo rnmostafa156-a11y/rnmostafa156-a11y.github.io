@@ -333,7 +333,8 @@ function vMe() {
     '<a class="lrow" href="#/honor"><span class="row g12">' + I.medal + '<span class="sname" style="font-size:15px">لوحة الشرف</span></span>' + I.chev + '</a>' +
     '<a class="lrow" href="#/materials"><span class="row g12">' + I.pdf + '<span class="sname" style="font-size:15px">الملازم</span></span>' + I.chev + '</a>' +
     '<a class="lrow" href="#/camp"><span class="row g12">' + I.flag + '<span class="sname" style="font-size:15px">المعسكر</span></span>' + I.chev + '</a></div>' +
-    '<div class="note">المظهر والصوت بيتحفظوا على الجهاز. تغيير الاسم والإشعارات هنا للمعاينة بس، مش بيعدّلوا حسابك الحقيقي.</div></div>', 'me');
+    '<div class="note">المظهر والصوت بيتحفظوا على الجهاز. تغيير الاسم والإشعارات هنا للمعاينة بس، مش بيعدّلوا حسابك الحقيقي.</div>' +
+    '<a class="lrow mt10" href="#/adminlogin" style="justify-content:center"><span class="micro">دخول الأدمن</span></a></div>', 'me');
   document.querySelectorAll('[data-set-mode]').forEach(b => { b.onclick = () => setMode(b.getAttribute('data-set-mode')); });
   document.querySelectorAll('[data-set-mute]').forEach(b => { b.onclick = () => { pvSet('pv_mute', b.getAttribute('data-set-mute')); route(); }; });
   const ne = $('#nameEdit');
@@ -478,6 +479,85 @@ function drawResult() {
   if (im) im.onclick = () => startSess(wrong.slice(), s.subject, s.lesson);
 }
 
+/* ---------- admin (preview only, read-only) ---------- */
+function vAdminLogin() {
+  render('<div class="wrap">' + topBar('دخول الأدمن', '#/me') +
+    '<div class="card mt14">' +
+    '<div class="micro">الإيميل</div>' +
+    '<input id="admEmail" dir="ltr" autocomplete="off" style="width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-family:inherit;font-size:14px;text-align:left;margin-top:6px">' +
+    '<div class="micro" style="margin-top:12px">الباسورد</div>' +
+    '<input id="admPass" type="password" dir="ltr" autocomplete="off" style="width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-family:inherit;font-size:14px;text-align:left;margin-top:6px">' +
+    '<button class="btn mt14" id="admGo">دخول</button>' +
+    '<div class="note">في التطبيق الحقيقي ده إيميل وباسورد حساب الأدمن على Supabase. في المعاينة مفيش تسجيل دخول حقيقي، الزرار بيفتح شاشات الأدمن للعرض بس.</div>' +
+    '</div></div>', 'me');
+  $('#admGo').onclick = () => { state.admin = true; location.hash = '#/admin/home'; };
+}
+
+function vAdmin(tab) {
+  if (!state.admin) return vAdminLogin();
+  const d = state.data;
+  tab = tab || 'home';
+  const T = [['home', 'نظرة'], ['q', 'أسئلة'], ['a', 'حسابات'], ['c', 'معسكرات']];
+  const strip = '<div class="pill" style="width:100%;margin-top:12px">' +
+    T.map(t => '<button data-adm="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>';
+  let body = '';
+  if (tab === 'home') {
+    const st = campNow();
+    const live = st.live, next = st.next;
+    body = '<div class="card mt14"><div class="micro">شغال دلوقتي</div>' +
+      '<div class="h3 mt8">' + (live ? esc(live.c.name) : 'مفيش معسكر شغال') + '</div>' +
+      '<div class="sub mt8">' + (live ? ('فاضل ' + clock(live.en - Date.now()) + ' · قافل الدخول؟ لا') : (next ? ('الجاي: ' + esc(next.c.name)) : 'مفيش معسكر جاي')) + '</div></div>' +
+      '<div class="row g12 mt14">' +
+      '<div class="card" style="flex:1;padding:14px"><div class="micro">منشور</div><div class="num" style="font-size:22px;font-weight:700;margin-top:4px">' + d.total + '</div></div>' +
+      '<div class="card" style="flex:1;padding:14px"><div class="micro">طلبة</div><div class="num" style="font-size:22px;font-weight:700;margin-top:4px">' + d.members.length + '</div></div>' +
+      '<div class="card" style="flex:1;padding:14px"><div class="micro">ملازم</div><div class="num" style="font-size:22px;font-weight:700;margin-top:4px">' + d.files.length + '</div></div></div>' +
+      '<div class="card mt14"><div class="h3">محتاج منك</div>' +
+      '<div class="sub mt8">· ' + d.members.length + ' حساب موجود، راجع الجديد منهم</div>' +
+      '<div class="sub">· ' + d.files.length + ' ملزمة مرفوعة</div></div>';
+  } else if (tab === 'q') {
+    body = '<div class="card mt14"><div class="micro">الصق الأسئلة</div>' +
+      '<textarea id="paste" rows="4" style="width:100%;margin-top:8px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:12px;font-family:inherit;font-size:13px;line-height:1.7" placeholder="1) السؤال&#10;أ) ...&#10;ب) ...&#10;الإجابة: ب"></textarea>' +
+      '<button class="btn mt10" id="pvBtn">راجع المعاينة</button>' +
+      '<div id="pvOut"></div></div>' +
+      '<div class="note">النشر الحقيقي مش موجود في المعاينة. في النسخة الجديدة المسار: الصق، شوف المعاينة، وبعدين زرار انشر صريح.</div>';
+  } else if (tab === 'a') {
+    const rows = d.members.slice(0, 14).map(m =>
+      '<div class="lrow"><span class="row g12"><span class="sico" style="width:34px;height:34px;border-radius:11px;font-size:13px">' + esc((m.nickname || '?').trim().charAt(0)) + '</span>' +
+      '<span class="sname" style="font-size:14px" dir="auto">' + esc(m.nickname) + '</span></span>' +
+      '<span class="chip">' + m.total_minutes + ' د</span></div>').join('');
+    body = '<div class="card mt14"><input id="mSearch" placeholder="دوّر على عضو..." style="width:100%;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-family:inherit;font-size:14px;text-align:right">' +
+      '<div id="mList" class="divide" style="margin-top:6px">' + rows + '</div></div>' +
+      '<div class="note">' + d.members.length + ' حساب. العرض للقراءة بس في المعاينة.</div>';
+  } else {
+    body = '<div class="card mt14"><div class="micro">معسكر جديد</div>' +
+      '<input placeholder="اسم المعسكر" style="width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-family:inherit;font-size:14px;text-align:right;margin-top:8px">' +
+      '<input placeholder="المدة بالدقايق" style="width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-family:inherit;font-size:14px;text-align:right;margin-top:8px">' +
+      '<button class="btn mt14" id="newCamp">أنشئ المعسكر</button></div>' +
+      '<div class="note">الإنشاء والقفل والعدّاد مش شغالين في المعاينة.</div>';
+  }
+  render('<div class="wrap">' + topBar('لوحة الأدمن', '#/me') + strip + body +
+    '<div class="note">دي معاينة للشاشات بس. مفيش أي نشر أو تعديل بيحصل.</div></div>', 'me');
+  document.querySelectorAll('[data-adm]').forEach(b => { b.onclick = () => { location.hash = '#/admin/' + b.getAttribute('data-adm'); }; });
+  const pvBtn = $('#pvBtn');
+  if (pvBtn) pvBtn.onclick = () => {
+    const t = ($('#paste').value || '').trim();
+    const n = t ? t.split(/\n\s*\n/).filter(Boolean).length : 0;
+    $('#pvOut').innerHTML = '<div class="card mt14" style="background:var(--soft);border-color:var(--soft)">' +
+      '<div class="micro" style="color:var(--accent)">المعاينة</div>' +
+      '<div class="h3 mt8">' + (n || 0) + ' سؤال جاهز</div>' +
+      '<div class="sub mt8">ده شكل المعاينة قبل النشر: المادة والدرس وعدد الأسئلة، والسؤال الناقص بيتعلم لوحده.</div></div>';
+  };
+  const ms = $('#mSearch');
+  if (ms) ms.oninput = () => {
+    const q = ms.value.trim();
+    document.querySelectorAll('#mList .lrow').forEach(r => {
+      r.style.display = !q || r.textContent.indexOf(q) > -1 ? '' : 'none';
+    });
+  };
+  const nc = $('#newCamp');
+  if (nc) nc.onclick = () => { nc.textContent = 'مش شغال في المعاينة'; };
+}
+
 /* ---------- router ---------- */
 function render(html, tab) {
   clearInterval(state.timer);
@@ -502,6 +582,8 @@ function route() {
     if (view === 'session') return vSession(arg, arg2);
     if (view === 'subject') return vSubject(arg);
     if (view === 'files') return vFiles(arg);
+    if (view === 'admin') return vAdmin(arg);
+    if (view === 'adminlogin') return vAdminLogin();
     return vHome();
   } catch (e) {
     render('<div class="wrap"><div class="err">حصلت مشكلة في العرض: ' + esc(e.message) + '</div></div>', '');
