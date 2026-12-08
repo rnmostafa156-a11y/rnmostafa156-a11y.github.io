@@ -401,7 +401,7 @@ function drawQuestion() {
     }
     return '<button class="' + cls + '" data-i="' + i + '"' + (answered ? ' disabled' : '') + '>' +
       '<span class="ltr">' + (mark || icon) + '</span><span class="txt">' + esc(o) + '</span>' +
-      (mark ? '' : '<span style="opacity:.9">' + icon + '</span>') + '</button>';
+      '</button>';
   }).join('');
   const fb = answered ?
     '<div class="fb' + (chosen === right ? '' : ' bad') + '"><b>' + (chosen === right ? 'صح، +2 نقطة' : 'غلط') + '</b>' +
