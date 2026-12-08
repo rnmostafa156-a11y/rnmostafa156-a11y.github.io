@@ -10,7 +10,7 @@
  d.style.background=light?'#F8F1E7':'#121118';
  d.style.colorScheme=light?'light':'dark';
  var s=document.createElement('style'); s.id='bt';
- s.textContent='html,body{background:'+(light?'#F8F1E7':'#121118')+'!important}body>*{visibility:hidden!important}';
+ s.textContent='html,body{background:'+(light?'#F8F1E7':'#121118')+'!important}body{background-image:none!important}body>*{visibility:hidden!important}';
  (document.head||d).appendChild(s);
  function show(){var st=document.getElementById('bt'); if(st) st.remove();}
  if(document.readyState==='complete') show(); else window.addEventListener('load',function(){setTimeout(show,120);});
