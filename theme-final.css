@@ -201,3 +201,10 @@ html body:not(#zz) #xCM .ad{background:var(--soft)!important;color:var(--accent)
 html body:not(#zz) #xChat button{box-shadow:none!important}
 html body:not(#zz) #xChat .cf button,html body:not(#zz) #xChat .cmp button{background:var(--surface)!important;color:var(--accent)!important;border:1px solid var(--line)!important;border-radius:14px!important}
 html body:not(#zz) #xChat .cf button:last-child,html body:not(#zz) #xChat .cmp button:last-child{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important}
+html body:not(#zz) #honorScreen .podium .pc{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:none!important}
+html body:not(#zz) #honorScreen .podium .p1{background:var(--soft)!important;border-color:var(--accent)!important}
+html body:not(#zz) #honorScreen .podium .pc b{color:var(--ink)!important}
+html body:not(#zz) #honorScreen .podium .pc small{color:var(--ink3)!important}
+html body:not(#zz) #honorScreen .podium .pc .ic{color:var(--accent)!important}
+html body:not(#zz) #honorList .row{color:var(--ink)!important;border-bottom:1px solid var(--line2)!important}
+html body:not(#zz) #honorList .row .gold,html body:not(#zz) #honorList .row span:last-child{color:var(--accent)!important}
