@@ -109,3 +109,23 @@ html body:not(#zz) #countdown,html body:not(#zz) #countdown *{text-shadow:none!i
 html body:not(#zz) #countdown{font-size:46px!important;font-weight:700!important;color:var(--on-hero)!important;letter-spacing:1px}
 /* ٧. زر التحسين */
 html body:not(#zz) #pvImprove{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;margin-top:12px!important;padding:14px!important;border-radius:16px!important;background:var(--soft)!important;color:var(--accent)!important;border:0!important;font-weight:700!important;font-size:15px!important}
+/* الشات بالتصميم الجديد */
+html body:not(#zz) #xChat{background:var(--bg)!important;border:0!important;box-shadow:none!important}
+html body:not(#zz) #xChat .hd{background:var(--surface)!important;color:var(--ink)!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important;font-weight:700!important}
+html body:not(#zz) #xChat .hd *{color:var(--ink)!important}
+html body:not(#zz) #xCM{background:var(--bg)!important}
+html body:not(#zz) #xCM .m .b{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:none!important}
+html body:not(#zz) #xCM .m .b *{color:var(--ink)!important}
+html body:not(#zz) #xCM .m.me .b{background:var(--accent)!important;border-color:var(--accent)!important}
+html body:not(#zz) #xCM .m.me .b *{color:var(--on-accent)!important}
+html body:not(#zz) #xCM .nm{color:var(--ink2)!important;font-weight:600!important}
+html body:not(#zz) #xCM .ad{background:var(--soft)!important;color:var(--accent)!important;border:0!important;border-radius:999px!important}
+html body:not(#zz) #xCM .q{background:var(--soft)!important;border-inline-start:3px solid var(--accent)!important;border-radius:12px!important;color:var(--ink2)!important}
+html body:not(#zz) #xCM .q *{color:var(--ink2)!important}
+html body:not(#zz) #xCM .rx button{background:var(--soft)!important;color:var(--accent)!important;border:0!important;border-radius:999px!important}
+html body:not(#zz) #xChat .cmp,html body:not(#zz) #xChat .cf,html body:not(#zz) #xCI{background:var(--surface)!important;border-top:1px solid var(--line)!important}
+html body:not(#zz) #xChat input,html body:not(#zz) #xChat textarea{background:var(--bg)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:999px!important;box-shadow:none!important}
+html body:not(#zz) #xChat button{background:var(--soft)!important;color:var(--accent)!important;border:0!important;border-radius:999px!important;box-shadow:none!important}
+html body:not(#zz) #xChat .cf button:last-child,html body:not(#zz) #xChat .cmp button:last-child,html body:not(#zz) #xChat #cfSend{background:var(--accent)!important;color:var(--on-accent)!important}
+/* زر التحسين لمسة فاتحة */
+html body:not(#zz) #quizPlay #pvImprove{background:var(--soft)!important;color:var(--accent)!important;border:0!important;box-shadow:none!important;font-weight:700!important}
