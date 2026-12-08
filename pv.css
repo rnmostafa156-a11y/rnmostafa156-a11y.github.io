@@ -151,3 +151,7 @@ html body:not(#zz) #acctBox .pw{position:relative!important}
 html body:not(#zz) #acctBox .pw button,html body:not(#zz) #acctBox .eye{position:absolute!important;inset-inline-start:6px!important;top:50%!important;transform:translateY(-50%)!important;background:var(--soft)!important;color:var(--accent)!important;border:0!important;border-radius:10px!important;padding:8px 10px!important;font-size:12px!important;width:auto!important;height:auto!important;margin:0!important}
 html body:not(#zz) #acctBox button.join,html body:not(#zz) #nameScreen button.join{background:var(--accent)!important;color:var(--on-accent)!important;border:0!important;border-radius:16px!important;padding:15px!important;font-weight:700!important;font-size:15px!important;width:100%!important;margin-top:14px!important;box-shadow:none!important}
 html body:not(#zz) #nameScreen p,html body:not(#zz) #nameScreen .sub{color:var(--ink3)!important;font-size:13px!important}
+/* زر إظهار كلمة السر: صغير جوه الصف */
+html body:not(#zz) #acctBox .pw{display:flex!important;align-items:center!important;gap:8px!important;position:static!important}
+html body:not(#zz) #acctBox .pw input{flex:1 1 auto!important;width:auto!important}
+html body:not(#zz) #acctBox .pw button{position:static!important;transform:none!important;flex:0 0 auto!important;width:auto!important;min-width:64px!important;padding:10px 12px!important;border-radius:12px!important;font-size:12px!important;background:var(--soft)!important;color:var(--accent)!important}
