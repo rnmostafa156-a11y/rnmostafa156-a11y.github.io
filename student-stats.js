@@ -35,9 +35,11 @@
     }
     var pct = tot ? Math.round(ok * 100 / tot) : 0;
     var keys = Object.keys(byLesson).sort(function (a, b) { return byLesson[b] - byLesson[a]; });
-    var list = keys.slice(0, 12).map(function (k) {
+    var shown = keys.slice(0, 8);
+    var list = shown.map(function (k) {
       return '<div class="sub" style="margin-top:4px">• ' + k + ' <b>(' + byLesson[k] + ')</b></div>';
     }).join('');
+    if (keys.length > shown.length) list += '<div class="sub" style="margin-top:6px">و' + (keys.length - shown.length) + ' درس كمان</div>';
     el.innerHTML =
       '<h3 class="sec" style="margin-bottom:8px">📊 إحصائياتك</h3>' +
       '<div style="font-size:1.05rem;font-weight:700">حليت ' + tot + ' سؤال · صح ' + ok + ' (' + pct + '٪)</div>' +
