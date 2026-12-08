@@ -1,12 +1,15 @@
 /* honor-always.js — لوحة الشرف تظهر دايمًا في تاب المعسكرات حتى لو مفيش معسكر شغال.
+   الترتيب بدقايق المعسكر نفسها (الأكبر الأول)، ونفس مصدر الدقايق المستخدم في حساب النقط:
+   الأكبر من members.total_minutes و member_minutes.minutes لكل عضو.
    ملف جديد مستقل، مش بيعدّل أي ملف موجود.
-   لإلغاء: امسح سطر <script src="honor-always.js"></script> من index.html. */
+   لإلغاء: امسح سطر <script src="honor-always.js?v=3"></script> من index.html */
 (function () {
   'use strict';
   if (window.__honorAlways) return;
   window.__honorAlways = 1;
 
   var D = document;
+  var PAGE = 1000;
 
   /* ---------- تنسيقات ---------- */
   try {
@@ -14,8 +17,8 @@
       '#honorAlwaysCard{width:100%;max-width:480px;margin:8px auto 0;padding:12px 14px;display:none}',
       '#honorAlwaysCard.on{display:block}',
       '#honorAlwaysCard h3{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.98rem;margin:0 0 8px}',
-      '#honorAlwaysCard h3 small{color:#c4b5fd;font-weight:600;font-size:.78rem}',
-      '#honorAlwaysList{max-height:52dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}',
+      '#honorAlwaysCard h3 small{color:#c4b5fd;font-weight:600;font-size:.76rem}',
+      '#honorAlwaysList{max-height:52dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0}',
       '#honorAlwaysList .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;font-size:.92rem}',
       '#honorAlwaysList .row .nm2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '#honorAlwaysList .row .pt{flex:none;font-variant-numeric:tabular-nums;color:#fde68a;font-weight:700}',
@@ -50,21 +53,94 @@
     return c;
   }
 
-  /* ---------- البيانات ---------- */
+  function sizeList() {
+    var c = D.getElementById('honorAlwaysCard');
+    var l = D.getElementById('honorAlwaysList');
+    if (!c || !l) return;
+    var nav = D.getElementById('bottomNav');
+    var navH = nav ? Math.round(nav.getBoundingClientRect().height) : 84;
+    var top = Math.round(c.getBoundingClientRect().top + (window.pageYOffset || 0));
+    var vh = window.innerHeight || D.documentElement.clientHeight || 640;
+    var h = Math.round(vh - top - navH - 14);
+    if (!(h > 160)) h = Math.max(160, Math.round(vh * 0.4));
+    l.style.maxHeight = h + 'px';
+  }
+
+  /* ---------- البيانات: دقايق المعسكر ---------- */
   var rows = null, fetchedAt = 0, busy = false, TTL = 120000;
+
+  function client() {
+    var c = null;
+    try { if (typeof sb !== 'undefined' && sb) c = sb; } catch (e) {}
+    if (!c) c = window.sb || null;
+    return c;
+  }
+
+  function fetchAll(table, cols) {
+    var c = client();
+    if (!c || !c.from) return Promise.reject(new Error('no client'));
+    var out = [], start = 0;
+    function step() {
+      return Promise.resolve(c.from(table).select(cols).range(start, start + PAGE - 1)).then(function (r) {
+        if (r && r.error) throw r.error;
+        var d = (r && r.data) || [];
+        out = out.concat(d);
+        if (d.length < PAGE || start > 200000) return out;
+        start += PAGE;
+        return step();
+      });
+    }
+    return step();
+  }
+
+  /* لو ملف تصحيح الأرقام شغّال، ناخد منه نفس الدقايق بالحرف */
+  function minutesFromCache() {
+    if (!window.__quizFixNumbers) return null;
+    try {
+      var raw = localStorage.getItem('ttt_fixnums_v1');
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.by) return null;
+      var out = [];
+      Object.keys(o.by).forEach(function (k) {
+        var m = o.by[k] || {};
+        var mins = m.minutes || 0;
+        if (mins > 0) out.push({ nickname: k, minutes: mins });
+      });
+      return out.length ? out : null;
+    } catch (e) { return null; }
+  }
+
+  function buildRows(mem, mm) {
+    var mins = {};
+    (mem || []).forEach(function (m) { mins[m.nickname] = Math.max(mins[m.nickname] || 0, m.total_minutes || 0); });
+    (mm || []).forEach(function (m) { mins[m.nickname] = Math.max(mins[m.nickname] || 0, m.minutes || 0); });
+    var out = [];
+    Object.keys(mins).forEach(function (k) {
+      if (mins[k] > 0) out.push({ nickname: k, minutes: mins[k] });
+    });
+    return out;
+  }
+
+  function fmt(mins) {
+    if (mins < 60) return mins + ' دقيقة';
+    var h = Math.floor(mins / 60), m = mins % 60;
+    return h + ' س' + (m ? ' ' + m + ' د' : '');
+  }
 
   function render() {
     var list = D.getElementById('honorAlwaysList');
     if (!list || !rows) return;
+    rows.sort(function (a, b) { return b.minutes - a.minutes; });
     var cnt = D.getElementById('honorAlwaysCount');
-    if (cnt) cnt.textContent = '(' + rows.length + ' عضو)';
+    if (cnt) cnt.textContent = '(' + rows.length + ' عضو · بالدقايق)';
     list.innerHTML = '';
     if (!rows.length) {
-      list.innerHTML = '<div id="honorAlwaysMsg">لسه مفيش نقاط.. كن أول واحد 💪</div>';
+      list.innerHTML = '<div id="honorAlwaysMsg">لسه محدش قعد في معسكر.. كن أول واحد 💪</div>';
       return;
     }
-    var me = '';
-    try { me = (typeof nick !== 'undefined' && nick) ? nick : ''; } catch (e) {}
+    var mine = '';
+    try { mine = (typeof nick !== 'undefined' && nick) ? nick : (localStorage.getItem('ttt_nick') || ''); } catch (e) {}
     var i = 0;
     (function chunk() {
       var frag = D.createDocumentFragment();
@@ -75,11 +151,10 @@
         var nm = D.createElement('span');
         nm.className = 'nm2';
         var medal = i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : (i + 1) + '. ';
-        nm.textContent = medal + x.nickname + (x.nickname === me ? ' (أنت)' : '');
+        nm.textContent = medal + x.nickname + (x.nickname === mine ? ' (أنت)' : '');
         var pt = D.createElement('span');
         pt.className = 'pt';
-        pt.textContent = x.points + ' نقطة';
-        pt.title = x.ok + ' إجابة صح · ' + x.minutes + ' دقيقة';
+        pt.textContent = fmt(x.minutes);
         d.appendChild(nm);
         d.appendChild(pt);
         frag.appendChild(d);
@@ -96,63 +171,22 @@
     }
   }
 
-  /* نفس أرقام التطبيق: لو ملف تصحيح الأرقام شغّال ومسجّل كاش، نستخدمه عشان الكارتين يتفقوا */
-  function fromCache() {
-    if (!window.__quizFixNumbers) return null;   /* الكاش ده بتاع ملف تصحيح الأرقام بس */
-    try {
-      var raw = localStorage.getItem('ttt_fixnums_v1');
-      if (!raw) return null;
-      var o = JSON.parse(raw);
-      if (!o || !o.by) return null;
-      var out = [];
-      Object.keys(o.by).forEach(function (k) {
-        var m = o.by[k] || {};
-        if (typeof m.points !== 'number' || m.points <= 0) return;
-        out.push({ nickname: k, ok: m.ok || 0, minutes: m.minutes || 0, points: m.points });
-      });
-      if (!out.length) return null;
-      out.sort(function (a, b) { return b.points - a.points || b.ok - a.ok; });
-      return out;
-    } catch (e) { return null; }
-  }
-
   function load(force) {
     if (busy) return;
-    var cached = fromCache();
+    var cached = minutesFromCache();
     if (cached) { rows = cached; fetchedAt = Date.now(); render(); return; }
     if (!force && rows && Date.now() - fetchedAt < TTL) { render(); return; }
-    var sbx = null;
-    try { if (typeof sb !== 'undefined' && sb) sbx = sb; } catch (e) {}
-    if (!sbx) sbx = window.sb || null;
-    if (!sbx || !sbx.from) { fail(); return; }
+    if (!client()) { fail(); return; }
     busy = true;
-    Promise.resolve(
-      sbx.from('honor_board')
-        .select('nickname, ok, minutes, points')
-        .gt('points', 0)
-        .order('points', { ascending: false })
-        .order('ok', { ascending: false })
-        .limit(1000)
-    ).then(function (r) {
+    Promise.all([
+      fetchAll('members', 'nickname,total_minutes'),
+      fetchAll('member_minutes', 'nickname,minutes')
+    ]).then(function (r) {
       busy = false;
-      if (!r || r.error || !r.data) { fail(); return; }
-      rows = r.data;
-      fetchedAt = Date.now();
-      render();
+      var built = buildRows(r[0], r[1]);
+      if (!built.length) { fail(); return; }
+      rows = built; fetchedAt = Date.now(); render();
     }).catch(function () { busy = false; fail(); });
-  }
-
-  function sizeList() {
-    var c = D.getElementById('honorAlwaysCard');
-    var l = D.getElementById('honorAlwaysList');
-    if (!c || !l) return;
-    var nav = D.getElementById('bottomNav');
-    var navH = nav ? Math.round(nav.getBoundingClientRect().height) : 84;
-    var top = Math.round(c.getBoundingClientRect().top + (window.pageYOffset || 0));
-    var vh = window.innerHeight || D.documentElement.clientHeight || 640;
-    var h = Math.round(vh - top - navH - 14);
-    if (!(h > 160)) h = Math.max(160, Math.round(vh * 0.4));
-    l.style.maxHeight = h + 'px';
   }
 
   /* ---------- الظهور ---------- */
