@@ -149,3 +149,5 @@ html body:not(#zz) [style*="124,html body:not(#zz) 58,html body:not(#zz) 237"],h
 html body:not(#zz) #xMoreDot,html body:not(#zz) #xNB,html body:not(#zz) #xNL,html body:not(#zz) #xTM,html body:not(#zz) #xTheme,html body:not(#zz) #xHGb,html body:not(#zz) #xOS,html body:not(#zz) #xShare,html body:not(#zz) #xSound{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--ink2)!important;box-shadow:none!important}
 html body:not(#zz) #bottomNav button.on{background:var(--accent)!important;color:var(--on-accent)!important;border-radius:14px!important}
 html body:not(#zz) #bottomNav button.on .ic{color:var(--on-accent)!important}
+html body:not(#zz) [id^="x"]{border-color:var(--line)!important}
+html body:not(#zz) [id^="x"] .ic,html body:not(#zz) [id^="x"] svg{color:var(--ink2)!important}

@@ -108,3 +108,6 @@ html body #xMoreDot,html body #xNB,html body #xNL,html body #xTM,html body #xThe
 /* التاب النشط كوبالت زي ما اتطلب */
 html body #bottomNav button.on{background:var(--accent)!important;color:var(--on-accent)!important;border-radius:14px!important}
 html body #bottomNav button.on .ic{color:var(--on-accent)!important}
+/* حدود زراير الهيدر كلها بلون التصميم */
+html body [id^="x"]{border-color:var(--line)!important}
+html body [id^="x"] .ic,html body [id^="x"] svg{color:var(--ink2)!important}
