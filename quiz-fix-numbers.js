@@ -164,15 +164,15 @@
       var b = tile.querySelector('b'), s = tile.querySelector('span');
       if (!b || !s) return;
       var label = (s.textContent || '').trim();
-      if (label.indexOf('نقاطك') > -1) b.textContent = String(m.points);
-      else if (label.indexOf('إجاباتك') > -1) b.textContent = String(m.n);
-      else if (label.indexOf('الصح') > -1) b.textContent = m.ok + (m.n ? ' (' + pct + '٪)' : '');
+      function set(el, val) { if ((el.textContent || '') !== val) el.textContent = val; }
+      if (label.indexOf('نقاطك') > -1) set(b, String(m.points));
+      else if (label.indexOf('إجاباتك') > -1) set(b, String(m.n));
+      else if (label.indexOf('الصح') > -1) set(b, m.ok + (m.n ? ' (' + pct + '٪)' : ''));
       else if (label.indexOf('ترتيبك') > -1) {
-        b.textContent = (pos >= 0 ? '#' + (pos + 1) : '—');
-        s.textContent = 'ترتيبك (من ' + order.length + ')';
+        set(b, (pos >= 0 ? '#' + (pos + 1) : '—'));
+        set(s, 'ترتيبك (من ' + order.length + ')');
       }
     });
-    box.setAttribute('data-nums', '1');
   }
 
   function apply() {
@@ -229,7 +229,7 @@
       var rl = document.getElementById('quizRankList');
       if (rl && rl.getAttribute('data-nums') !== '1') { try { renderRank(); } catch (e) {} }
       var pb = document.getElementById('xPBd');
-      if (pb && pb.getAttribute('data-nums') !== '1') { try { renderProgress(); } catch (e) {} }
+      if (pb) { try { renderProgress(); } catch (e) {} }
     }, 150);
   }
   try {
