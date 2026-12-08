@@ -142,39 +142,54 @@ function vHome() {
   render(html, 'home');
 }
 
-function vMaterials() {
-  const d = state.data;
-  const groups = {};
+function fileGroups() {
+  const d = state.data, groups = {};
   d.files.forEach(f => {
     const t = String(f.title || '');
     const i = t.indexOf(' - ');
     const g = i > 0 ? t.slice(0, i).trim() : 'ملفات تانية';
     (groups[g] = groups[g] || []).push(f);
   });
-  const rows = d.files.map(f => {
-    const isLink = String(f.path || '').indexOf('link:') === 0;
-    const href = isLink ? f.path.slice(5) : SB + '/storage/v1/object/public/lectures/' + encodeURI(f.path) +
-      '?download=' + encodeURIComponent((f.title || 'file') + '.pdf');
-    return '<a class="lrow" href="' + esc(href) + '" target="_blank" rel="noopener">' +
-      '<span class="row g12" style="flex:1"><span class="sico" style="width:40px;height:40px;border-radius:12px">' +
-      (isLink ? I.play : I.pdf) + '</span><span><span class="sname" style="font-size:14px">' + esc(f.title) + '</span>' +
-      '<span class="smeta" style="display:block">' + (isLink ? 'شرح فيديو' : fmtSize(f.size)) + '</span></span></span>' +
-      '<span class="micro">' + ago(f.created_at) + '</span></a>';
-  }).join('');
+  return groups;
+}
+
+function fileRow(f, g) {
+  const isLink = String(f.path || '').indexOf('link:') === 0;
+  const href = isLink ? f.path.slice(5) : SB + '/storage/v1/object/public/lectures/' + encodeURI(f.path) +
+    '?download=' + encodeURIComponent((f.title || 'file') + '.pdf');
+  return '<a class="lrow" href="' + esc(href) + '" target="_blank" rel="noopener">' +
+    '<span class="row g12" style="flex:1"><span class="sico" style="width:38px;height:38px;border-radius:12px">' +
+    (isLink ? I.play : I.pdf) + '</span><span style="min-width:0"><span class="sname" style="font-size:14px">' +
+    esc(String(f.title || '').replace(g + ' - ', '')) + '</span>' +
+    '<span class="smeta" style="display:block">' + (isLink ? 'شرح فيديو' : fmtSize(f.size)) + '</span></span></span>' +
+    '<span class="micro">' + ago(f.created_at) + '</span></a>';
+}
+
+function vMaterials() {
+  const groups = fileGroups();
+  const keys = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
+  const cards = keys.map((k, i) =>
+    '<a class="srow' + (i ? ' divline' : '') + '" href="#/files/' + encodeURIComponent(k) + '">' +
+    '<span class="sico">' + esc(k.trim().charAt(0)) + '</span>' +
+    '<span style="flex:1"><span class="sname">' + esc(k) + '</span>' +
+    '<span class="smeta" style="display:block">' + groups[k].length + ' ملزمة</span></span>' + I.chev + '</a>').join('');
   render('<div class="wrap">' + topBar('الملازم', '#/home') +
-    Object.keys(groups).map(g => '<div class="h2 mt24" style="font-size:16px">' + esc(g) + '</div>' +
-      '<div class="card mt10 divide" style="padding:2px 18px">' +
-      groups[g].map(f => {
-        const isLink = String(f.path || '').indexOf('link:') === 0;
-        const href = isLink ? f.path.slice(5) : SB + '/storage/v1/object/public/lectures/' + encodeURI(f.path) +
-          '?download=' + encodeURIComponent((f.title || 'file') + '.pdf');
-        return '<a class="lrow" href="' + esc(href) + '" target="_blank" rel="noopener">' +
-          '<span class="row g12" style="flex:1"><span class="sico" style="width:38px;height:38px;border-radius:12px">' +
-          (isLink ? I.play : I.pdf) + '</span><span><span class="sname" style="font-size:14px">' +
-          esc(String(f.title || '').replace(g + ' - ', '')) + '</span>' +
-          '<span class="smeta" style="display:block">' + (isLink ? 'شرح فيديو' : fmtSize(f.size)) + '</span></span></span>' +
-          '<span class="micro">' + ago(f.created_at) + '</span></a>';
-      }).join('') + '</div>').join('') +
+    '<div class="card mt14" style="padding:2px 18px">' +
+    (cards || '<div class="sub" style="padding:14px 0">مفيش ملفات</div>') + '</div>' +
+    '<div class="note">الملازم متقسمة بالمادة زي الأسئلة: تدوس على المادة تفتح ملازمها. مفيش رفع أو تعديل من المعاينة.</div></div>', '');
+}
+
+function vFiles(subject) {
+  const groups = fileGroups();
+  const list = groups[subject] || [];
+  const rows = list.map(f => fileRow(f, subject)).join('');
+  render('<div class="wrap">' + topBar(subject, '#/materials') +
+    '<div class="card mt14" style="padding:16px"><div class="row between"><div>' +
+    '<div class="micro">المادة</div><div class="h3 mt8">' + esc(subject) + '</div></div>' +
+    '<div style="text-align:left"><div class="num" style="font-size:22px;font-weight:700">' + list.length + '</div>' +
+    '<div class="micro">ملزمة</div></div></div></div>' +
+    '<div class="card mt14 divide" style="padding:2px 18px">' +
+    (rows || '<div class="sub" style="padding:14px 0">مفيش ملفات</div>') + '</div>' +
     '<div class="note">الملفات بتتفتح من نفس مكانها، مفيش أي رفع أو تعديل من المعاينة.</div></div>', '');
 }
 
@@ -276,57 +291,63 @@ function vChat() {
     '<div class="note">الشات هنا للعرض بس. مش بيتبعت منه حاجة في المعاينة.</div></div>', '');
 }
 
+function pvGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function pvSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+
 function vMe() {
   const d = state.data;
   const mode = document.documentElement.getAttribute('data-mode');
+  const muted = pvGet('pv_mute') === '1';
+  const name = pvGet('pv_nick') || NICK;
   const pts = d.meHonor ? d.meHonor.points : 0;
   const rank = d.myRank || '—';
   const mins = d.meMember ? d.meMember.total_minutes : 0;
+  const notif = (typeof Notification === 'undefined') ? 'unsupported' : Notification.permission;
+  const notifTxt = notif === 'granted' ? 'مفعّلة' : (notif === 'denied' ? 'مقفولة من المتصفح' : (notif === 'unsupported' ? 'المتصفح مش بيدعمها' : 'مقفولة'));
   render('<div class="wrap"><div class="center" style="padding-top:10px">' +
     '<div style="width:64px;height:64px;border-radius:22px;background:var(--hero);color:var(--on-hero);' +
     'display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;margin:0 auto">' +
-    esc((NICK || 'ز').trim().charAt(0)) + '</div>' +
-    '<div class="h2 mt14">' + (NICK ? esc(NICK) : 'زائر') + '</div>' +
+    esc((name || 'ز').trim().charAt(0)) + '</div>' +
+    '<div class="h2 mt14" dir="auto">' + (name ? esc(name) : 'زائر') + '</div>' +
     '<div class="sub mt8">' + (NICK ? 'طالب' : 'مش مسجل في التطبيق الأصلي') + '</div></div>' +
     '<div class="row g12 mt18">' +
     '<div class="card" style="flex:1;padding:13px"><div class="micro">النقاط</div><div class="num" style="font-size:19px;font-weight:700;margin-top:2px">' + num(pts) + '</div></div>' +
     '<div class="card" style="flex:1;padding:13px"><div class="micro">المركز</div><div class="num" style="font-size:19px;font-weight:700;margin-top:2px">' + num(rank) + '</div></div>' +
     '<div class="card" style="flex:1;padding:13px"><div class="micro">دقايق المعسكر</div><div class="num" style="font-size:19px;font-weight:700;margin-top:2px">' + num(mins) + '</div></div></div>' +
-    '<div class="card mt14 row between" style="padding:14px 16px">' +
-    '<div class="row g10">' + (mode === 'dark' ? I.moon : I.sun) + '<span style="font-size:15px;font-weight:600">المظهر</span></div>' +
-    '<div class="pill"><button data-mode-set="light" class="' + (mode === 'light' ? 'on' : '') + '">فاتح</button>' +
-    '<button data-mode-set="dark" class="' + (mode === 'dark' ? 'on' : '') + '">غامق</button></div></div>' +
+    '<div class="h2 mt24" style="font-size:16px">الإعدادات</div>' +
+    '<div class="card mt10 divide" style="padding:2px 16px">' +
+      '<div class="lrow"><div class="row g12">' + (mode === 'dark' ? I.moon : I.sun) + '<span style="font-size:15px;font-weight:600">المظهر</span></div>' +
+        '<div class="pill" style="width:146px"><button data-set-mode="light" class="' + (mode === 'light' ? 'on' : '') + '">فاتح</button>' +
+        '<button data-set-mode="dark" class="' + (mode === 'dark' ? 'on' : '') + '">غامق</button></div></div>' +
+      '<div class="lrow"><div class="row g12"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg><span style="font-size:15px;font-weight:600">الصوت</span></div>' +
+        '<div class="pill" style="width:146px"><button data-set-mute="0" class="' + (muted ? '' : 'on') + '">مفتوح</button>' +
+        '<button data-set-mute="1" class="' + (muted ? 'on' : '') + '">مكتوم</button></div></div>' +
+      '<div class="lrow" id="nameRow"><div class="row g12"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5S18.3 16.4 19.5 20"/></svg><span style="font-size:15px;font-weight:600">الاسم الظاهر</span></div>' +
+        '<div class="row g8"><span class="sub" dir="auto">' + esc(name || '—') + '</span><button class="chip on" id="nameEdit">تغيير</button></div></div>' +
+      '<div class="lrow"><div class="row g12"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 9a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z"/><path d="M10 18.5a2 2 0 0 0 4 0"/></svg><span style="font-size:15px;font-weight:600">الإشعارات</span></div>' +
+        '<div class="row g8"><span class="sub">' + notifTxt + '</span>' + (notif === 'default' ? '<button class="chip on" id="notifOn">فعّل</button>' : '') + '</div></div>' +
+    '</div>' +
     '<div class="card mt14 divide" style="padding:2px 18px">' +
     '<a class="lrow" href="#/honor"><span class="row g12">' + I.medal + '<span class="sname" style="font-size:15px">لوحة الشرف</span></span>' + I.chev + '</a>' +
     '<a class="lrow" href="#/materials"><span class="row g12">' + I.pdf + '<span class="sname" style="font-size:15px">الملازم</span></span>' + I.chev + '</a>' +
     '<a class="lrow" href="#/camp"><span class="row g12">' + I.flag + '<span class="sname" style="font-size:15px">المعسكر</span></span>' + I.chev + '</a></div>' +
-    '<div class="note">المظهر بيتحفظ على الجهاز، وأول مرة بيمشي على إعداد الموبايل.</div>' +
-    '<div class="note">دي معاينة: الحساب والباسورد والإشعارات لسه على النسخة القديمة.</div></div>', 'me');
-  document.querySelectorAll('[data-mode-set]').forEach(b => {
-    b.onclick = () => setMode(b.getAttribute('data-mode-set'));
-  });
-}
-
-function vSubject(name) {
-  const d = state.data;
-  const pool = d.idx.filter(q => q.subject === name);
-  const by = {};
-  pool.forEach(q => { const k = q.lesson || 'بدون درس'; by[k] = (by[k] || 0) + 1; });
-  const lessons = Object.keys(by).map(k => ({ name: k, n: by[k] })).sort((a, b) => b.n - a.n);
-  const rows = lessons.map((l, i) =>
-    '<a class="lrow" href="#/session/' + encodeURIComponent(name) + '/' + encodeURIComponent(l.name) + '">' +
-    '<span class="row g12" style="flex:1"><span class="sico" style="width:38px;height:38px;border-radius:12px;font-size:14px">' + (i + 1) + '</span>' +
-    '<span><span class="sname" style="font-size:14px">' + esc(l.name) + '</span>' +
-    '<span class="smeta" style="display:block">' + l.n + ' سؤال</span></span></span>' + I.chev + '</a>').join('');
-  render('<div class="wrap">' + topBar(name, '#/home') +
-    '<div class="card mt14" style="padding:16px"><div class="row between"><div>' +
-    '<div class="micro">المادة</div><div class="h3 mt8">' + esc(name) + '</div></div>' +
-    '<div style="text-align:left"><div class="num" style="font-size:22px;font-weight:700">' + pool.length + '</div>' +
-    '<div class="micro">سؤال</div></div></div>' +
-    '<a class="btn mt14" href="#/session/' + encodeURIComponent(name) + '">' + I.play + ' جلسة 10 أسئلة</a></div>' +
-    '<div class="h2 mt24" style="font-size:16px">الدروس</div>' +
-    '<div class="card mt10 divide" style="padding:2px 18px">' + (rows || '<div class="sub" style="padding:14px 0">مفيش دروس</div>') + '</div>' +
-    '</div>', '');
+    '<div class="note">المظهر والصوت بيتحفظوا على الجهاز. تغيير الاسم والإشعارات هنا للمعاينة بس، مش بيعدّلوا حسابك الحقيقي.</div></div>', 'me');
+  document.querySelectorAll('[data-set-mode]').forEach(b => { b.onclick = () => setMode(b.getAttribute('data-set-mode')); });
+  document.querySelectorAll('[data-set-mute]').forEach(b => { b.onclick = () => { pvSet('pv_mute', b.getAttribute('data-set-mute')); route(); }; });
+  const ne = $('#nameEdit');
+  if (ne) ne.onclick = () => {
+    const row = $('#nameRow');
+    row.innerHTML = '<div class="row g8" style="flex:1"><input id="nameIn" value="' + esc(name || '') + '" maxlength="24" ' +
+      'style="flex:1;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-family:inherit;font-size:14px;text-align:right">' +
+      '<button class="chip on" id="nameSave">حفظ</button></div>';
+    const inp = $('#nameIn'); if (inp) inp.focus();
+    $('#nameSave').onclick = () => { const v = ($('#nameIn').value || '').trim(); if (v) pvSet('pv_nick', v); route(); };
+  };
+  const no = $('#notifOn');
+  if (no) no.onclick = async () => {
+    try { await Notification.requestPermission(); } catch (e) { }
+    route();
+  };
 }
 
 /* ---------- question session ---------- */
@@ -445,6 +466,7 @@ function route() {
     if (view === 'me') return vMe();
     if (view === 'session') return vSession(arg, arg2);
     if (view === 'subject') return vSubject(arg);
+    if (view === 'files') return vFiles(arg);
     return vHome();
   } catch (e) {
     render('<div class="wrap"><div class="err">حصلت مشكلة في العرض: ' + esc(e.message) + '</div></div>', '');
