@@ -214,6 +214,17 @@
   demoPlay(); setTimeout(demoPlay, 2500); setTimeout(demoPlay, 6000);
 
 
+
+  /* اقفل برومبت OneSignal الإنجليزي (شيل العنصر نفسه) */
+  function killOS() {
+    try {
+      var sel = '.onesignal-slidedown-container,#onesignal-slidedown-container,.onesignal-slidedown-dialog,[class*="onesignal-slidedown"],.slidedown-body,.normal-slidedown';
+      var els = document.querySelectorAll(sel);
+      for (var i = 0; i < els.length; i++) { var e = els[i]; if (e && e.parentNode) e.parentNode.removeChild(e); }
+    } catch (e) {}
+  }
+  killOS(); setInterval(killOS, 500);
+
   function run() { head(); letters(); nav(); fab(); }
   run();
   setInterval(function () { try { run(); } catch (e) {} }, 1500);
