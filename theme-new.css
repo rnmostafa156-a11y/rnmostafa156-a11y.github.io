@@ -97,3 +97,9 @@ html body #motTick .mtRow{color:var(--on-hero)!important}
 /* شيل الشرطة الذهبية القديمة فوق التاب النشط */
 html body #bottomNav button.on::before{display:none!important;content:none!important}
 html body #bottomNav button{box-shadow:none!important}
+/* مفيش أي أثر من القديم: شرطة ذهبية / جلو موڤ / لافندر */
+html body #bottomNav button.on::before,html body #bottomNav button.on::after{display:none!important;content:none!important;background:none!important;border:0!important;box-shadow:none!important}
+html body #bottomNav button.on{border-top:0!important;box-shadow:none!important}
+html body .join,html body .go,html body #acGo{box-shadow:none!important;background:var(--accent)!important;color:var(--on-accent)!important}
+/* أي عنصر لسه شايل لون بنفسجي إنلاين */
+html body [style*="124, 58, 237"],html body [style*="124,58,237"],html body [style*="109, 40, 217"],html body [style*="139, 92, 246"]{background:var(--surface)!important;border-color:var(--line)!important;color:var(--ink2)!important;box-shadow:none!important}
