@@ -170,6 +170,7 @@
 
   function demoShow() {
     try {
+      if (location.pathname.indexOf('demo') < 0 && location.pathname.indexOf('mock') < 0) return;
       var q = new URLSearchParams(location.search), s = q.get('screen');
       if (!s) return;
       var map = { quiz: 'quizScreen', camp: 'campScreen', honor: 'honorScreen', files: 'filesScreen', play: 'quizScreen', admin: 'adminScreen' };
@@ -186,6 +187,7 @@
 
   function demoPlay() {
     try {
+      if (location.pathname.indexOf('demo') < 0 && location.pathname.indexOf('mock') < 0) return;
       var q = new URLSearchParams(location.search);
       if (q.get('screen') !== 'play') return;
       var subj = document.getElementById('quizSubjects'), les = document.getElementById('quizLessons'), pl = document.getElementById('quizPlay');
