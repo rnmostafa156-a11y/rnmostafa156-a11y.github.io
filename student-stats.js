@@ -40,10 +40,21 @@
       return '<div class="sub" style="margin-top:4px">• ' + k + ' <b>(' + byLesson[k] + ')</b></div>';
     }).join('');
     if (keys.length > shown.length) list += '<div class="sub" style="margin-top:6px">و' + (keys.length - shown.length) + ' درس كمان</div>';
+    el.style.cssText = 'margin:0 0 10px;padding:11px 14px';
     el.innerHTML =
-      '<h3 class="sec" style="margin-bottom:8px">📊 إحصائياتك</h3>' +
-      '<div style="font-size:1.05rem;font-weight:700">حليت ' + tot + ' سؤال · صح ' + ok + ' (' + pct + '٪)</div>' +
-      (keys.length ? '<div class="sub" style="margin-top:8px">اللي حلتهم:</div>' + list : '<div class="sub">لسه محلتش حاجة.</div>');
+      '<div id="pvStatsLine" style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.95rem;font-weight:700;cursor:pointer">' +
+        '<span>حليت ' + tot + ' · صح ' + ok + ' (' + pct + '٪)</span>' +
+        '<span id="pvStatsCv" style="opacity:.55;font-size:.8rem">تفاصيل ▾</span>' +
+      '</div>' +
+      '<div id="pvStatsMore" style="display:none;margin-top:6px">' + (list || '<div class="sub">لسه محلتش حاجة.</div>') + '</div>';
+    var line = document.getElementById('pvStatsLine');
+    if (line) line.onclick = function () {
+      var m = document.getElementById('pvStatsMore'), cv = document.getElementById('pvStatsCv');
+      if (!m) return;
+      var open = m.style.display !== 'none';
+      m.style.display = open ? 'none' : 'block';
+      if (cv) cv.textContent = open ? 'تفاصيل ▾' : 'إخفاء ▴';
+    };
   }
 
   function render(nick) {
