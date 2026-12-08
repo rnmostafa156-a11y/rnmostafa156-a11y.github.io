@@ -8,7 +8,7 @@
   window.__quizFixNumbers = 1;
 
   var CACHE_KEY = 'ttt_fixnums_v1';
-  var CACHE_MS = 10 * 60 * 1000;
+  var CACHE_MS = 2 * 60 * 1000;   /* كاش قصير: بعد أي تصفير الأرقام تتحدث بسرعة */
   var PAGE = 1000;
   var MAP = null;
   var ready = false;
