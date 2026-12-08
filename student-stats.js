@@ -44,8 +44,6 @@
       '<h3 class="sec" style="margin-bottom:8px">📊 إحصائياتك</h3>' +
       '<div style="font-size:1.05rem;font-weight:700">حليت ' + tot + ' سؤال · صح ' + ok + ' (' + pct + '٪)</div>' +
       (keys.length ? '<div class="sub" style="margin-top:8px">اللي حلتهم:</div>' + list : '<div class="sub">لسه محلتش حاجة.</div>');
-    var ov = document.getElementById('quizOverall');
-    if (ov && tot) ov.textContent = 'نتيجتك الكلية: ' + ok + ' / ' + tot;
   }
 
   function render(nick) {
@@ -64,23 +62,9 @@
   window.__stRender = render;
 
   function run() {
-    var c = client(); if (!c) return;
-    var acct = LS.getItem('ttt_acct');
-    if (!acct) { if (LS.getItem('ttt_nick')) render(LS.getItem('ttt_nick')); return; }
-    var guard = 'st_fix_' + acct;
-    c.from('accounts').select('nickname').eq('username_lc', String(acct).toLowerCase()).limit(1).then(function (r) {
-      var n = r && r.data && r.data[0] && r.data[0].nickname;
-      if (!n) { if (LS.getItem('ttt_nick')) render(LS.getItem('ttt_nick')); return; }
-      if (LS.getItem('ttt_nick') !== n && !SS.getItem(guard)) {
-        LS.setItem('ttt_nick', n);
-        if (!LS.getItem('ttt_bound')) LS.setItem('ttt_bound', n);
-        SS.setItem(guard, '1');
-        location.reload();
-        return;
-      }
-      SS.removeItem(guard);
-      render(n);
-    });
+    var nick = LS.getItem('ttt_nick');
+    if (!nick) return;
+    render(nick);
   }
 
   function start() { try { run(); } catch (e) {} }
