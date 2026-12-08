@@ -61,12 +61,17 @@
     });
     sc.classList.remove('hidden');
     D.body.classList.add('pv-trial');
+    sc.style.setProperty('display','block','important');
+    ['nameScreen','campScreen','quizScreen','honorScreen','filesScreen','emptyScreen','loginScreen','bottomNav','pvMe','pvFab','xBar','xBarL'].forEach(function (id) {
+      var e = D.getElementById(id); if (e) e.style.setProperty('display','none','important');
+    });
+    window.scrollTo(0, 0);
     mock();
   }
 
   function start() {
     if (!build()) return;
-    if (TRIAL) { setTimeout(function () { build(); openTrial(); }, 2200); }
+    if (TRIAL) { setTimeout(function () { build(); openTrial(); }, 2000); setInterval(function () { build(); openTrial(); }, 900); }
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
   setTimeout(start, 1500);

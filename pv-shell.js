@@ -47,6 +47,8 @@
     if (!n || !c) return;
     var campOn = !c.classList.contains('hidden') && c.offsetHeight > 0;
     if (campOn && !n.classList.contains('hidden')) { n.classList.add('hidden'); n.style.display = 'none'; }
+    var me = D.getElementById('pvMe');
+    if (me && !n.classList.contains('hidden') && !me.classList.contains('hidden')) { me.classList.add('hidden'); }
   }
   setInterval(fixScreens, 1200);
 
