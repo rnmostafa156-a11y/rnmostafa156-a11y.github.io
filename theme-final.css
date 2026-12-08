@@ -1,4 +1,4 @@
-:root{--bg:#F8F1E7; --surface:#FFFFFF; --ink:#191720; --ink2:#565060; --ink3:#8E8798;
+html[data-mode="light"]{--bg:#F8F1E7; --surface:#FFFFFF; --ink:#191720; --ink2:#565060; --ink3:#8E8798;
   --line:#E8DFD2; --line2:#F3ECE1; --soft:#E6E9FB; --accent:#1B3FCB; --on-accent:#FFFFFF;
   --hero:#14163A; --on-hero:#FFFFFF; --ok:#1E7A4C; --ok-bg:#E5F1EA; --bad:#B3261E; --bad-bg:#FBEAE7;
   --r:22px; --r-sm:16px; --shadow:0 10px 26px rgba(25,23,32,.07);}
