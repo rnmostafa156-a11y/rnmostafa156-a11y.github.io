@@ -11,6 +11,7 @@ let campEnd = null;
 let joined = false;
 let wakeLock = null;
 let isAdmin = false;
+const ADMIN_EMAIL = 'mostfayasserali@gmail.com';
 
 const MOTIVATION = [
   ['💪', 'ركز دلوقتي.. المستقبل بيتعمل هنا'],
@@ -246,6 +247,7 @@ async function adminLogin(){
   const email = $('admEmail').value.trim();
   const pass = $('admPass').value;
   if(!email || !pass){ alert('اكتب الإيميل والباسورد'); return; }
+  if(email.toLowerCase() !== ADMIN_EMAIL){ alert('الإيميل ده مش إيميل الأدمن'); return; }
   const { error } = await sb.auth.signInWithPassword({ email: email, password: pass });
   if(error){
     const msg = (error.message || '').toLowerCase();
@@ -253,22 +255,8 @@ async function adminLogin(){
       alert('لازم تأكد الإيميل الأول: افتح Gmail ودوس على اللينك اللي وصلك من Supabase، وبعدها ارجع ادخل هنا تاني.');
       return;
     }
-    if(confirm('مفيش حساب متحقق منه بالإيميل ده، أو الباسورد غلط.\nلو دي أول مرة ليك كأدمن: دوس OK عشان نعملك حساب جديد بنفس الإيميل والباسورد.')){
-      const r = await sb.auth.signUp({ email: email, password: pass });
-      if(r.error){
-        const em = (r.error.message || '').toLowerCase();
-        if(em.indexOf('already registered') !== -1){
-          alert('الإيميل ده متسجل بس لسه مش متأكد، أو الباسورد غلط. دوّر في Gmail على إيميل التأكيد ودوس اللينك، أو جرب باسورد تاني.');
-        } else {
-          alert('مشكلة: ' + r.error.message);
-        }
-        return;
-      }
-      if(!r.data.session){
-        alert('اتبعتلك إيميل تأكيد ✅\nافتح Gmail دلوقتي ودوس على اللينك اللي فيه. (مش لاقيه؟ بص في Spam)\nبعد ما تدوس اللينك ارجع هنا وادخل بنفس الإيميل والباسورد.');
-        return;
-      }
-    } else { return; }
+    alert('الإيميل أو الباسورد غلط');
+    return;
   }
 }
 
@@ -286,9 +274,10 @@ async function adminLogout(){
 }
 
 sb.auth.onAuthStateChange((event, session) => {
-  isAdmin = !!session;
-  if(session) $('adminLink').classList.remove('hidden');
-  if(session && !$('loginScreen').classList.contains('hidden')) showAdmin();
+  isAdmin = !!session && (((session.user && session.user.email) || '').toLowerCase() === ADMIN_EMAIL);
+  if(isAdmin) $('adminLink').classList.remove('hidden'); else $('adminLink').classList.add('hidden');
+  if(isAdmin && !$('loginScreen').classList.contains('hidden')) showAdmin();
+  if(!isAdmin && !$('adminScreen').classList.contains('hidden')){ $('adminScreen').classList.add('hidden'); showMain(); }
 });
 
 // زر الأدمن المخفي: دوس على اسم التطبيق 5 مرات بسرعة عشان يظهر
