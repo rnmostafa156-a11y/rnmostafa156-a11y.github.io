@@ -140,3 +140,5 @@ html body:not(#zz) #xRing .fg{stroke:var(--accent)!important}
 html body:not(#zz) #holoPhrase{color:var(--ink2)!important}
 html body:not(#zz) #holoWrap{background:transparent!important}
 html body:not(#zz) #motTick .mtRow{color:var(--on-hero)!important}
+html body:not(#zz) #bottomNav button.on::before{display:none!important;content:none!important}
+html body:not(#zz) #bottomNav button{box-shadow:none!important}

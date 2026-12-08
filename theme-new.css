@@ -94,3 +94,6 @@ html body #xRing .fg{stroke:var(--accent)!important}
 html body #holoPhrase{color:var(--ink2)!important}
 html body #holoWrap{background:transparent!important}
 html body #motTick .mtRow{color:var(--on-hero)!important}
+/* شيل الشرطة الذهبية القديمة فوق التاب النشط */
+html body #bottomNav button.on::before{display:none!important;content:none!important}
+html body #bottomNav button{box-shadow:none!important}
