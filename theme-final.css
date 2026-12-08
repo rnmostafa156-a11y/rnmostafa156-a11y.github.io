@@ -1,8 +1,8 @@
-html body :root{--bg:#F8F1E7; --surface:#FFFFFF; --ink:#191720; --ink2:#565060; --ink3:#8E8798;
+:root{--bg:#F8F1E7; --surface:#FFFFFF; --ink:#191720; --ink2:#565060; --ink3:#8E8798;
   --line:#E8DFD2; --line2:#F3ECE1; --soft:#E6E9FB; --accent:#1B3FCB; --on-accent:#FFFFFF;
   --hero:#14163A; --on-hero:#FFFFFF; --ok:#1E7A4C; --ok-bg:#E5F1EA; --bad:#B3261E; --bad-bg:#FBEAE7;
   --r:22px; --r-sm:16px; --shadow:0 10px 26px rgba(25,23,32,.07);}
-html body [data-mode="dark"]{--bg:#121118; --surface:#1B1A23; --ink:#F2EFF6; --ink2:#ACA7B7; --ink3:#7D7789;
+html[data-mode="dark"]{--bg:#121118; --surface:#1B1A23; --ink:#F2EFF6; --ink2:#ACA7B7; --ink3:#7D7789;
   --line:#2B2833; --line2:#232029; --soft:#1E2033; --accent:#6C86FF; --on-accent:#121118;
   --hero:#191B33; --on-hero:#F2EFF6; --ok:#5AC08C; --ok-bg:#1A2A22; --bad:#F0776C; --bad-bg:#2A1B1A;
   --shadow:0 12px 30px rgba(0,0,0,.5);}
@@ -58,11 +58,11 @@ html body #honorList>div{background:transparent!important;border-bottom:1px soli
 html body #honorList [style*="fbbf24"],html body #honorList [style*="gold"]{color:var(--accent)!important}
 html body #loginScreen h3{color:var(--ink)!important}
 html body .adminLink button{background:transparent!important;color:var(--ink3)!important;border:1px solid var(--line)!important;height:44px!important}
-html body :root{--bg:#F8F1E7; --surface:#FFFFFF; --ink:#191720; --ink2:#565060; --ink3:#8E8798;
+:root{--bg:#F8F1E7; --surface:#FFFFFF; --ink:#191720; --ink2:#565060; --ink3:#8E8798;
   --line:#E8DFD2; --line2:#F3ECE1; --soft:#E6E9FB; --accent:#1B3FCB; --on-accent:#FFFFFF;
   --hero:#14163A; --on-hero:#FFFFFF; --ok:#1E7A4C; --ok-bg:#E5F1EA; --bad:#B3261E; --bad-bg:#FBEAE7;
   --r:22px; --r-sm:16px; --shadow:0 10px 26px rgba(25,23,32,.07);}
-html body [data-mode="dark"]{--bg:#121118; --surface:#1B1A23; --ink:#F2EFF6; --ink2:#ACA7B7; --ink3:#7D7789;
+html[data-mode="dark"]{--bg:#121118; --surface:#1B1A23; --ink:#F2EFF6; --ink2:#ACA7B7; --ink3:#7D7789;
   --line:#2B2833; --line2:#232029; --soft:#1E2033; --accent:#6C86FF; --on-accent:#121118;
   --hero:#191B33; --on-hero:#F2EFF6; --ok:#5AC08C; --ok-bg:#1A2A22; --bad:#F0776C; --bad-bg:#2A1B1A;
   --shadow:0 12px 30px rgba(0,0,0,.5);}
