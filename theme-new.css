@@ -128,3 +128,11 @@ html body #subjList .subj.qg{flex-direction:row!important;justify-content:flex-s
 html body #subjList .qg-ic{margin:0!important}
 html body #subjList .qg-nm{flex:1!important;text-align:right!important;margin:0!important}
 html body #subjList .qg-st{flex:none!important;text-align:left!important;margin:0!important}
+/* شيل تأثير الهولو النيون القديم من العدّاد */
+html body #holoWrap,html body #xRing{border:0!important;box-shadow:none!important;background:transparent!important;filter:none!important}
+html body #holoSweep,html body #holoScan{display:none!important}
+html body #countdown{color:var(--ink)!important;text-shadow:none!important;font-size:2.6rem!important;letter-spacing:0!important}
+html body #holoPhrase{color:var(--ink2)!important;text-shadow:none!important}
+/* قايمة الموجودين: الاسم يمين والحالة شمال */
+html body .plist li{flex-direction:row!important;border:1px solid var(--line2)!important;border-radius:14px!important;padding:10px 14px!important;margin-bottom:8px!important}
+html body #subjList .subj.qg{min-height:0!important;height:auto!important;padding:14px 16px!important}

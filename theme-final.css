@@ -165,3 +165,9 @@ html body:not(#zz) #subjList .subj.qg{flex-direction:row!important;justify-conte
 html body:not(#zz) #subjList .qg-ic{margin:0!important}
 html body:not(#zz) #subjList .qg-nm{flex:1!important;text-align:right!important;margin:0!important}
 html body:not(#zz) #subjList .qg-st{flex:none!important;text-align:left!important;margin:0!important}
+html body:not(#zz) #holoWrap,html body:not(#zz) #xRing{border:0!important;box-shadow:none!important;background:transparent!important;filter:none!important}
+html body:not(#zz) #holoSweep,html body:not(#zz) #holoScan{display:none!important}
+html body:not(#zz) #countdown{color:var(--ink)!important;text-shadow:none!important;font-size:2.6rem!important;letter-spacing:0!important}
+html body:not(#zz) #holoPhrase{color:var(--ink2)!important;text-shadow:none!important}
+html body:not(#zz) .plist li{flex-direction:row!important;border:1px solid var(--line2)!important;border-radius:14px!important;padding:10px 14px!important;margin-bottom:8px!important}
+html body:not(#zz) #subjList .subj.qg{min-height:0!important;height:auto!important;padding:14px 16px!important}
