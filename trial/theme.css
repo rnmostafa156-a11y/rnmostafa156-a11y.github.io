@@ -54,3 +54,18 @@ button:active{transform:translateY(2px)}
 #annOverlay .ttl{color:var(--accent)!important}
 #annOverlay .txt{color:var(--ink)!important}
 #welcomeBox{display:none!important}
+
+/* زر إنشاء الحساب (account-entry.js) */
+#acctEntry{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;
+  border-radius:var(--r-sm)!important;box-shadow:none!important;padding:14px!important}
+#acctEntry .ic{font-size:20px!important}
+#acctEntry .t1{font-weight:700!important;font-size:.95rem!important;color:var(--ink)!important}
+#acctEntry .t2{color:var(--ink3)!important;font-size:.76rem!important}
+/* عناوين الأقسام */
+h3.sec{color:var(--ink2)!important;font-size:.9rem!important;font-weight:600!important;text-align:right!important}
+/* لوحة الشرف */
+#honorList>div{background:transparent!important;border-bottom:1px solid var(--line2)!important;color:var(--ink)!important}
+#honorList [style*="fbbf24"],#honorList [style*="gold"]{color:var(--accent)!important}
+/* دخول الأدمن */
+#loginScreen h3{color:var(--ink)!important}
+.adminLink button{background:transparent!important;color:var(--ink3)!important;border:1px solid var(--line)!important;height:44px!important}
