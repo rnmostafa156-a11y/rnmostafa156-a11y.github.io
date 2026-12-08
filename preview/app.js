@@ -1,0 +1,416 @@
+/* معاينة التصميم الجديد — قراءة فقط من نفس قاعدة البيانات. مفيش أي كتابة ولا تعديل. */
+const SB = 'https://efqvrnbetfctayswjgvq.supabase.co';
+const KEY = 'sb_publishable_2J4LghMDsFriTXfM2hIq2g_V7us-m0p';
+const H = { apikey: KEY, Authorization: 'Bearer ' + KEY };
+
+const $ = (s, r) => (r || document).querySelector(s);
+const app = $('#app');
+const state = { data: null, sess: null, timer: null, campTimer: null };
+
+async function api(path) {
+  const r = await fetch(SB + '/rest/v1/' + path, { headers: H });
+  if (!r.ok) throw new Error(path.split('?')[0] + ' ' + r.status);
+  return r.json();
+}
+
+const NICK = (() => { try { return localStorage.getItem('ttt_nick') || ''; } catch (e) { return ''; } })();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = n => (n == null ? '0' : String(n));
+
+function ago(iso) {
+  const d = new Date(iso), s = (Date.now() - d.getTime()) / 1000;
+  if (s < 60) return 'دلوقتي';
+  if (s < 3600) return 'قبل ' + Math.floor(s / 60) + ' دقيقة';
+  if (s < 86400) return 'قبل ' + Math.floor(s / 3600) + ' ساعة';
+  if (s < 172800) return 'امبارح';
+  return 'قبل ' + Math.floor(s / 86400) + ' يوم';
+}
+function fmtSize(b) {
+  if (!b) return '';
+  return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB';
+}
+function clock(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  const p = n => String(n).padStart(2, '0');
+  return h ? h + ':' + p(m) + ':' + p(s) : p(m) + ':' + p(s);
+}
+const LET = i => ('أبجد'[i] || String(i + 1));
+const I = {
+  chev: '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M14 6l-6 6 6 6"/></svg>',
+  back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg>',
+  play: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5l10 6.5-10 6.5z"/></svg>',
+  check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  cross: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  pdf: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>',
+  doc: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5"/></svg>',
+  flag: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16"/><path d="M6 5h9l-1.6 3.5L15 12H6"/></svg>',
+  medal: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14.5" r="5.5"/><path d="M9 3l3 6 3-6"/></svg>',
+  sun: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>',
+  moon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>'
+};
+
+/* ---------- data ---------- */
+async function load() {
+  const [idx, subj, members, honor, camps, files, chat] = await Promise.all([
+    api('quiz_questions?select=id,subject,lesson&published=eq.true&limit=5000'),
+    api('quiz_subjects?select=name,icon&limit=200'),
+    api('members?select=nickname,total_minutes,current_streak,best_streak&limit=2000'),
+    api('honor_board?select=nickname,points,ok,minutes&order=points.desc&limit=2000'),
+    api('camps?select=id,name,starts_at,duration_minutes&order=starts_at.desc&limit=12'),
+    api('lecture_files?select=id,title,path,size,created_at&order=created_at.desc&limit=300'),
+    api('chat_messages?select=id,nickname,body,created_at,is_admin&order=created_at.desc&limit=40')
+  ]);
+  const counts = {};
+  idx.forEach(q => { counts[q.subject] = (counts[q.subject] || 0) + 1; });
+  const icons = {};
+  subj.forEach(s => { icons[s.name] = s.icon || '📘'; });
+  const subjects = Object.keys(counts).map(n => ({ name: n, icon: icons[n] || '📘', n: counts[n] }))
+    .sort((a, b) => b.n - a.n);
+  const meHonor = honor.find(h => h.nickname === NICK) || null;
+  const meMember = members.find(m => m.nickname === NICK) || null;
+  const myRank = meHonor ? honor.indexOf(meHonor) + 1 : null;
+  state.data = { idx, subjects, members, honor, camps, files, chat, meHonor, meMember, myRank, total: idx.length };
+}
+
+/* ---------- shared bits ---------- */
+function topBar(title, back) {
+  return '<div class="top"><div class="row g10">' +
+    (back ? '<a href="' + back + '" class="tap" style="color:var(--ink3)">' + I.back + '</a>' : '') +
+    '<div class="h2">' + esc(title) + '</div></div></div>';
+}
+function statCards(d) {
+  const pts = d.meHonor ? d.meHonor.points : 0;
+  const rank = d.myRank || '—';
+  return '<div class="row g12 mt14">' +
+    '<div class="card" style="flex:1;padding:16px"><div class="micro">نقاطك</div>' +
+    '<div class="num" style="font-size:24px;font-weight:700;margin-top:4px">' + num(pts) + '</div></div>' +
+    '<div class="card" style="flex:1;padding:16px"><div class="micro">مركزك</div>' +
+    '<div class="num" style="font-size:24px;font-weight:700;margin-top:4px">' + num(rank) + '</div></div></div>';
+}
+
+/* ---------- views ---------- */
+function vHome() {
+  const d = state.data;
+  let last = null;
+  try { last = localStorage.getItem('pv_last_subject'); } catch (e) { }
+  const sub = d.subjects.find(s => s.name === last) || d.subjects[0];
+  const hello = new Date().getHours() < 12 ? 'صباح الخير' : (new Date().getHours() < 17 ? 'مساء الخير' : 'مساء الخير');
+  const streak = d.meMember ? d.meMember.current_streak : 0;
+  const html = '<div class="wrap">' +
+    '<div class="top"><div><div class="h1">' + hello + (NICK ? '، ' + esc(NICK) : '') + '</div>' +
+    '<div class="sub mt8">' + d.total + ' سؤال في ' + d.subjects.length + ' مواد</div></div>' +
+    (streak ? '<div class="chip">' + streak + ' يوم متواصل</div>' : '<div class="chip on">معاينة</div>') + '</div>' +
+    (sub ? '<div class="hero mt18"><div class="micro">كمّل من حيث ما وقفت</div>' +
+      '<div class="row between mt10"><div class="h2">' + esc(sub.name) + '</div>' +
+      '<div class="micro" style="opacity:.75">' + sub.n + ' سؤال</div></div>' +
+      '<div class="prog mt14"><i style="width:34%"></i></div>' +
+      '<div class="row between mt8" style="font-size:12px;opacity:.75"><span class="num">10 أسئلة</span><span>5 دقايق</span></div>' +
+      '<a class="btn hero-btn mt18" href="#/session/' + encodeURIComponent(sub.name) + '">' + I.play + ' ابدأ 10 أسئلة</a></div>' : '') +
+    statCards(d) +
+    '<div class="h2 mt24" style="font-size:16px">المواد</div>' +
+    '<div class="card mt10" style="padding:2px 18px">' +
+    d.subjects.map((s, i) => '<a class="srow' + (i ? ' divline' : '') + '" href="#/session/' + encodeURIComponent(s.name) + '">' +
+      '<span class="sico">' + esc(s.icon) + '</span>' +
+      '<span style="flex:1"><span class="sname">' + esc(s.name) + '</span><span class="smeta" style="display:block">' + s.n + ' سؤال</span></span>' +
+      I.chev + '</a>').join('') +
+    '</div>' +
+    '<div class="row g12 mt14">' +
+    '<a class="card tap" style="flex:1;padding:16px;display:flex;align-items:center;gap:10px" href="#/materials">' +
+    '<span class="sico" style="width:36px;height:36px;border-radius:12px">' + I.pdf + '</span>' +
+    '<span style="flex:1"><span class="sname" style="font-size:14px">الملازم</span>' +
+    '<span class="smeta" style="display:block">' + d.files.length + ' ملف</span></span></a>' +
+    '<a class="card tap" style="flex:1;padding:16px;display:flex;align-items:center;gap:10px" href="#/honor">' +
+    '<span class="sico" style="width:36px;height:36px;border-radius:12px">' + I.medal + '</span>' +
+    '<span style="flex:1"><span class="sname" style="font-size:14px">لوحة الشرف</span>' +
+    '<span class="smeta" style="display:block">' + d.honor.length + ' طالب</span></span></a></div>' +
+    '<div class="note">دي معاينة للتصميم الجديد. التطبيق الأصلي شغال زي ما هو، والأرقام بتتقرأ من نفس قاعدة البيانات.</div>' +
+    '</div>';
+  render(html, 'home');
+}
+
+function vMaterials() {
+  const d = state.data;
+  const rows = d.files.map(f => {
+    const isLink = String(f.path || '').indexOf('link:') === 0;
+    const href = isLink ? f.path.slice(5) : SB + '/storage/v1/object/public/lectures/' + encodeURI(f.path) +
+      '?download=' + encodeURIComponent((f.title || 'file') + '.pdf');
+    return '<a class="lrow" href="' + esc(href) + '" target="_blank" rel="noopener">' +
+      '<span class="row g12" style="flex:1"><span class="sico" style="width:40px;height:40px;border-radius:12px">' +
+      (isLink ? I.play : I.pdf) + '</span><span><span class="sname" style="font-size:14px">' + esc(f.title) + '</span>' +
+      '<span class="smeta" style="display:block">' + (isLink ? 'شرح فيديو' : fmtSize(f.size)) + '</span></span></span>' +
+      '<span class="micro">' + ago(f.created_at) + '</span></a>';
+  }).join('');
+  render('<div class="wrap">' + topBar('الملازم', '#/home') +
+    '<div class="card mt14 divide" style="padding:2px 18px">' + (rows || '<div class="lrow"><span class="sub">مفيش ملفات</span></div>') + '</div>' +
+    '<div class="note">الملفات بتتفتح من نفس مكانها، مفيش أي رفع أو تعديل من المعاينة.</div></div>', '');
+}
+
+function vHonor() {
+  const d = state.data;
+  const top = d.honor.slice(0, 20);
+  const meRow = d.meHonor && d.myRank > 20 ?
+    '<div class="card mt14"><div class="rank me"><span class="no">' + d.myRank + '</span>' +
+    '<span class="nm">' + esc(NICK) + '</span><span class="pt num">' + num(d.meHonor.points) + '</span></div></div>' : '';
+  const rows = top.map((h, i) =>
+    '<div class="rank' + (h.nickname === NICK ? ' me' : '') + '"><span class="no">' + (i + 1) + '</span>' +
+    '<span class="nm">' + esc(h.nickname) + '</span><span class="pt num">' + num(h.points) + '</span></div>').join('');
+  render('<div class="wrap">' + topBar('لوحة الشرف', '#/home') +
+    (d.meHonor ? '<div class="card mt14" style="background:var(--hero);border:0;color:var(--on-hero)">' +
+      '<div class="micro">مركزك</div><div class="row between mt10">' +
+      '<div class="num" style="font-size:34px;font-weight:700">' + d.myRank + '</div>' +
+      '<div style="text-align:left"><div class="num" style="font-size:18px;font-weight:700">' + num(d.meHonor.points) + '</div>' +
+      '<div class="micro">نقطة</div></div></div>' +
+      '<div class="prog mt14"><i style="width:' + Math.min(100, Math.round(d.meHonor.points / (top[0] ? top[0].points : 1) * 100)) + '%"></i></div>' +
+      '</div>' : '') + meRow +
+    '<div class="card mt14" style="padding:6px 18px">' + (rows || '<div class="sub" style="padding:14px 0">مفيش بيانات</div>') + '</div>' +
+    '<div class="note">الترتيب بالنقاط، والنقاط بتتحسب من الإجابات الصح. المعاينة بتقرأ بس.</div></div>', '');
+}
+
+function campNow() {
+  const d = state.data, now = Date.now();
+  let live = null, next = null;
+  d.camps.forEach(c => {
+    const st = new Date(c.starts_at).getTime(), en = st + (c.duration_minutes || 0) * 60000;
+    if (now >= st && now < en) live = { c, st, en };
+    else if (now < st && (!next || st < next.st)) next = { c, st, en };
+  });
+  return { live, next };
+}
+
+function vCamp() {
+  const d = state.data, { live, next } = campNow();
+  let body;
+  if (live) {
+    const total = live.en - live.st, left = live.en - Date.now();
+    const pct = Math.max(0, Math.min(1, left / total));
+    const C = 2 * Math.PI * 52;
+    body = '<div class="card mt14 center" style="padding:26px">' +
+      '<div class="micro">شغال دلوقتي</div>' +
+      '<div class="h2 mt8">' + esc(live.c.name) + '</div>' +
+      '<div style="position:relative;width:132px;height:132px;margin:18px auto 0">' +
+      '<svg class="ring" width="132" height="132" viewBox="0 0 132 132">' +
+      '<circle cx="66" cy="66" r="52" fill="none" stroke="var(--line)" stroke-width="9"/>' +
+      '<circle cx="66" cy="66" r="52" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" ' +
+      'stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - pct)).toFixed(1) + '"/></svg>' +
+      '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">' +
+      '<div class="num" id="cd" style="font-size:26px;font-weight:700">' + clock(left) + '</div>' +
+      '<div class="micro">فاضل</div></div></div>' +
+      '<div class="note">المعاينة مش بتسجّل حضور ولا بتحسب دقايق.</div></div>';
+  } else if (next) {
+    const inMs = next.st - Date.now();
+    body = '<div class="card mt14 center" style="padding:26px"><div class="micro">المعسكر الجاي</div>' +
+      '<div class="h2 mt8">' + esc(next.c.name) + '</div>' +
+      '<div class="num mt14" id="cd" style="font-size:26px;font-weight:700">' + clock(inMs) + '</div>' +
+      '<div class="micro">ويبدأ</div>' +
+      '<div class="note">' + new Date(next.st).toLocaleString('ar-EG', { weekday: 'long', hour: '2-digit', minute: '2-digit' }) + '</div></div>';
+  } else {
+    body = '<div class="card mt14"><div class="h3">مفيش معسكر شغال دلوقتي</div>' +
+      '<div class="sub mt8">أقرب معسكر هيظهر هنا أول ما يتحجز.</div></div>';
+  }
+  const mins = d.meMember ? d.meMember.total_minutes : 0;
+  render('<div class="wrap"><div class="top"><div class="h1" style="font-size:22px">المعسكر</div>' +
+    '<div class="chip">دقايقك ' + num(mins) + '</div></div>' + body +
+    '<div class="row g12 mt14"><div class="card" style="flex:1;padding:16px"><div class="micro">أفضل سلسلة</div>' +
+    '<div class="num" style="font-size:22px;font-weight:700;margin-top:4px">' + num(d.meMember ? d.meMember.best_streak : 0) + '</div></div>' +
+    '<div class="card" style="flex:1;padding:16px"><div class="micro">السلسلة الحالية</div>' +
+    '<div class="num" style="font-size:22px;font-weight:700;margin-top:4px">' + num(d.meMember ? d.meMember.current_streak : 0) + '</div></div></div>' +
+    '<div class="note">التسجيل في المعسكر وعدّاد الدقايق لسه على النسخة القديمة في المعاينة دي.</div></div>', 'camp');
+  startClock();
+}
+
+function startClock() {
+  clearInterval(state.campTimer);
+  const el = $('#cd');
+  if (!el) return;
+  const { live, next } = campNow();
+  const end = live ? live.en : (next ? next.st : 0);
+  state.campTimer = setInterval(() => {
+    const e = $('#cd');
+    if (!e) { clearInterval(state.campTimer); return; }
+    const left = end - Date.now();
+    e.textContent = clock(left);
+    if (left <= 0) { clearInterval(state.campTimer); route(); }
+  }, 1000);
+}
+
+function vChat() {
+  const d = state.data;
+  const list = d.chat.slice().reverse().map(m =>
+    '<div class="msg' + (m.is_admin ? ' admin' : '') + '"><span class="who">' + esc(m.nickname || '؟') +
+    ' · ' + ago(m.created_at) + '</span><span class="bub">' + esc(m.body) + '</span></div>').join('');
+  render('<div class="wrap">' + topBar('الشات', '#/home') +
+    '<div style="display:flex;flex-direction:column">' + (list || '<div class="sub mt14">مفيش رسايل</div>') + '</div>' +
+    '<div class="note">الشات هنا للعرض بس. مش بيتبعت منه حاجة في المعاينة.</div></div>', '');
+}
+
+function vMe() {
+  const d = state.data;
+  const mode = document.documentElement.getAttribute('data-mode');
+  const pts = d.meHonor ? d.meHonor.points : 0;
+  const rank = d.myRank || '—';
+  const mins = d.meMember ? d.meMember.total_minutes : 0;
+  render('<div class="wrap"><div class="center" style="padding-top:10px">' +
+    '<div style="width:64px;height:64px;border-radius:22px;background:var(--hero);color:var(--on-hero);' +
+    'display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;margin:0 auto">' +
+    esc((NICK || 'ز').trim().charAt(0)) + '</div>' +
+    '<div class="h2 mt14">' + (NICK ? esc(NICK) : 'زائر') + '</div>' +
+    '<div class="sub mt8">' + (NICK ? 'طالب' : 'مش مسجل في التطبيق الأصلي') + '</div></div>' +
+    '<div class="row g12 mt18">' +
+    '<div class="card" style="flex:1;padding:13px"><div class="micro">النقاط</div><div class="num" style="font-size:19px;font-weight:700;margin-top:2px">' + num(pts) + '</div></div>' +
+    '<div class="card" style="flex:1;padding:13px"><div class="micro">المركز</div><div class="num" style="font-size:19px;font-weight:700;margin-top:2px">' + num(rank) + '</div></div>' +
+    '<div class="card" style="flex:1;padding:13px"><div class="micro">دقايق المعسكر</div><div class="num" style="font-size:19px;font-weight:700;margin-top:2px">' + num(mins) + '</div></div></div>' +
+    '<div class="card mt14 row between" style="padding:14px 16px">' +
+    '<div class="row g10">' + (mode === 'dark' ? I.moon : I.sun) + '<span style="font-size:15px;font-weight:600">المظهر</span></div>' +
+    '<div class="pill"><button data-mode-set="light" class="' + (mode === 'light' ? 'on' : '') + '">فاتح</button>' +
+    '<button data-mode-set="dark" class="' + (mode === 'dark' ? 'on' : '') + '">غامق</button></div></div>' +
+    '<div class="card mt14 divide" style="padding:2px 18px">' +
+    '<a class="lrow" href="#/honor"><span class="row g12">' + I.medal + '<span class="sname" style="font-size:15px">لوحة الشرف</span></span>' + I.chev + '</a>' +
+    '<a class="lrow" href="#/materials"><span class="row g12">' + I.pdf + '<span class="sname" style="font-size:15px">الملازم</span></span>' + I.chev + '</a>' +
+    '<a class="lrow" href="#/camp"><span class="row g12">' + I.flag + '<span class="sname" style="font-size:15px">المعسكر</span></span>' + I.chev + '</a></div>' +
+    '<div class="note">المظهر بيتحفظ على الجهاز، وأول مرة بيمشي على إعداد الموبايل.</div>' +
+    '<div class="note">دي معاينة: الحساب والباسورد والإشعارات لسه على النسخة القديمة.</div></div>', 'me');
+  document.querySelectorAll('[data-mode-set]').forEach(b => {
+    b.onclick = () => setMode(b.getAttribute('data-mode-set'));
+  });
+}
+
+/* ---------- question session ---------- */
+async function vSession(subject) {
+  render('<div class="wrap"><div class="skeleton"><span></span><span></span><span></span></div></div>', '');
+  const d = state.data;
+  const pool = d.idx.filter(q => q.subject === subject);
+  if (!pool.length) { render('<div class="wrap"><div class="err">مفيش أسئلة في المادة دي</div></div>', ''); return; }
+  const pick = pool.slice().sort(() => Math.random() - 0.5).slice(0, 10);
+  const ids = pick.map(q => q.id).join(',');
+  const rows = await api('quiz_questions?select=id,subject,lesson,question,options,answer,explanation&id=in.(' + ids + ')');
+  const byId = {}; rows.forEach(r => { byId[r.id] = r; });
+  state.sess = { qs: pick.map(p => byId[p.id]).filter(Boolean), i: 0, ok: 0, answered: false, t: null };
+  try { localStorage.setItem('pv_last_subject', subject); } catch (e) { }
+  drawQuestion();
+}
+
+function drawQuestion() {
+  const s = state.sess, q = s.qs[s.i];
+  if (!q) return drawResult();
+  const pct = Math.round((s.i / s.qs.length) * 100);
+  const opts = (q.options || []).map((o, i) =>
+    '<button class="opt" data-i="' + i + '"><span class="ltr">' + LET(i) + '</span>' +
+    '<span class="txt">' + esc(o) + '</span></button>').join('');
+  render('<div class="wrap">' +
+    '<div class="row between" style="padding-top:10px">' +
+    '<a href="#/home" style="color:var(--ink3)">' + I.cross + '</a>' +
+    '<span class="num" style="font-size:13px;font-weight:600;color:var(--ink3)">' + (s.i + 1) + ' / ' + s.qs.length + '</span></div>' +
+    '<div class="prog mt10"><i style="width:' + pct + '%"></i></div>' +
+    '<div class="micro mt18" style="color:var(--accent)">' + esc(q.subject) + (q.lesson ? '، ' + esc(q.lesson) : '') + '</div>' +
+    '<div style="font-size:20px;font-weight:600;line-height:1.7;margin-top:8px">' + esc(q.question) + '</div>' +
+    '<div id="opts" class="mt14">' + opts + '</div>' +
+    '<div id="fb"></div>' +
+    '<div class="row between mt18" id="foot"><span class="micro">دوس على الإجابة وهتتحسب فورًا</span></div>' +
+    '</div>', '');
+  const box = $('#opts');
+  box.querySelectorAll('.opt').forEach(btn => {
+    btn.onclick = () => answer(parseInt(btn.getAttribute('data-i'), 10));
+  });
+}
+
+function answer(i) {
+  const s = state.sess, q = s.qs[s.i];
+  if (s.answered) return;
+  s.answered = true;
+  const right = q.answer;
+  const ok = i === right;
+  if (ok) s.ok++;
+  const btns = document.querySelectorAll('#opts .opt');
+  btns.forEach((b, j) => {
+    b.disabled = true;
+    if (j === right) b.className = 'opt ok';
+    else if (j === i) b.className = 'opt bad';
+    else b.className = 'opt dim';
+  });
+  btns[right].querySelector('.ltr').innerHTML = I.check;
+  if (!ok) btns[i].querySelector('.ltr').innerHTML = I.cross;
+  $('#fb').innerHTML = '<div class="fb' + (ok ? '' : ' bad') + '"><b>' + (ok ? 'صح، +2 نقطة' : 'غلط') + '</b>' +
+    '<span>' + esc(q.explanation || ('الإجابة الصح: ' + LET(right))) + '</span></div>';
+  let n = 3;
+  const foot = $('#foot');
+  foot.innerHTML = '<span class="micro">السؤال اللي بعده بعد لحظة</span>' +
+    '<button class="chip on" id="undo">تراجع (' + n + ')</button>';
+  $('#undo').onclick = () => {
+    clearInterval(s.t); s.t = null; s.answered = false;
+    drawQuestion();
+  };
+  s.t = setInterval(() => {
+    n--;
+    const u = $('#undo');
+    if (u) u.textContent = 'تراجع (' + n + ')';
+    if (n <= 0) { clearInterval(s.t); s.t = null; next(); }
+  }, 1000);
+}
+
+function next() {
+  const s = state.sess;
+  s.i++; s.answered = false;
+  if (s.i >= s.qs.length) drawResult(); else drawQuestion();
+}
+
+function drawResult() {
+  const s = state.sess;
+  const pct = Math.round((s.ok / s.qs.length) * 100);
+  render('<div class="wrap center" style="padding-top:40px">' +
+    '<div class="num" style="font-size:56px;font-weight:700;line-height:1">' + s.ok +
+    '<span style="font-size:24px;color:var(--ink3);font-weight:600"> / ' + s.qs.length + '</span></div>' +
+    '<div class="chip on" style="margin:14px auto 0">' + pct + '%</div>' +
+    '<div class="sub mt14">خلصت الجلسة. في المعاينة مفيش حفظ للنقاط، فالأرقام الحقيقية زي ما هي.</div>' +
+    '<div style="margin-top:24px"><a class="btn" href="#/session/' + encodeURIComponent(s.qs[0].subject) + '">جلسة تانية</a>' +
+    '<a class="btn ghost mt10" href="#/home">رجوع للرئيسية</a></div></div>', '');
+}
+
+/* ---------- router ---------- */
+function render(html, tab) {
+  clearInterval(state.timer);
+  app.innerHTML = html;
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('data-tab') === tab));
+  window.scrollTo(0, 0);
+}
+
+function route() {
+  clearInterval(state.campTimer);
+  const h = location.hash || '#/home';
+  const [_, view, arg] = h.split('/');
+  try {
+    if (view === 'materials') return vMaterials();
+    if (view === 'honor') return vHonor();
+    if (view === 'camp') return vCamp();
+    if (view === 'chat') return vChat();
+    if (view === 'me') return vMe();
+    if (view === 'session') return vSession(decodeURIComponent(arg || ''));
+    return vHome();
+  } catch (e) {
+    render('<div class="wrap"><div class="err">حصلت مشكلة في العرض: ' + esc(e.message) + '</div></div>', '');
+  }
+}
+
+function setMode(m) {
+  const d = document.documentElement;
+  d.setAttribute('data-mode', m);
+  d.style.background = m === 'dark' ? '#121118' : '#F8F1E7';
+  d.style.colorScheme = m;
+  const t = document.querySelector('meta[name=theme-color]');
+  if (t) t.setAttribute('content', m === 'dark' ? '#121118' : '#F8F1E7');
+  try { localStorage.setItem('pv_mode', m); } catch (e) { }
+  route();
+}
+
+$('#fab').onclick = () => { location.hash = '#/chat'; };
+window.addEventListener('hashchange', route);
+
+(async function boot() {
+  try {
+    await load();
+    route();
+  } catch (e) {
+    render('<div class="wrap"><div class="err">مش قادر أقرأ البيانات: ' + esc(e.message) +
+      '<br>جرّب تحديث الصفحة.</div></div>', '');
+  }
+})();

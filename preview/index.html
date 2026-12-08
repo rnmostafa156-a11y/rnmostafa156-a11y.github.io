@@ -1,0 +1,44 @@
+<!doctype html>
+<html dir="rtl" lang="ar" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>معاينة — التصميم الجديد</title>
+<meta name="theme-color" content="#F8F1E7">
+<script>
+/* boot: decide the mode and paint the page background before anything renders */
+(function(){try{
+  var q=(location.search.match(/[?&]mode=(dark|light)/)||[])[1];
+  var m=q||localStorage.getItem('pv_mode');
+  if(!m){m=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}
+  var d=document.documentElement;
+  d.setAttribute('data-mode',m);
+  d.style.background=(m==='dark'?'#121118':'#F8F1E7');
+  d.style.colorScheme=m;
+  var t=document.querySelector('meta[name=theme-color]');
+  if(t){t.setAttribute('content',m==='dark'?'#121118':'#F8F1E7');}
+}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="app">
+  <div class="wrap"><div class="skeleton"><span></span><span></span><span></span></div></div>
+</main>
+<button id="fab" aria-label="الشات">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5c0 3.6-3.6 6.5-8 6.5-1 0-2-.15-2.9-.4L4 20l1.2-3.4C4.4 15.3 4 14 4 12.5 4 8.9 7.6 6 12 6s8 2.9 8 6.5z"/></svg>
+</button>
+<nav id="nav">
+  <a href="#/home" data-tab="home">
+    <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5"/></svg></span>ذاكر</a>
+  <a href="#/camp" data-tab="camp">
+    <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16"/><path d="M6 5h9l-1.6 3.5L15 12H6"/></svg></span>معسكر</a>
+  <a href="#/me" data-tab="me">
+    <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5S18.3 16.4 19.5 20"/></svg></span>أنا</a>
+</nav>
+<script src="app.js"></script>
+</body>
+</html>
