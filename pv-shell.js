@@ -225,6 +225,22 @@
   }
   killOS(); setInterval(killOS, 500);
 
+
+  /* شيل أي iframe صغير فوق على الشمال (زر إشعارات OneSignal) */
+  function killIfr() {
+    try {
+      var fr = document.querySelectorAll('iframe');
+      for (var i = 0; i < fr.length; i++) {
+        var f = fr[i], r = f.getBoundingClientRect();
+        var src = (f.getAttribute('src') || '');
+        if (/onesignal/i.test(src) || (r.top < 130 && r.left < 170 && r.width < 180 && r.height < 180)) {
+          if (f.parentNode) f.parentNode.removeChild(f);
+        }
+      }
+    } catch (e) {}
+  }
+  killIfr(); setInterval(killIfr, 700);
+
   function run() { head(); letters(); nav(); fab(); }
   run();
   setInterval(function () { try { run(); } catch (e) {} }, 1500);
