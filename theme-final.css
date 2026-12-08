@@ -226,3 +226,11 @@ html body:not(#zz) #qbFinish b{color:var(--ink)!important}
 html body:not(#zz) #boardPts .row{color:var(--ink)!important;border-bottom:1px solid var(--line2)!important;display:flex!important;justify-content:space-between!important;gap:8px!important;padding:10px 2px!important}
 html body:not(#zz) #boardPts .row span{color:var(--ink)!important}
 html body:not(#zz) #boardPts .row .gold{color:var(--accent)!important;font-weight:700!important}
+
+/* أدمن: أرقام وعناوين بلون التصميم بدل الدهبي */
+html body:not(#zz) #statTiles .tile b{color:var(--accent)!important}
+html body:not(#zz) #statTiles .tile span{color:var(--ink3)!important}
+html body:not(#zz) #memCount,html body:not(#zz) #memHelp b{color:var(--accent)!important}
+html body:not(#zz) #adminCamps .endTag{color:var(--ink3)!important}
+html body:not(#zz) #adminTabs button.on,html body:not(#zz) #fbFilter button.on{background:var(--accent)!important;color:var(--on-accent)!important}
+html body:not(#zz) #adminTabs button,html body:not(#zz) #fbFilter button{background:var(--soft)!important;color:var(--ink2)!important}
