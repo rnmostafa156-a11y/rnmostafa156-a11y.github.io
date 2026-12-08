@@ -173,3 +173,11 @@ html body:not(#zz) #xChat .hd{background:#1B1A23!important;color:#EDEBF5!importa
 html body:not(#zz) #xChat .hd *,html body:not(#zz) #xChat .hd span,html body:not(#zz) #xChat .hd b{color:#EDEBF5!important}
 html body:not(#zz) #xCM{background:#121118!important}
 html body:not(#zz) #xChat .cmp,html body:not(#zz) #xChat .cf,html body:not(#zz) #xChat #xCI{background:#1B1A23!important;border-top:1px solid #2A2934!important}
+/* شاشات كبيرة: نفس شكل الموبايل في نص الشاشة */
+@media (min-width:600px){
+ html body:not(#zz){display:block!important}
+ html body:not(#zz)>div,html body:not(#zz)>h1,html body:not(#zz)>.sub{max-width:480px!important;margin-left:auto!important;margin-right:auto!important}
+ html body:not(#zz) #nameScreen,html body:not(#zz) #campScreen,html body:not(#zz) #quizScreen,html body:not(#zz) #honorScreen,html body:not(#zz) #filesScreen,html body:not(#zz) #adminScreen,html body:not(#zz) #pvMe{max-width:480px!important;margin-left:auto!important;margin-right:auto!important;width:100%!important}
+ html body:not(#zz) #bottomNav{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(440px,calc(100% - 24px))!important;bottom:14px!important;border-radius:999px!important}
+ html body:not(#zz) #pvFab{left:calc(50% - 224px)!important}
+}

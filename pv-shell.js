@@ -40,6 +40,16 @@
   try { new MutationObserver(queuePaint).observe(D.body, { childList: true, subtree: true }); } catch (e) {}
   setInterval(paintChat, 1500);
 
+
+  /* ---------- شاشة الاسم تختفي أول ما المعسكر يبان ---------- */
+  function fixScreens() {
+    var n = D.getElementById('nameScreen'), c = D.getElementById('campScreen');
+    if (!n || !c) return;
+    var campOn = !c.classList.contains('hidden') && c.offsetHeight > 0;
+    if (campOn && !n.classList.contains('hidden')) { n.classList.add('hidden'); n.style.display = 'none'; }
+  }
+  setInterval(fixScreens, 1200);
+
   /* ---------- الهيدر ---------- */
   function counts() {
     var list = D.getElementById('subjList'); if (!list) return null;
