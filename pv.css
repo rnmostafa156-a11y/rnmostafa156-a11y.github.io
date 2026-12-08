@@ -136,3 +136,5 @@ html body:not(#zz) #lessList>*{display:flex!important;justify-content:space-betw
 html body:not(#zz) #lessList>*:last-child{border-bottom:0!important}
 html body:not(#zz) #lessList *{color:var(--ink)!important}
 html body:not(#zz) #lessList small,html body:not(#zz) #lessList .meta{color:var(--ink3)!important}
+/* كبسولة "..." */
+html body:not(#zz) #navMore,html body:not(#zz) [id="navMore"],html body:not(#zz) #xMore,html body:not(#zz) #navMoreBtn{display:none!important;visibility:hidden!important;opacity:0!important}
