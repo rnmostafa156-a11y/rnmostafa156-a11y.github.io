@@ -1,0 +1,56 @@
+/* ===== الطبقة الجديدة فوق التطبيق الحقيقي — ملف واحد، الرجوع مسح سطر ===== */
+:root{
+  --bg:#F8F1E7; --surface:#FFFFFF; --ink:#191720; --ink2:#565060; --ink3:#8E8798;
+  --line:#E8DFD2; --line2:#F3ECE1; --soft:#E6E9FB; --accent:#1B3FCB; --on-accent:#FFFFFF;
+  --hero:#14163A; --on-hero:#FFFFFF; --ok:#1E7A4C; --ok-bg:#E5F1EA; --bad:#B3261E; --bad-bg:#FBEAE7;
+  --r:22px; --r-sm:16px; --shadow:0 10px 26px rgba(25,23,32,.07);
+}
+html[data-mode="dark"]{
+  --bg:#121118; --surface:#1B1A23; --ink:#F2EFF6; --ink2:#ACA7B7; --ink3:#7D7789;
+  --line:#2B2833; --line2:#232029; --soft:#1E2033; --accent:#6C86FF; --on-accent:#121118;
+  --hero:#191B33; --on-hero:#F2EFF6; --ok:#5AC08C; --ok-bg:#1A2A22; --bad:#F0776C; --bad-bg:#2A1B1A;
+  --shadow:0 12px 30px rgba(0,0,0,.5);
+}
+html,body{background:var(--bg)!important;color:var(--ink)!important;
+  font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',sans-serif!important;
+  -webkit-font-smoothing:antialiased}
+body{padding:14px 16px calc(96px + env(safe-area-inset-bottom))!important;gap:0}
+h1.brand{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif!important;font-size:1.45rem!important;
+  font-weight:700!important;color:var(--ink)!important;margin:10px 0 2px!important;letter-spacing:0}
+.sub{color:var(--ink3)!important;font-size:.8rem!important;margin-bottom:14px!important}
+#logoImg{border:1px solid var(--line)!important;box-shadow:var(--shadow)!important;border-radius:18px!important}
+.card{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:var(--r)!important;
+  padding:18px!important;box-shadow:none!important;max-width:520px}
+h2,h3{color:var(--ink)!important;font-weight:700!important}
+input,textarea,select{background:var(--bg)!important;border:1px solid var(--line)!important;border-radius:14px!important;
+  color:var(--ink)!important;font-size:1rem!important;text-align:right!important;padding:14px!important}
+input:focus,textarea:focus{outline:2px solid var(--soft)!important;border-color:var(--accent)!important}
+input::placeholder,textarea::placeholder{color:var(--ink3)!important}
+button{font-family:inherit!important;border-radius:14px!important;height:52px;font-size:.98rem!important;
+  font-weight:600!important;transition:transform 180ms ease,opacity 180ms ease}
+button:active{transform:translateY(2px)}
+.join{background:var(--accent)!important;color:var(--on-accent)!important}
+.leave{background:var(--bad-bg)!important;color:var(--bad)!important}
+.ghost{background:transparent!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.amber{background:var(--accent)!important;color:var(--on-accent)!important}
+.tabs{gap:8px!important;max-width:520px;background:transparent!important;border:0!important;padding:0!important}
+.tabs button{background:var(--surface)!important;color:var(--ink2)!important;border:1px solid var(--line)!important;height:46px}
+.tabs button.active{background:var(--soft)!important;color:var(--accent)!important;border-color:var(--soft)!important}
+#countdown{color:var(--ink)!important;font-size:2.6rem!important;font-weight:700!important;letter-spacing:.5px}
+#motivation{background:var(--hero)!important;border:0!important}
+#motivation .phrase{color:var(--on-hero)!important}
+.streak{color:var(--accent)!important}
+.gold{color:var(--accent)!important}
+.plist li{background:var(--bg)!important;border:1px solid var(--line2)!important;border-radius:14px!important;color:var(--ink)!important}
+.plist li .in{color:var(--ok)!important}
+.row{border-bottom:1px solid var(--line2)!important;color:var(--ink)!important;padding:13px 2px!important}
+#bottomNav{background:var(--surface)!important;border-top:1px solid var(--line)!important;
+  box-shadow:0 -6px 20px rgba(25,23,32,.06)!important;padding:9px 12px calc(9px + env(safe-area-inset-bottom))!important;gap:8px!important}
+#bottomNav button{background:transparent!important;color:var(--ink3)!important;font-size:.82rem!important;
+  height:46px!important;max-width:none!important;padding:8px!important;border-radius:14px!important}
+#bottomNav button.on{background:var(--soft)!important;color:var(--accent)!important}
+#annOverlay{background:rgba(18,17,24,.55)!important}
+#annOverlay .box{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:var(--r)!important}
+#annOverlay .ttl{color:var(--accent)!important}
+#annOverlay .txt{color:var(--ink)!important}
+#welcomeBox{display:none!important}
