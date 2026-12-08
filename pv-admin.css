@@ -21,3 +21,6 @@ html body:not(#zz) .pvRow:last-child{border-bottom:0!important}
 html body:not(#zz) .pvRow small{color:#6B6A76!important;font-size:12px!important;display:block!important;margin-top:3px!important}
 html body:not(#zz) .pvRow .pvPts{color:var(--accent)!important;font-weight:700!important}
 html body:not(#zz) .pvAv{width:34px!important;height:34px!important;border-radius:50%!important;background:var(--soft)!important;color:var(--accent)!important;display:grid!important;place-items:center!important;font-weight:700!important;flex:0 0 auto!important;font-size:13px!important}
+/* وضع التجربة: الأدمن لوحده على الشاشة */
+html body.pv-trial #nameScreen,html body.pv-trial #campScreen,html body.pv-trial #quizScreen,html body.pv-trial #honorScreen,html body.pv-trial #filesScreen,html body.pv-trial #emptyScreen,html body.pv-trial #loginScreen,html body.pv-trial #bottomNav,html body.pv-trial #pvMe{display:none!important}
+html body.pv-trial #adminScreen{display:block!important;padding-top:18px!important}

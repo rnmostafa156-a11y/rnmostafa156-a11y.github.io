@@ -60,6 +60,7 @@
       var e = D.getElementById(id); if (e) e.classList.add('hidden');
     });
     sc.classList.remove('hidden');
+    D.body.classList.add('pv-trial');
     mock();
   }
 
