@@ -1,6 +1,7 @@
 /* quiz-rank.js — كارت «ترتيب الأسئلة» تحت مربعات المواد في شاشة الأسئلة.
    ملف جديد مستقل، مش بيعدّل أي ملف موجود. بيعرض كل الأعضاء اللي ليهم إجابات.
-   لإلغاء: امسح سطر <script src="quiz-rank.js?v=2"></script> من index.html */
+   الشاشة ثابتة والقائمة بس هي اللي بتتحرك جوّه الكارت (قفل سكرول الصفحة بالجافاسكريبت، مش بـ:has).
+   لإلغاء: امسح سطر <script src="quiz-rank.js?v=3"></script> من index.html */
 (function () {
   'use strict';
   if (window.__quizRank) return;
@@ -12,12 +13,20 @@
 
   try {
     var css = [
-      '#quizSubjects>.card:first-child{flex:0 0 auto!important;min-height:0!important;max-height:52dvh;overflow:hidden!important}',
+      /* قفل الصفحة لما شاشة الأسئلة تكون ظاهرة */
+      'html.ttt-q-lock,html.ttt-q-lock body{height:100%!important;min-height:0!important;overflow:hidden!important;overscroll-behavior:none!important}',
+      'html.ttt-q-lock body{padding-bottom:0!important}',
+      '#quizScreen:not(.hidden){display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important}',
+      '#quizSubjects{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important}',
+      '#quizSubjects>.card{min-height:0!important}',
+      /* كارت المواد: ارتفاع محدود وبس اللي جواه بيتحرك */
+      '#quizSubjects>.card:first-child{flex:0 0 auto!important;min-height:0!important;max-height:34dvh;max-height:34vh;overflow:hidden!important}',
       '#quizSubjects>.card:first-child #subjList{overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}',
-      '#quizSubjects>#' + CARD_ID + '{flex:1 1 auto!important;min-height:120px;display:flex;flex-direction:column;margin-bottom:0!important}',
+      /* كارت الترتيب: ياخد الباقي، والقائمة بس اللي بتتحرك */
+      '#quizSubjects>#' + CARD_ID + '{flex:1 1 auto!important;min-height:110px;display:flex!important;flex-direction:column;margin-bottom:0!important;overflow:hidden!important}',
       '#' + CARD_ID + ' h3{margin:2px 0 8px!important}',
       '#' + CARD_ID + ' h3 small{font-weight:600;opacity:.75;font-size:.78rem}',
-      '#quizRankList{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0}',
+      '#quizRankList{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}',
       '#quizRankList .row{padding:8px 4px!important;font-size:.92rem}',
       '#quizRankList .row:last-child{border-bottom:0}',
       '#quizRankList .row .gold{white-space:nowrap}',
@@ -34,6 +43,31 @@
     if (l) l.innerHTML = '<div id="quizRankMsg">' + t + '</div>';
   }
   function iso(n) { return '\u2066' + n + '\u2069'; }
+
+  /* ---------- قفل سكرول الصفحة على شاشة الأسئلة ---------- */
+  function lock() {
+    try {
+      var scr = document.getElementById('quizScreen');
+      var de = document.documentElement;
+      if (!scr) return;
+      if (scr.classList.contains('hidden')) {
+        de.classList.remove('ttt-q-lock');
+        scr.style.height = '';
+        scr.style.maxHeight = '';
+        return;
+      }
+      var nav = document.getElementById('bottomNav');
+      var navH = nav ? Math.round(nav.getBoundingClientRect().height) : 84;
+      var top = Math.round(scr.getBoundingClientRect().top + (window.pageYOffset || 0));
+      var vh = window.innerHeight || de.clientHeight || 640;
+      var h = Math.round(vh - top - navH - 6);
+      if (!(h > 200)) h = Math.max(220, Math.round(vh * 0.55));
+      de.classList.add('ttt-q-lock');
+      scr.style.height = h + 'px';
+      scr.style.maxHeight = h + 'px';
+      scr.style.overflow = 'hidden';
+    } catch (e) {}
+  }
 
   function fetchAll(client) {
     var out = [], start = 0;
@@ -80,12 +114,18 @@
     chunk();
   }
 
+  function client() {
+    var c = null;
+    try { if (typeof sb !== 'undefined' && sb) c = sb; } catch (e) {}
+    if (!c) c = window.sb || null;
+    return c;
+  }
+
   function load() {
-    var client = null;
-    try { client = sb; } catch (e) {}
-    if (!client || !client.from) { msg('الترتيب مش متاح دلوقتي.'); return; }
+    var c = client();
+    if (!c || !c.from) { msg('الترتيب مش متاح دلوقتي.'); return; }
     var head = document.querySelector('#' + CARD_ID + ' h3');
-    fetchAll(client).then(function (rows) {
+    fetchAll(c).then(function (rows) {
       if (!rows.length) { msg('مفيش حد جاوب لسه.'); return; }
       if (head) head.innerHTML = '🏆 ترتيب الأسئلة <small>(' + rows.length + ' عضو)</small>';
       paint(rows);
@@ -108,17 +148,28 @@
   }
 
   ensure();
+  lock();
   try {
     new MutationObserver(function () {
       if (document.getElementById('quizSubjects') && !document.getElementById(CARD_ID)) ensure();
-    }).observe(document.body, { childList: true, subtree: true });
+      lock();
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   } catch (e) {}
+  try {
+    window.addEventListener('resize', lock);
+    window.addEventListener('orientationchange', function () { setTimeout(lock, 250); });
+  } catch (e) {}
+  setInterval(lock, 1500);
 
   try {
     document.addEventListener('click', function (ev) {
       var t = ev.target;
       while (t && t !== document.body) {
-        if (t.tagName === 'BUTTON' && (t.textContent || '').indexOf('الأسئلة') > -1) { setTimeout(load, 500); break; }
+        if (t.tagName === 'BUTTON' && (t.textContent || '').indexOf('الأسئلة') > -1) {
+          setTimeout(function () { ensure(); lock(); }, 400);
+          setTimeout(function () { ensure(); lock(); }, 900);
+          break;
+        }
         t = t.parentNode;
       }
     }, true);

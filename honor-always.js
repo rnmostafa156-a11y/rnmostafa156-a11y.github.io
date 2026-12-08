@@ -98,6 +98,7 @@
 
   /* نفس أرقام التطبيق: لو ملف تصحيح الأرقام شغّال ومسجّل كاش، نستخدمه عشان الكارتين يتفقوا */
   function fromCache() {
+    if (!window.__quizFixNumbers) return null;   /* الكاش ده بتاع ملف تصحيح الأرقام بس */
     try {
       var raw = localStorage.getItem('ttt_fixnums_v1');
       if (!raw) return null;
@@ -120,7 +121,9 @@
     var cached = fromCache();
     if (cached) { rows = cached; fetchedAt = Date.now(); render(); return; }
     if (!force && rows && Date.now() - fetchedAt < TTL) { render(); return; }
-    var sbx = window.sb;
+    var sbx = null;
+    try { if (typeof sb !== 'undefined' && sb) sbx = sb; } catch (e) {}
+    if (!sbx) sbx = window.sb || null;
     if (!sbx || !sbx.from) { fail(); return; }
     busy = true;
     Promise.resolve(
@@ -139,6 +142,19 @@
     }).catch(function () { busy = false; fail(); });
   }
 
+  function sizeList() {
+    var c = D.getElementById('honorAlwaysCard');
+    var l = D.getElementById('honorAlwaysList');
+    if (!c || !l) return;
+    var nav = D.getElementById('bottomNav');
+    var navH = nav ? Math.round(nav.getBoundingClientRect().height) : 84;
+    var top = Math.round(c.getBoundingClientRect().top + (window.pageYOffset || 0));
+    var vh = window.innerHeight || D.documentElement.clientHeight || 640;
+    var h = Math.round(vh - top - navH - 14);
+    if (!(h > 160)) h = Math.max(160, Math.round(vh * 0.4));
+    l.style.maxHeight = h + 'px';
+  }
+
   /* ---------- الظهور ---------- */
   var t = 0;
   function sync() {
@@ -149,7 +165,7 @@
     var c = show ? place() : D.getElementById('honorAlwaysCard');
     if (!c) return;
     c.classList.toggle('on', !!show);
-    if (show) load(false);
+    if (show) { load(false); sizeList(); }
   }
   function later() {
     if (t) return;
@@ -162,6 +178,11 @@
       childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style']
     });
   } catch (e) {}
+  try {
+    window.addEventListener('resize', sizeList);
+    window.addEventListener('orientationchange', function () { setTimeout(sizeList, 250); });
+  } catch (e) {}
+
   setInterval(function () {
     var c = D.getElementById('honorAlwaysCard');
     if (c && c.classList.contains('on')) load(false);
