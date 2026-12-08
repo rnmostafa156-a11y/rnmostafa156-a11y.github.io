@@ -1,0 +1,50 @@
+/* pv.css — تخطيط البريفيو على التطبيق الحقيقي. ملف جديد مستقل. */
+html[data-mode="light"]{--bg:#F8F1E7;--surface:#FFFFFF;--ink:#191720;--ink2:#565060;--ink3:#8E8798;--line:#E8DFD2;--line2:#F3ECE1;--soft:#E6E9FB;--accent:#1B3FCB;--on-accent:#FFFFFF;--hero:#14163A;--on-hero:#FFFFFF;--ok:#1E7A4C;--bad:#B3261E;--r:22px;--r-sm:16px}
+html[data-mode="dark"]{--bg:#121118;--surface:#1B1A23;--ink:#F2EFF6;--ink2:#ACA7B7;--ink3:#7D7789;--line:#2B2833;--line2:#232029;--soft:#1E2033;--accent:#6C86FF;--on-accent:#121118;--hero:#191B33;--on-hero:#F2EFF6;--ok:#5AC08C;--bad:#F0776C;--r:22px;--r-sm:16px}
+html body:not(#zz){background:var(--bg)!important;color:var(--ink)!important;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif!important;padding:10px 16px 118px!important;display:block!important;min-height:100vh!important}
+html body:not(#zz) *{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif!important}
+/* اخفي هيدر القديم (لوجو + براند + سطر تحت) */
+html body:not(#zz) #logoImg,html body:not(#zz) h1.brand,html body:not(#zz)>div>.sub,html body:not(#zz)>p.sub,html body:not(#zz)>div:first-child>.sub{display:none!important}
+/* الهيدر الجديد */
+#pvHead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:6px 2px 14px;max-width:520px;margin:0 auto}
+#pvHead .hi{font-size:26px;font-weight:700;line-height:1.35;color:var(--ink)}
+#pvHead .hs{font-size:13px;color:var(--ink3);margin-top:2px}
+#pvHead .pill{display:flex;align-items:center;gap:6px;background:var(--soft);color:var(--accent);font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;border:1px solid transparent}
+/* الشريط العلوي القديم: كبسولة صغيرة على الشمال */
+html body:not(#zz) #xBar,html body:not(#zz) #xBarL{position:fixed!important;top:14px!important;left:12px!important;right:auto!important;display:flex!important;gap:6px!important;z-index:60!important}
+html body:not(#zz) #xBar button,html body:not(#zz) #xBarL button{width:34px!important;height:34px!important;border-radius:999px!important;background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--accent)!important;box-shadow:none!important}
+html body:not(#zz) #xBar svg,html body:not(#zz) #xBarL svg{width:17px!important;height:17px!important}
+/* الكروت */
+html body:not(#zz) .card,html body:not(#zz) #campScreen>.card,html body:not(#zz) #quizScreen>.card,html body:not(#zz) #honorScreen>.card{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:var(--r)!important;box-shadow:none!important;padding:16px!important;max-width:520px!important;margin:0 auto 12px!important}
+html body:not(#zz) h2,html body:not(#zz) h3,html body:not(#zz) h3.sec{color:var(--ink)!important;font-weight:700!important;font-size:16px!important;text-shadow:none!important}
+html body:not(#zz) .sub,html body:not(#zz) .meta,html body:not(#zz) small{color:var(--ink3)!important}
+/* كارت البطل */
+html body:not(#zz) #campScreen>.card:first-child,html body:not(#zz) .hero{background:var(--hero)!important;border:0!important;border-radius:26px!important;color:var(--on-hero)!important;padding:20px!important}
+html body:not(#zz) #campScreen>.card:first-child h2,html body:not(#zz) #campScreen>.card:first-child h3{color:var(--on-hero)!important}
+html body:not(#zz) #countdown{font-size:44px!important;font-weight:700!important;color:var(--on-hero)!important;background:transparent!important;border:0!important;letter-spacing:1px}
+html body:not(#zz) #campState{color:rgba(255,255,255,.66)!important;font-size:13px!important}
+/* أزرار */
+html body:not(#zz) .btn,html body:not(#zz) button.join,html body:not(#zz) button.amber,html body:not(#zz) #quizScreen button,html body:not(#zz) #honorScreen button{background:var(--accent)!important;color:var(--on-accent)!important;border:0!important;border-radius:var(--r-sm)!important;box-shadow:none!important;font-weight:600!important;font-size:15px!important;height:auto!important;padding:14px!important}
+html body:not(#zz) button.leave{background:var(--bad)!important;color:#fff!important}
+html body:not(#zz) button.ghost,html body:not(#zz) .ghost{background:transparent!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+/* قايمة المواد: صف = حرف + اسم + عدد + سهم */
+html body:not(#zz) #subjList{display:block!important}
+html body:not(#zz) #subjList .subj{display:flex!important;align-items:center!important;gap:12px!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--line2)!important;border-radius:0!important;padding:14px 2px!important;margin:0!important;text-align:right!important;color:var(--ink)!important}
+html body:not(#zz) #subjList .subj:last-child{border-bottom:0!important}
+html body:not(#zz) #subjList .subj::before{content:attr(data-pv);display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:var(--soft);color:var(--accent);font-weight:700;font-size:18px;flex:none;order:-1}
+html body:not(#zz) #subjList .subj::after{content:"‹";color:var(--ink3);font-size:20px;margin-inline-start:auto;order:9}
+/* صفوف عامة */
+html body:not(#zz) .row{border-bottom:1px solid var(--line2)!important;color:var(--ink)!important;padding:13px 2px!important}
+html body:not(#zz) .row span{color:var(--ink)!important}
+html body:not(#zz) .row .gold,html body:not(#zz) .gold{color:var(--accent)!important;font-weight:700!important}
+html body:not(#zz) #plist li,html body:not(#zz) .plist li{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:14px!important;color:var(--ink)!important;margin-bottom:8px!important;padding:12px 14px!important}
+html body:not(#zz) #plist li .in{color:var(--ok)!important}
+/* تنقل: كبسولة عايمة ٣ تابات */
+html body:not(#zz) #bottomNav{position:fixed!important;bottom:14px!important;left:14px!important;right:14px!important;max-width:420px!important;margin:0 auto!important;display:flex!important;gap:6px!important;background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:999px!important;padding:8px!important;box-shadow:none!important;z-index:70!important}
+html body:not(#zz) #bottomNav button{flex:1!important;margin:0!important;padding:8px 4px!important;border-radius:999px!important;background:transparent!important;color:var(--ink3)!important;font-size:12px!important;font-weight:600!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:4px!important;height:auto!important}
+html body:not(#zz) #bottomNav button.on{background:var(--soft)!important;color:var(--accent)!important}
+html body:not(#zz) #bottomNav button::before{content:"";width:0;height:0}
+html body:not(#zz) #bottomNav button .ic{width:22px!important;height:22px!important;margin:0!important}
+/* زرار الشات العايم */
+#pvFab{position:fixed;bottom:92px;left:18px;width:54px;height:54px;border-radius:18px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;z-index:75;border:0;font-size:22px;cursor:pointer}
+#pvFab:active{transform:translateY(2px)}
