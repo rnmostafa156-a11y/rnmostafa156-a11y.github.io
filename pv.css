@@ -129,3 +129,10 @@ html body:not(#zz) #xChat button{background:var(--soft)!important;color:var(--ac
 html body:not(#zz) #xChat .cf button:last-child,html body:not(#zz) #xChat .cmp button:last-child,html body:not(#zz) #xChat #cfSend{background:var(--accent)!important;color:var(--on-accent)!important}
 /* زر التحسين لمسة فاتحة */
 html body:not(#zz) #quizPlay #pvImprove{background:var(--soft)!important;color:var(--accent)!important;border:0!important;box-shadow:none!important;font-weight:700!important}
+/* قفل برومبت OneSignal الإنجليزي (كان بيظهر ككبسولة "..." فوق) */
+html body:not(#zz) .onesignal-slidedown-container,html body:not(#zz) #onesignal-slidedown-container,html body:not(#zz) .onesignal-slidedown-dialog,html body:not(#zz) [class*="onesignal-slidedown"],html body:not(#zz) .slidedown-body,html body:not(#zz) .normal-slidedown{display:none!important;opacity:0!important;visibility:hidden!important}
+/* الملازم: صفوف */
+html body:not(#zz) #lessList>*{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:10px!important;padding:14px 2px!important;border-bottom:1px solid var(--line2)!important;color:var(--ink)!important;font-size:15px!important;background:transparent!important}
+html body:not(#zz) #lessList>*:last-child{border-bottom:0!important}
+html body:not(#zz) #lessList *{color:var(--ink)!important}
+html body:not(#zz) #lessList small,html body:not(#zz) #lessList .meta{color:var(--ink3)!important}
