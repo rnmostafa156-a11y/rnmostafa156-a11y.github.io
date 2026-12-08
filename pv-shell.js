@@ -32,7 +32,7 @@
     var hr = new Date().getHours();
     var g = hr < 12 ? 'صباح الخير' : hr < 18 ? 'مساء الخير' : 'مساء الخير';
     var c = counts();
-    var sub = c ? (c.q + ' سؤال في ' + c.s + ' مواد') : 'جاهز نكمل؟';
+    var sub = c ? (c.q > 0 ? (c.q + ' سؤال في ' + c.s + ' مواد') : (c.s + ' مواد')) : 'جاهز نكمل؟';
     h.innerHTML = '<div><div class="hi">' + g + '</div><div class="hs">' + sub + '</div></div>' +
       '';
   }
@@ -204,6 +204,10 @@
           b.style.cssText = 'display:block;width:100%;text-align:center;direction:ltr';
           b.textContent = x; op.appendChild(b);
         });
+        if (!document.getElementById('pvImprove')) {
+          var imp = document.createElement('button'); imp.id = 'pvImprove'; imp.type = 'button';
+          imp.textContent = '✨ حسّن السؤال'; op.parentNode.insertBefore(imp, op.nextSibling);
+        }
       }
     } catch (e) {}
   }

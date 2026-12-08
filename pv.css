@@ -95,3 +95,17 @@ html body:not(#zz) #subjList .subj{flex:none!important;flex-grow:0!important;fle
 /* سقف ارتفاع لصفوف المواد (حل مؤقت لارتفاع الصف المتضخم) */
 html body:not(#zz) #subjList .subj{max-height:78px!important;overflow:hidden!important;padding:16px 2px!important}
 html body:not(#zz) #subjList .subj::before{width:44px!important;height:44px!important}
+/* ٢. شيل أيقونات الهيدر العلوية */
+html body:not(#zz) #xBar,html body:not(#zz) #xBarL,html body:not(#zz) #xBadge{display:none!important}
+/* ٣. المنصة: من غير ذهبي/فضي/برونزي */
+html body:not(#zz) #honorScreen .podium .pc .ic,html body:not(#zz) .podium .pc svg{display:none!important}
+html body:not(#zz) #honorScreen .podium .pc,html body:not(#zz) .podium .pc{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:20px!important;box-shadow:none!important;padding:16px 6px!important}
+html body:not(#zz) #honorScreen .podium .p1,html body:not(#zz) .podium .p1{background:var(--soft)!important;border-color:var(--accent)!important}
+html body:not(#zz) .podium .pc b{color:var(--ink)!important}
+html body:not(#zz) .podium .pc small{color:var(--ink3)!important}
+/* ٥. شيل الجلو من العدّاد */
+html body:not(#zz) [id*="holo"],html body:not(#zz) [class*="holo"]{background:transparent!important;border:0!important;box-shadow:none!important;filter:none!important;text-shadow:none!important;animation:none!important}
+html body:not(#zz) #countdown,html body:not(#zz) #countdown *{text-shadow:none!important;filter:none!important;box-shadow:none!important;background:transparent!important;border:0!important}
+html body:not(#zz) #countdown{font-size:46px!important;font-weight:700!important;color:var(--on-hero)!important;letter-spacing:1px}
+/* ٧. زر التحسين */
+html body:not(#zz) #pvImprove{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;margin-top:12px!important;padding:14px!important;border-radius:16px!important;background:var(--soft)!important;color:var(--accent)!important;border:0!important;font-weight:700!important;font-size:15px!important}
