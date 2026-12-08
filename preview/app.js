@@ -210,7 +210,7 @@ function vHonor() {
       '<div class="prog mt14"><i style="width:' + Math.min(100, Math.round(d.meHonor.points / (all[0] ? all[0].points : 1) * 100)) + '%"></i></div>' +
       '</div>' : '') +
     '<div class="row between mt24"><div class="h2" style="font-size:16px">كل الطلبة</div>' +
-    '<div class="micro">' + all.length + ' طالب</div></div>' +
+    '<div class="micro">' + all.length + ' على اللوحة</div></div>' +
     '<div class="card mt10" id="hCard" style="padding:6px 18px">' + all.slice(0, shown).map(rowHtml).join('') + '</div>' +
     (all.length > shown ? '<button class="btn ghost mt14" id="moreBtn">شوف الباقي (' + (all.length - shown) + ')</button>' : '') +
     '<div class="note">الترتيب بالنقاط، والنقاط بتتحسب من الإجابات الصح. اللوحة مفتوحة للطلبة كلهم. المعاينة بتقرأ بس.</div></div>', '');
@@ -568,7 +568,7 @@ function vAdmin(tab) {
       '<div class="sub mt8">' + (live ? ('فاضل ' + clock(live.en - Date.now()) + ' · قافل الدخول؟ لا') : (next ? ('الجاي: ' + esc(next.c.name)) : 'مفيش معسكر جاي')) + '</div></div>' +
       '<div class="row g12 mt14">' +
       '<div class="card" style="flex:1;padding:14px"><div class="micro">منشور</div><div class="num" style="font-size:22px;font-weight:700;margin-top:4px">' + d.total + '</div></div>' +
-      '<div class="card" style="flex:1;padding:14px"><div class="micro">طلبة</div><div class="num" style="font-size:22px;font-weight:700;margin-top:4px">' + d.members.length + '</div></div>' +
+      '<div class="card" style="flex:1;padding:14px"><div class="micro">حسابات</div><div class="num" style="font-size:22px;font-weight:700;margin-top:4px">' + d.members.length + '</div></div>' +
       '<div class="card" style="flex:1;padding:14px"><div class="micro">ملازم</div><div class="num" style="font-size:22px;font-weight:700;margin-top:4px">' + d.files.length + '</div></div></div>' +
       '<div class="card mt14"><div class="h3">محتاج منك</div>' +
       '<div class="sub mt8">· ' + d.members.length + ' حساب موجود، راجع الجديد منهم</div>' +
