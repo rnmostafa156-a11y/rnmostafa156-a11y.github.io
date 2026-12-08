@@ -238,3 +238,6 @@ html body:not(#zz) #adminTabs button,html body:not(#zz) #fbFilter button{backgro
 /* أدمن: نصوص التنبيه مش دهبي */
 html body:not(#zz) #pubMsg,html body:not(#zz) #pubMsg *,html body:not(#zz) #genState,html body:not(#zz) #qStatus,html body:not(#zz) #srcInfo,html body:not(#zz) #keyStatus{color:var(--ink3)!important}
 html body:not(#zz) #pubMsg b,html body:not(#zz) #keyStatus b{color:var(--accent)!important}
+
+/* قفل برومبت OneSignal الإنجليزي */
+html body:not(#zz) .onesignal-slidedown-container,html body:not(#zz) #onesignal-slidedown-container,html body:not(#zz) .onesignal-slidedown-dialog,html body:not(#zz) [class*="onesignal-slidedown"]{display:none!important}
