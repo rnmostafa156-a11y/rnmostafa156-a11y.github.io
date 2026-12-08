@@ -92,3 +92,6 @@ html body:not(#zz) #quizSubjects>.card{height:auto!important;max-height:none!imp
 /* أخير: قايمة المواد بلوك عادي ومفيش تمدد */
 html body:not(#zz) #subjList{display:block!important}
 html body:not(#zz) #subjList .subj{flex:none!important;flex-grow:0!important;flex-basis:auto!important;align-self:auto!important;width:100%!important}
+/* سقف ارتفاع لصفوف المواد (حل مؤقت لارتفاع الصف المتضخم) */
+html body:not(#zz) #subjList .subj{max-height:78px!important;overflow:hidden!important;padding:16px 2px!important}
+html body:not(#zz) #subjList .subj::before{width:44px!important;height:44px!important}
