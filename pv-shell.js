@@ -184,6 +184,32 @@
   }
   demoShow(); setTimeout(demoShow, 2500); setTimeout(demoShow, 5000); setTimeout(demoShow, 8000);
 
+  function demoPlay() {
+    try {
+      var q = new URLSearchParams(location.search);
+      if (q.get('screen') !== 'play') return;
+      var subj = document.getElementById('quizSubjects'), les = document.getElementById('quizLessons'), pl = document.getElementById('quizPlay');
+      if (!pl) return;
+      if (subj) subj.classList.add('hidden');
+      if (les) les.classList.add('hidden');
+      pl.classList.remove('hidden');
+      var t = document.getElementById('quizSubjTitle'); if (t) t.textContent = 'باثولوجي — محاضرة ٣';
+      var qq = document.getElementById('quizQ');
+      if (qq) { qq.style.direction = 'ltr'; qq.style.textAlign = 'left'; qq.textContent = 'Which of the following is the most appropriate next step in management?'; }
+      var op = document.getElementById('quizOpts');
+      if (op) {
+        op.innerHTML = '';
+        ['Start IV antibiotics', 'Request CT abdomen', 'Observe for 24 hours', 'Discharge with analgesia'].forEach(function (x, i) {
+          var b = document.createElement('button'); b.className = 'opt' + (i === 1 ? ' on' : ''); b.type = 'button';
+          b.style.cssText = 'display:block;width:100%;text-align:center;direction:ltr';
+          b.textContent = x; op.appendChild(b);
+        });
+      }
+    } catch (e) {}
+  }
+  demoPlay(); setTimeout(demoPlay, 2500); setTimeout(demoPlay, 6000);
+
+
   function run() { head(); letters(); nav(); fab(); }
   run();
   setInterval(function () { try { run(); } catch (e) {} }, 1500);
