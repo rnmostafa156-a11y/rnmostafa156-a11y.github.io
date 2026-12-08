@@ -152,7 +152,6 @@
       var built = (r[0] || [])
         .filter(function (m) { return (m.minutes || 0) > 0; })
         .map(function (m) { return { nickname: m.nickname, minutes: m.minutes, streak: st[m.nickname] || 0 }; });
-      if (!built.length) { fail(); return; }
       rows = built; fetchedAt = Date.now(); render();
     }).catch(function () { busy = false; fail(); });
   }
