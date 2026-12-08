@@ -7,7 +7,7 @@
 (function(){try{var q=(location.search.match(/[?&]mode=(dark|light)/)||[])[1];if(q){localStorage.setItem('ttt_light',q==='light'?'1':'0');}var l=localStorage.getItem('ttt_light');if(!l){l='1';try{localStorage.setItem('ttt_light','1')}catch(e){}}var m=q||(l==='1'?'light':l==='0'?'dark':'light');document.documentElement.setAttribute('data-mode',m);if(m==='light'){document.documentElement.classList.add('xl')}else{document.documentElement.classList.remove('xl')}var b=m==='light'?'#F8F1E7':'#121118';document.write('<style>html{background:'+b+'}body{background:'+b+'}</style>');}catch(e){}})();
 </script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="pv.css?v=12">
+<link rel="stylesheet" href="pv.css?v=13">
 <link rel="stylesheet" href="pv-admin.css?v=2">
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -294,7 +294,7 @@
 <script src="timer-holo.js?v=3"></script>
 <div id="welcomeBox" onclick="this.remove()"><div class="wb"><img id="logoW" alt="" style="width:90px;height:90px;border-radius:20px;border:2px solid #fbbf24;margin-bottom:6px"><div class="wt">أهلاً بيك يا بطل 🌟</div><div>قبل ما تبدأ: صلّ على النبي ﷺ</div><div>ودعوة حلوة لمصطفى صاحب التطبيق 🤍</div><div>ويلا نوصل لفوق سوا، لحد القمة 🏆</div></div></div>
 <script>document.getElementById('logoW').src=document.getElementById('logoImg').src;setTimeout(function(){var w=document.getElementById('welcomeBox');if(w)w.remove();},5000);</script>
-<script src="pv-shell.js?v=5"></script>
+<script src="pv-shell.js?v=6"></script>
 <script src="pv-admin.js?v=2"></script>
 </body>
    </html>

@@ -15,6 +15,31 @@
   syncMode();
   try { new MutationObserver(syncMode).observe(D.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
 
+
+  /* ---------- تلوين الشات (الوضع الغامق) ---------- */
+  function paintChat() {
+    var dark = D.documentElement.getAttribute('data-mode') !== 'light';
+    var CM = D.getElementById('xCM'); if (!CM) return;
+    var ms = CM.querySelectorAll('.m');
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i], b = m.querySelector('.b'); if (!b) continue;
+      var me = m.classList.contains('me');
+      if (dark) {
+        b.style.setProperty('background', me ? '#3B54C4' : '#1F1E29', 'important');
+        b.style.setProperty('color', me ? '#FFFFFF' : '#EDEBF5', 'important');
+        b.style.setProperty('border', '1px solid ' + (me ? '#3B54C4' : '#2A2934'), 'important');
+      } else {
+        b.style.setProperty('background', me ? '#1B3FCB' : '#FFFFFF', 'important');
+        b.style.setProperty('color', me ? '#FFFFFF' : '#191720', 'important');
+        b.style.setProperty('border', '1px solid ' + (me ? '#1B3FCB' : '#E8DFD2'), 'important');
+      }
+    }
+  }
+  var tPaint = 0;
+  function queuePaint() { clearTimeout(tPaint); tPaint = setTimeout(paintChat, 120); }
+  try { new MutationObserver(queuePaint).observe(D.body, { childList: true, subtree: true }); } catch (e) {}
+  setInterval(paintChat, 1500);
+
   /* ---------- الهيدر ---------- */
   function counts() {
     var list = D.getElementById('subjList'); if (!list) return null;

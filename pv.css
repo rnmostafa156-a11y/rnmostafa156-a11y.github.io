@@ -161,3 +161,15 @@ html body:not(#zz) #acctBox .pw input{width:100%!important;padding-inline-start:
 html body:not(#zz) #acctBox .pw button{position:absolute!important;left:8px!important;right:auto!important;top:50%!important;transform:translateY(-50%)!important;width:60px!important;min-width:0!important;height:34px!important;padding:0!important;margin:0!important;border-radius:10px!important;font-size:12px!important;background:var(--soft)!important;color:var(--accent)!important;border:0!important}
 html body:not(#zz){overflow-x:hidden!important;max-width:100vw!important}
 html body:not(#zz) #nameScreen,html body:not(#zz) #acctBox,html body:not(#zz) #acctBox *{max-width:100%!important;box-sizing:border-box!important}
+/* سكرول جوه كارت السؤال */
+html body:not(#zz) #quizPlay>.card{max-height:calc(100dvh - 240px)!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important}
+html body:not(#zz) #quizPlay>.card #quizQ{max-width:none!important}
+/* كأس أزرق لأول ٣ مراكز */
+html body:not(#zz) .podium .pc::before,html body:not(#zz) #honorList>:nth-child(-n+3)::before{content:''!important;display:inline-block!important;width:20px!important;height:20px!important;margin-inline-end:7px!important;vertical-align:-3px!important;background:var(--accent)!important;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%23000%27 d=%27M7 4h10v5a5 5 0 0 1-10 0V4zm-4 1h3v3a3 3 0 0 0 3 3v2a5 5 0 0 1-6-5V5zm18 0h-3v3a3 3 0 0 1-3 3v2a5 5 0 0 0 6-5V5zM9 16h6v2h2v2H7v-2h2v-2z%27/%3E%3C/svg%3E") center/contain no-repeat!important;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%23000%27 d=%27M7 4h10v5a5 5 0 0 1-10 0V4zm-4 1h3v3a3 3 0 0 0 3 3v2a5 5 0 0 1-6-5V5zm18 0h-3v3a3 3 0 0 1-3 3v2a5 5 0 0 0 6-5V5zM9 16h6v2h2v2H7v-2h2v-2z%27/%3E%3C/svg%3E") center/contain no-repeat!important}
+html body:not(#zz) .podium .p1::before,html body:not(#zz) .podium .p2::before,html body:not(#zz) .podium .p3::before{width:24px!important;height:24px!important}
+/* الشات في الوضع الغامق */
+html body:not(#zz) #xChat{background:#121118!important;color:#EDEBF5!important}
+html body:not(#zz) #xChat .hd{background:#1B1A23!important;color:#EDEBF5!important;border-bottom:1px solid #2A2934!important}
+html body:not(#zz) #xChat .hd *,html body:not(#zz) #xChat .hd span,html body:not(#zz) #xChat .hd b{color:#EDEBF5!important}
+html body:not(#zz) #xCM{background:#121118!important}
+html body:not(#zz) #xChat .cmp,html body:not(#zz) #xChat .cf,html body:not(#zz) #xChat #xCI{background:#1B1A23!important;border-top:1px solid #2A2934!important}
