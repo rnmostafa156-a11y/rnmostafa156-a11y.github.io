@@ -184,3 +184,5 @@ html body .mock-t{font-weight:600!important;font-size:.92rem!important}
 html body .mock-m{color:var(--ink3)!important;font-size:.74rem!important}
 html body .mock-opt{display:block!important;width:100%!important;text-align:right!important;background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:16px!important;padding:14px!important;margin-top:10px!important;height:auto!important;font-size:.95rem!important}
 html body .mock-opt.on{background:var(--soft)!important;border-color:var(--accent)!important;color:var(--accent)!important}
+/* شيل أي دهبي/بني قديم لسه في إنلاين */
+html body [style*="251, 191, 36"],html body [style*="fbbf24"],html body [style*="251,191,36"]{border-color:var(--line)!important;background:var(--surface)!important;color:var(--ink2)!important;box-shadow:none!important}
