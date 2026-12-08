@@ -34,7 +34,7 @@
     var c = counts();
     var sub = c ? (c.q + ' سؤال في ' + c.s + ' مواد') : 'جاهز نكمل؟';
     h.innerHTML = '<div><div class="hi">' + g + '</div><div class="hs">' + sub + '</div></div>' +
-      '<div class="pill">معاينة</div>';
+      '';
   }
 
   /* ---------- حرف المادة ---------- */

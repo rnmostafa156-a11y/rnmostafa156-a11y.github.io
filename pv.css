@@ -48,3 +48,5 @@ html body:not(#zz) #bottomNav button .ic{width:22px!important;height:22px!import
 /* زرار الشات العايم */
 #pvFab{position:fixed;bottom:92px;left:18px;width:54px;height:54px;border-radius:18px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;z-index:75;border:0;font-size:22px;cursor:pointer}
 #pvFab:active{transform:translateY(2px)}
+/* تنقل: ٣ تابات بس */
+html body:not(#zz) #bottomNav button:not(#navHome):not(#navQuiz):not(#navMe){display:none!important}
