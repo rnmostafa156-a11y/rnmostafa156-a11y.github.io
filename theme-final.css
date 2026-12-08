@@ -194,3 +194,10 @@ html body:not(#zz) #xCM .rx button{background:var(--soft)!important;color:var(--
 html body:not(#zz) #xChat input,html body:not(#zz) #xChat textarea{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:16px!important;text-align:right!important}
 html body:not(#zz) #xChat .cf,html body:not(#zz) #xChat .cmp{background:var(--surface)!important;border-top:1px solid var(--line)!important}
 html body:not(#zz) #xChat button.send,html body:not(#zz) #xChat .send,html body:not(#zz) #xChat #cfSend{background:var(--accent)!important;color:var(--on-accent)!important;border-radius:14px!important}
+html body:not(#zz) #xCM .m .b,html body:not(#zz) #xCM .m .b *{color:var(--ink)!important}
+html body:not(#zz) #xCM .m.me .b,html body:not(#zz) #xCM .m.me .b *{color:var(--on-accent)!important}
+html body:not(#zz) #xCM .nm{color:var(--ink3)!important}
+html body:not(#zz) #xCM .ad{background:var(--soft)!important;color:var(--accent)!important}
+html body:not(#zz) #xChat button{box-shadow:none!important}
+html body:not(#zz) #xChat .cf button,html body:not(#zz) #xChat .cmp button{background:var(--surface)!important;color:var(--accent)!important;border:1px solid var(--line)!important;border-radius:14px!important}
+html body:not(#zz) #xChat .cf button:last-child,html body:not(#zz) #xChat .cmp button:last-child{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important}

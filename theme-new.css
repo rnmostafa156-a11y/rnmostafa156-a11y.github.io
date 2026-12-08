@@ -162,3 +162,11 @@ html body #xCM .rx button{background:var(--soft)!important;color:var(--accent)!i
 html body #xChat input,html body #xChat textarea{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:16px!important;text-align:right!important}
 html body #xChat .cf,html body #xChat .cmp{background:var(--surface)!important;border-top:1px solid var(--line)!important}
 html body #xChat button.send,html body #xChat .send,html body #xChat #cfSend{background:var(--accent)!important;color:var(--on-accent)!important;border-radius:14px!important}
+/* الشات: نصوص وأزرار بلون التصميم مهما كان الإنلاين */
+html body #xCM .m .b,html body #xCM .m .b *{color:var(--ink)!important}
+html body #xCM .m.me .b,html body #xCM .m.me .b *{color:var(--on-accent)!important}
+html body #xCM .nm{color:var(--ink3)!important}
+html body #xCM .ad{background:var(--soft)!important;color:var(--accent)!important}
+html body #xChat button{box-shadow:none!important}
+html body #xChat .cf button,html body #xChat .cmp button{background:var(--surface)!important;color:var(--accent)!important;border:1px solid var(--line)!important;border-radius:14px!important}
+html body #xChat .cf button:last-child,html body #xChat .cmp button:last-child{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important}
