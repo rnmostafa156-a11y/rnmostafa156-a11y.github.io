@@ -138,3 +138,16 @@ html body:not(#zz) #lessList *{color:var(--ink)!important}
 html body:not(#zz) #lessList small,html body:not(#zz) #lessList .meta{color:var(--ink3)!important}
 /* كبسولة "..." */
 html body:not(#zz) #navMore,html body:not(#zz) [id="navMore"],html body:not(#zz) #xMore,html body:not(#zz) #navMoreBtn{display:none!important;visibility:hidden!important;opacity:0!important}
+/* شاشة الدخول/الحساب بالتصميم الجديد */
+html body:not(#zz) #nameScreen{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:var(--r)!important;box-shadow:none!important;padding:18px!important;max-width:520px!important;margin:0 auto 12px!important;display:block!important;height:auto!important;min-height:0!important;overflow:visible!important}
+html body:not(#zz) #acctBox{background:transparent!important;border:0!important;padding:0!important}
+html body:not(#zz) #acctBox .tabs2{display:flex!important;gap:4px!important;background:var(--soft)!important;border-radius:999px!important;padding:5px!important;margin:0 0 16px!important}
+html body:not(#zz) #acctBox .tabs2 button{flex:1!important;background:transparent!important;color:var(--ink2)!important;border:0!important;border-radius:999px!important;padding:10px!important;font-weight:600!important;font-size:14px!important;margin:0!important;box-shadow:none!important;width:auto!important}
+html body:not(#zz) #acctBox .tabs2 button.on{background:var(--surface)!important;color:var(--accent)!important}
+html body:not(#zz) #acctBox label{color:var(--ink3)!important;font-size:13px!important;font-weight:600!important;display:block!important;margin:10px 0 6px!important}
+html body:not(#zz) #acctBox .hint{color:var(--ink3)!important;font-size:11.5px!important;margin-top:6px!important}
+html body:not(#zz) #acctBox input{background:var(--bg)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:14px!important;padding:14px!important;font-size:15px!important}
+html body:not(#zz) #acctBox .pw{position:relative!important}
+html body:not(#zz) #acctBox .pw button,html body:not(#zz) #acctBox .eye{position:absolute!important;inset-inline-start:6px!important;top:50%!important;transform:translateY(-50%)!important;background:var(--soft)!important;color:var(--accent)!important;border:0!important;border-radius:10px!important;padding:8px 10px!important;font-size:12px!important;width:auto!important;height:auto!important;margin:0!important}
+html body:not(#zz) #acctBox button.join,html body:not(#zz) #nameScreen button.join{background:var(--accent)!important;color:var(--on-accent)!important;border:0!important;border-radius:16px!important;padding:15px!important;font-weight:700!important;font-size:15px!important;width:100%!important;margin-top:14px!important;box-shadow:none!important}
+html body:not(#zz) #nameScreen p,html body:not(#zz) #nameScreen .sub{color:var(--ink3)!important;font-size:13px!important}
