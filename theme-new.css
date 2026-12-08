@@ -186,3 +186,15 @@ html body .mock-opt{display:block!important;width:100%!important;text-align:righ
 html body .mock-opt.on{background:var(--soft)!important;border-color:var(--accent)!important;color:var(--accent)!important}
 /* شيل أي دهبي/بني قديم لسه في إنلاين */
 html body [style*="251, 191, 36"],html body [style*="fbbf24"],html body [style*="251,191,36"]{border-color:var(--line)!important;background:var(--surface)!important;color:var(--ink2)!important;box-shadow:none!important}
+/* كارت تنبيه تحت السؤال: شيل الحدود الدهبية مهما كان الإنلاين */
+html body:not(#zz) #qbFinish,
+html body:not(#zz) #quizPlay #qbFinish,
+html body:not(#zz) [style*="251, 191, 36"],
+html body:not(#zz) [style*="251,191,36"],
+html body:not(#zz) [style*="fbbf24"]{border:1px solid var(--line)!important;background:var(--surface)!important;color:var(--ink2)!important;box-shadow:none!important}
+html body:not(#zz) #qbFinish *{color:var(--ink2)!important}
+html body:not(#zz) #qbFinish b{color:var(--ink)!important}
+/* تاب المعسكر: ترتيب النقاط بدل الدقايق */
+html body:not(#zz) #boardPts .row{color:var(--ink)!important;border-bottom:1px solid var(--line2)!important;display:flex!important;justify-content:space-between!important;gap:8px!important;padding:10px 2px!important}
+html body:not(#zz) #boardPts .row span{color:var(--ink)!important}
+html body:not(#zz) #boardPts .row .gold{color:var(--accent)!important;font-weight:700!important}
