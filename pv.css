@@ -63,3 +63,16 @@ html body:not(#zz) input,html body:not(#zz) textarea,html body:not(#zz) select{b
 html body:not(#zz) ::placeholder{color:var(--ink3)!important}
 html body:not(#zz) #quizOpts button,html body:not(#zz) #quizOpts .opt{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:16px!important;font-size:15px!important;text-align:right!important;padding:15px!important;margin-top:10px!important;height:auto!important}
 html body:not(#zz) #quizOpts button.on,html body:not(#zz) #quizOpts .opt.on{background:var(--soft)!important;border-color:var(--accent)!important;color:var(--accent)!important}
+/* المواد: صف = حرف + اسم + حالة + سهم */
+html body:not(#zz) #subjList .subj{display:grid!important;grid-template-columns:44px 1fr 16px!important;align-items:center!important;column-gap:12px!important;row-gap:2px!important;padding:14px 2px!important;border:0!important;border-bottom:1px solid var(--line2)!important;border-radius:0!important;background:transparent!important;text-align:right!important;margin:0!important;width:100%!important;height:auto!important;box-shadow:none!important;opacity:1!important}
+html body:not(#zz) #subjList .subj .qg-ic{display:none!important}
+html body:not(#zz) #subjList .subj::before{grid-column:1;grid-row:1 / span 2;content:attr(data-pv);display:flex!important;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:var(--soft)!important;color:var(--accent)!important;font-weight:700;font-size:17px}
+html body:not(#zz) #subjList .subj .qg-nm{grid-column:2;grid-row:1;color:var(--ink)!important;font-weight:600!important;font-size:16px!important;text-align:right!important;opacity:1!important}
+html body:not(#zz) #subjList .subj .qg-st{grid-column:2;grid-row:2;color:var(--ink3)!important;font-size:12.5px!important;font-weight:500!important;text-align:right!important;opacity:1!important}
+html body:not(#zz) #subjList .subj::after{grid-column:3;grid-row:1 / span 2;content:"‹";color:var(--ink3)!important;font-size:20px;margin:0!important}
+/* العدّاد: شيل الهالة القديمة */
+html body:not(#zz) #countdown{background:transparent!important;border:0!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;padding:0!important}
+html body:not(#zz) #timerHolo,html body:not(#zz) .holo{background:transparent!important;border:0!important;box-shadow:none!important}
+/* قايمة الموجودين */
+html body:not(#zz) #plist li{display:flex!important;justify-content:space-between!important;align-items:center!important;background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:16px!important;color:var(--ink)!important;padding:14px!important;margin-bottom:8px!important}
+html body:not(#zz) #plist li .in{color:var(--ok)!important;font-size:13px!important}
