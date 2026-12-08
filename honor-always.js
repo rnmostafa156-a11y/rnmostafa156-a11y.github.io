@@ -1,8 +1,8 @@
-/* honor-always.js — لوحة الشرف تظهر دايمًا في تاب المعسكرات حتى لو مفيش معسكر شغال.
-   الترتيب بدقايق المعسكر نفسها (الأكبر الأول)، ونفس مصدر الدقايق المستخدم في حساب النقط:
-   الأكبر من members.total_minutes و member_minutes.minutes لكل عضو.
+/* honor-always.js — ترتيب «أعلى المذاكرين» يظهر دايمًا في تاب المعسكرات حتى لو مفيش معسكر شغال.
+   نفس شكل قائمة المعسكر بالحرف: ميداليات لأول ٣، الاسم، الدقايق، وشعلة الستريك.
+   نفس مصدر بيانات المعسكر: member_minutes (nickname, minutes) + members.current_streak.
    ملف جديد مستقل، مش بيعدّل أي ملف موجود.
-   لإلغاء: امسح سطر <script src="honor-always.js?v=3"></script> من index.html */
+   لإلغاء: امسح سطر <script src="honor-always.js?v=4"></script> من index.html */
 (function () {
   'use strict';
   if (window.__honorAlways) return;
@@ -20,8 +20,8 @@
       '#honorAlwaysCard h3 small{color:#c4b5fd;font-weight:600;font-size:.76rem}',
       '#honorAlwaysList{max-height:52dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0}',
       '#honorAlwaysList .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;font-size:.92rem}',
-      '#honorAlwaysList .row .nm2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '#honorAlwaysList .row .pt{flex:none;font-variant-numeric:tabular-nums;color:#fde68a;font-weight:700}',
+      '#honorAlwaysList .row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '#honorAlwaysList .row span:last-child{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}',
       '#honorAlwaysMsg{opacity:.85;font-size:.9rem;text-align:center;padding:10px 0}'
     ].join('\n');
     var st = D.createElement('style');
@@ -30,6 +30,12 @@
     D.head.appendChild(st);
   } catch (e) {}
 
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
   /* ---------- الكارت ---------- */
   function card() {
     var c = D.getElementById('honorAlwaysCard');
@@ -37,7 +43,7 @@
     c = D.createElement('div');
     c.id = 'honorAlwaysCard';
     c.className = 'card';
-    c.innerHTML = '<h3><span>🏆 لوحة الشرف</span><small id="honorAlwaysCount"></small></h3>' +
+    c.innerHTML = '<h3><span>أعلى المذاكرين</span><small id="honorAlwaysCount"></small></h3>' +
       '<div id="honorAlwaysList"><div id="honorAlwaysMsg">بحمّل...</div></div>';
     return c;
   }
@@ -66,7 +72,7 @@
     l.style.maxHeight = h + 'px';
   }
 
-  /* ---------- البيانات: دقايق المعسكر ---------- */
+  /* ---------- البيانات: نفس مصدر المعسكر ---------- */
   var rows = null, fetchedAt = 0, busy = false, TTL = 120000;
 
   function client() {
@@ -93,47 +99,12 @@
     return step();
   }
 
-  /* لو ملف تصحيح الأرقام شغّال، ناخد منه نفس الدقايق بالحرف */
-  function minutesFromCache() {
-    if (!window.__quizFixNumbers) return null;
-    try {
-      var raw = localStorage.getItem('ttt_fixnums_v1');
-      if (!raw) return null;
-      var o = JSON.parse(raw);
-      if (!o || !o.by) return null;
-      var out = [];
-      Object.keys(o.by).forEach(function (k) {
-        var m = o.by[k] || {};
-        var mins = m.minutes || 0;
-        if (mins > 0) out.push({ nickname: k, minutes: mins });
-      });
-      return out.length ? out : null;
-    } catch (e) { return null; }
-  }
-
-  function buildRows(mem, mm) {
-    var mins = {};
-    (mem || []).forEach(function (m) { mins[m.nickname] = Math.max(mins[m.nickname] || 0, m.total_minutes || 0); });
-    (mm || []).forEach(function (m) { mins[m.nickname] = Math.max(mins[m.nickname] || 0, m.minutes || 0); });
-    var out = [];
-    Object.keys(mins).forEach(function (k) {
-      if (mins[k] > 0) out.push({ nickname: k, minutes: mins[k] });
-    });
-    return out;
-  }
-
-  function fmt(mins) {
-    if (mins < 60) return mins + ' دقيقة';
-    var h = Math.floor(mins / 60), m = mins % 60;
-    return h + ' س' + (m ? ' ' + m + ' د' : '');
-  }
-
   function render() {
     var list = D.getElementById('honorAlwaysList');
     if (!list || !rows) return;
     rows.sort(function (a, b) { return b.minutes - a.minutes; });
     var cnt = D.getElementById('honorAlwaysCount');
-    if (cnt) cnt.textContent = '(' + rows.length + ' عضو · بالدقايق)';
+    if (cnt) cnt.textContent = '(' + rows.length + ' عضو)';
     list.innerHTML = '';
     if (!rows.length) {
       list.innerHTML = '<div id="honorAlwaysMsg">لسه محدش قعد في معسكر.. كن أول واحد 💪</div>';
@@ -148,15 +119,10 @@
         var x = rows[i];
         var d = D.createElement('div');
         d.className = 'row';
-        var nm = D.createElement('span');
-        nm.className = 'nm2';
         var medal = i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : (i + 1) + '. ';
-        nm.textContent = medal + x.nickname + (x.nickname === mine ? ' (أنت)' : '');
-        var pt = D.createElement('span');
-        pt.className = 'pt';
-        pt.textContent = fmt(x.minutes);
-        d.appendChild(nm);
-        d.appendChild(pt);
+        d.innerHTML = '<span class="' + (i < 3 ? 'gold' : '') + '">' + medal + esc(x.nickname) +
+          (x.nickname === mine ? ' (أنت)' : '') + '</span>' +
+          '<span>' + x.minutes + ' دقيقة · 🔥' + (x.streak || 0) + '</span>';
         frag.appendChild(d);
       }
       list.appendChild(frag);
@@ -173,17 +139,19 @@
 
   function load(force) {
     if (busy) return;
-    var cached = minutesFromCache();
-    if (cached) { rows = cached; fetchedAt = Date.now(); render(); return; }
     if (!force && rows && Date.now() - fetchedAt < TTL) { render(); return; }
     if (!client()) { fail(); return; }
     busy = true;
     Promise.all([
-      fetchAll('members', 'nickname,total_minutes'),
-      fetchAll('member_minutes', 'nickname,minutes')
+      fetchAll('member_minutes', 'nickname,minutes'),
+      fetchAll('members', 'nickname,current_streak').catch(function () { return []; })
     ]).then(function (r) {
       busy = false;
-      var built = buildRows(r[0], r[1]);
+      var st = {};
+      (r[1] || []).forEach(function (m) { st[m.nickname] = m.current_streak || 0; });
+      var built = (r[0] || [])
+        .filter(function (m) { return (m.minutes || 0) > 0; })
+        .map(function (m) { return { nickname: m.nickname, minutes: m.minutes, streak: st[m.nickname] || 0 }; });
       if (!built.length) { fail(); return; }
       rows = built; fetchedAt = Date.now(); render();
     }).catch(function () { busy = false; fail(); });
