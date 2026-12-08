@@ -234,3 +234,7 @@ html body:not(#zz) #memCount,html body:not(#zz) #memHelp b{color:var(--accent)!i
 html body:not(#zz) #adminCamps .endTag{color:var(--ink3)!important}
 html body:not(#zz) #adminTabs button.on,html body:not(#zz) #fbFilter button.on{background:var(--accent)!important;color:var(--on-accent)!important}
 html body:not(#zz) #adminTabs button,html body:not(#zz) #fbFilter button{background:var(--soft)!important;color:var(--ink2)!important}
+
+/* أدمن: نصوص التنبيه مش دهبي */
+html body:not(#zz) #pubMsg,html body:not(#zz) #pubMsg *,html body:not(#zz) #genState,html body:not(#zz) #qStatus,html body:not(#zz) #srcInfo,html body:not(#zz) #keyStatus{color:var(--ink3)!important}
+html body:not(#zz) #pubMsg b,html body:not(#zz) #keyStatus b{color:var(--accent)!important}
