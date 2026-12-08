@@ -7,7 +7,7 @@
   if (window.__quizFixNumbers) return;
   window.__quizFixNumbers = 1;
 
-  var CACHE_KEY = 'ttt_fixnums_v1';
+  var CACHE_KEY = 'ttt_fixnums_v2';
   var CACHE_MS = 2 * 60 * 1000;   /* كاش قصير: بعد أي تصفير الأرقام تتحدث بسرعة */
   var PAGE = 1000;
   var MAP = null;
@@ -39,10 +39,12 @@
 
   function build(ans, mem, mm) {
     var by = {};
+    /* كل سؤال بيتحسب مرة واحدة، وبيتحسب صح لو اتحل صح ولو مرة واحدة (أفضل درجة) */
     (ans || []).forEach(function (a) {
-      var o = by[a.nickname] || (by[a.nickname] = { ok: 0, n: 0 });
-      o.n += 1;
-      if (a.correct || a.first_correct) o.ok += 1;
+      var o = by[a.nickname] || (by[a.nickname] = { ok: 0, n: 0, q: {} });
+      var qid = a.qid || ('r' + (o.n + 1));
+      if (!o.q[qid]) { o.q[qid] = 1; o.n += 1; }
+      if ((a.correct || a.first_correct) && o.q[qid] !== 2) { o.q[qid] = 2; o.ok += 1; }
     });
     var mins = {};
     (mem || []).forEach(function (m) { mins[m.nickname] = Math.max(mins[m.nickname] || 0, m.total_minutes || 0); });
@@ -54,7 +56,7 @@
     Object.keys(by).forEach(function (k) {
       var o = by[k];
       if (typeof o.minutes !== 'number') o.minutes = 0;
-      o.points = 2 * o.ok + Math.floor(o.minutes / 10);
+      o.points = 2 * o.ok;   /* النقاط من حل الأسئلة بس، مفيش أي دقايق */
     });
     return by;
   }
@@ -197,20 +199,12 @@
     var cached = readCache();
     if (cached) { MAP = cached; ready = true; apply(); }
     return Promise.all([
-      fetchAll('quiz_answers', 'nickname,correct,first_correct'),
+      fetchAll('quiz_answers', 'nickname,qid,correct,first_correct'),
       fetchAll('members', 'nickname,total_minutes'),
-      fetchAll('member_minutes', 'nickname,minutes'),
-      fetchAll('honor_board', 'nickname,points').catch(function () { return []; })
+      fetchAll('member_minutes', 'nickname,minutes')
     ]).then(function (r) {
       var by = build(r[0], r[1], r[2]);
       if (!by || !Object.keys(by).length) return;   /* فشل؟ نسيب أرقام التطبيق زي ما هي */
-      /* احتياطي: محدش ينقص عن رقمه اللي في اللوحة الحالية */
-      var board = {};
-      (r[3] || []).forEach(function (x) { board[x.nickname] = x.points || 0; });
-      Object.keys(by).forEach(function (k) {
-        var old = board[k] || 0;
-        if (by[k].points < old) by[k].points = old;
-      });
       MAP = by; ready = true; writeCache(by); apply();
     }).catch(function () {});
   }
