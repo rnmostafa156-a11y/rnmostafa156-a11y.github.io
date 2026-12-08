@@ -167,6 +167,23 @@
     D.body.appendChild(b);
   }
 
+
+  function demoShow() {
+    try {
+      var q = new URLSearchParams(location.search), s = q.get('screen');
+      if (!s) return;
+      var map = { quiz: 'quizScreen', camp: 'campScreen', honor: 'honorScreen', files: 'filesScreen', play: 'quizScreen', admin: 'adminScreen' };
+      var target = map[s] || 'campScreen';
+      var t = document.getElementById(target);
+      if (!t) return;
+      var ns = document.getElementById('nameScreen'), ls = document.getElementById('loginScreen');
+      if (ns) ns.classList.add('hidden');
+      if (ls) ls.classList.add('hidden');
+      if (t.classList.contains('hidden')) t.classList.remove('hidden');
+    } catch (e) {}
+  }
+  demoShow(); setTimeout(demoShow, 2500); setTimeout(demoShow, 5000); setTimeout(demoShow, 8000);
+
   function run() { head(); letters(); nav(); fab(); }
   run();
   setInterval(function () { try { run(); } catch (e) {} }, 1500);

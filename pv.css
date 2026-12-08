@@ -50,3 +50,16 @@ html body:not(#zz) #bottomNav button .ic{width:22px!important;height:22px!import
 #pvFab:active{transform:translateY(2px)}
 /* تنقل: ٣ تابات بس */
 html body:not(#zz) #bottomNav button:not(#navHome):not(#navQuiz):not(#navMe){display:none!important}
+/* الشاشات: تخطيط عادي بدل الفليكس المقفول بتاع القديم */
+html body:not(#zz){height:auto!important;min-height:100vh!important;overflow-y:auto!important;overflow-x:hidden!important}
+html body:not(#zz) #campScreen:not(.hidden),html body:not(#zz) #quizScreen:not(.hidden),html body:not(#zz) #honorScreen:not(.hidden),html body:not(#zz) #filesScreen:not(.hidden),html body:not(#zz) #adminScreen:not(.hidden),html body:not(#zz) #fbScreen:not(.hidden),html body:not(#zz) #pvMe:not(.hidden){display:block!important;height:auto!important;min-height:0!important;overflow:visible!important;flex:none!important;padding-bottom:8px!important}
+html body:not(#zz) #campScreen:not(.hidden)>*,html body:not(#zz) #quizScreen:not(.hidden)>*,html body:not(#zz) #honorScreen:not(.hidden)>*,html body:not(#zz) #filesScreen:not(.hidden)>*{flex:none!important}
+html body:not(#zz) #subjList,html body:not(#zz) #quizBoard,html body:not(#zz) #lessList,html body:not(#zz) #honorList,html body:not(#zz) #fbWall,html body:not(#zz) #adminMembers,html body:not(#zz) #adminCamps,html body:not(#zz) #adminParts,html body:not(#zz) #fbList{flex:none!important;min-height:0!important;overflow:visible!important;max-height:none!important}
+html body:not(#zz) #quizSubjects>.card,html body:not(#zz) #quizPlay>.card,html body:not(#zz) #quizLessons>.card,html body:not(#zz) #honorScreen>.card,html body:not(#zz) #fbScreen>.card{display:block!important;overflow:visible!important;flex:none!important}
+html body:not(#zz) .tabs{background:var(--soft)!important;border-radius:999px!important;padding:5px!important;gap:4px!important;max-width:520px!important;margin:0 auto 12px!important}
+html body:not(#zz) .tabs button{background:transparent!important;color:var(--ink2)!important;border-radius:999px!important;font-size:14px!important;padding:10px!important;box-shadow:none!important}
+html body:not(#zz) .tabs button.active{background:var(--surface)!important;color:var(--accent)!important}
+html body:not(#zz) input,html body:not(#zz) textarea,html body:not(#zz) select{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:14px!important;font-size:15px!important;box-shadow:none!important}
+html body:not(#zz) ::placeholder{color:var(--ink3)!important}
+html body:not(#zz) #quizOpts button,html body:not(#zz) #quizOpts .opt{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:16px!important;font-size:15px!important;text-align:right!important;padding:15px!important;margin-top:10px!important;height:auto!important}
+html body:not(#zz) #quizOpts button.on,html body:not(#zz) #quizOpts .opt.on{background:var(--soft)!important;border-color:var(--accent)!important;color:var(--accent)!important}
