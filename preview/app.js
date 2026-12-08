@@ -195,23 +195,34 @@ function vFiles(subject) {
 
 function vHonor() {
   const d = state.data;
-  const top = d.honor.slice(0, 20);
-  const meRow = d.meHonor && d.myRank > 20 ?
-    '<div class="card mt14"><div class="rank me"><span class="no">' + d.myRank + '</span>' +
-    '<span class="nm" dir="auto">' + esc(NICK) + '</span><span class="pt num">' + num(d.meHonor.points) + '</span></div></div>' : '';
-  const rows = top.map((h, i) =>
+  const all = d.honor;
+  const STEP = 30;
+  let shown = Math.min(STEP, all.length);
+  const rowHtml = (h, i) =>
     '<div class="rank' + (h.nickname === NICK ? ' me' : '') + '"><span class="no">' + (i + 1) + '</span>' +
-    '<span class="nm">' + esc(h.nickname) + '</span><span class="pt num">' + num(h.points) + '</span></div>').join('');
+    '<span class="nm" dir="auto">' + esc(h.nickname) + '</span><span class="pt num">' + num(h.points) + '</span></div>';
   render('<div class="wrap">' + topBar('لوحة الشرف', '#/home') +
     (d.meHonor ? '<div class="card mt14" style="background:var(--hero);border:0;color:var(--on-hero)">' +
-      '<div class="micro">مركزك</div><div class="row between mt10">' +
+      '<div class="micro">مركزك من ' + all.length + '</div><div class="row between mt10">' +
       '<div class="num" style="font-size:34px;font-weight:700">' + d.myRank + '</div>' +
       '<div style="text-align:left"><div class="num" style="font-size:18px;font-weight:700">' + num(d.meHonor.points) + '</div>' +
       '<div class="micro">نقطة</div></div></div>' +
-      '<div class="prog mt14"><i style="width:' + Math.min(100, Math.round(d.meHonor.points / (top[0] ? top[0].points : 1) * 100)) + '%"></i></div>' +
-      '</div>' : '') + meRow +
-    '<div class="card mt14" style="padding:6px 18px">' + (rows || '<div class="sub" style="padding:14px 0">مفيش بيانات</div>') + '</div>' +
-    '<div class="note">الترتيب بالنقاط، والنقاط بتتحسب من الإجابات الصح. المعاينة بتقرأ بس.</div></div>', '');
+      '<div class="prog mt14"><i style="width:' + Math.min(100, Math.round(d.meHonor.points / (all[0] ? all[0].points : 1) * 100)) + '%"></i></div>' +
+      '</div>' : '') +
+    '<div class="row between mt24"><div class="h2" style="font-size:16px">كل الطلبة</div>' +
+    '<div class="micro">' + all.length + ' طالب</div></div>' +
+    '<div class="card mt10" id="hCard" style="padding:6px 18px">' + all.slice(0, shown).map(rowHtml).join('') + '</div>' +
+    (all.length > shown ? '<button class="btn ghost mt14" id="moreBtn">شوف الباقي (' + (all.length - shown) + ')</button>' : '') +
+    '<div class="note">الترتيب بالنقاط، والنقاط بتتحسب من الإجابات الصح. اللوحة مفتوحة للطلبة كلهم. المعاينة بتقرأ بس.</div></div>', '');
+  const btn = $('#moreBtn');
+  if (btn) btn.onclick = () => {
+    const card = $('#hCard');
+    const from = shown;
+    shown = Math.min(shown + STEP, all.length);
+    card.insertAdjacentHTML('beforeend', all.slice(from, shown).map((h, k) => rowHtml(h, from + k)).join(''));
+    if (shown >= all.length) btn.remove();
+    else btn.textContent = 'شوف الباقي (' + (all.length - shown) + ')';
+  };
 }
 
 function campNow() {
