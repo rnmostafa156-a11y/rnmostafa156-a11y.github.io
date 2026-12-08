@@ -67,10 +67,18 @@ async function load() {
   subj.forEach(s => { icons[s.name] = s.icon || '📘'; });
   const subjects = Object.keys(counts).map(n => ({ name: n, icon: icons[n] || '📘', n: counts[n] }))
     .sort((a, b) => b.n - a.n);
+  let answers = [];
+  if (NICK) { try { answers = await api('quiz_answers?select=qid,correct&nickname=eq.' + encodeURIComponent(NICK) + '&limit=20000'); } catch (e) { answers = []; } }
+  const subjOf = {}; idx.forEach(q => { subjOf[q.id] = q.subject; });
+  const answeredBy = {}; const seenQ = {};
+  answers.forEach(a => {
+    if (seenQ[a.qid]) return; seenQ[a.qid] = 1;
+    const sn = subjOf[a.qid]; if (sn) answeredBy[sn] = (answeredBy[sn] || 0) + 1;
+  });
   const meHonor = honor.find(h => h.nickname === NICK) || null;
   const meMember = members.find(m => m.nickname === NICK) || null;
   const myRank = meHonor ? honor.indexOf(meHonor) + 1 : null;
-  state.data = { idx, subjects, members, honor, camps, files, chat, meHonor, meMember, myRank, total: idx.length };
+  state.data = { idx, subjects, members, honor, camps, files, chat, meHonor, meMember, myRank, answeredBy, total: idx.length };
 }
 
 /* ---------- shared bits ---------- */
@@ -94,7 +102,12 @@ function vHome() {
   const d = state.data;
   let last = null;
   try { last = localStorage.getItem('pv_last_subject'); } catch (e) { }
-  const sub = d.subjects.find(s => s.name === last) || d.subjects[0];
+  const by = d.answeredBy || {};
+  let sub = null;
+  d.subjects.forEach(x => { const a = by[x.name] || 0; if (a && (!sub || a > (by[sub.name] || 0))) sub = x; });
+  sub = sub || d.subjects.find(s => s.name === last) || d.subjects[0];
+  const done = sub ? (by[sub.name] || 0) : 0;
+  const pct = sub ? Math.round(done / sub.n * 100) : 0;
   const hello = new Date().getHours() < 12 ? 'صباح الخير' : (new Date().getHours() < 17 ? 'مساء الخير' : 'مساء الخير');
   const streak = d.meMember ? d.meMember.current_streak : 0;
   const html = '<div class="wrap">' +
@@ -104,14 +117,14 @@ function vHome() {
     (sub ? '<div class="hero mt18"><div class="micro">كمّل من حيث ما وقفت</div>' +
       '<div class="row between mt10"><div class="h2">' + esc(sub.name) + '</div>' +
       '<div class="micro" style="opacity:.75">' + sub.n + ' سؤال</div></div>' +
-      '<div class="prog mt14"><i style="width:34%"></i></div>' +
-      '<div class="row between mt8" style="font-size:12px;opacity:.75"><span class="num">10 أسئلة</span><span>5 دقايق</span></div>' +
+      (done ? '<div class="prog mt14"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="row between mt8" style="font-size:12px;opacity:.75"><span class="num">' + done + ' من ' + sub.n + ' سؤال</span><span>' + pct + '%</span></div>' : '') +
       '<a class="btn hero-btn mt18" href="#/session/' + encodeURIComponent(sub.name) + '">' + I.play + ' ابدأ 10 أسئلة</a></div>' : '') +
     statCards(d) +
     '<div class="h2 mt24" style="font-size:16px">المواد</div>' +
     '<div class="card mt10" style="padding:2px 18px">' +
     d.subjects.map((s, i) => '<a class="srow' + (i ? ' divline' : '') + '" href="#/session/' + encodeURIComponent(s.name) + '">' +
-      '<span class="sico">' + esc(s.icon) + '</span>' +
+      '<span class="sico">' + esc((s.name || '?').trim().charAt(0)) + '</span>' +
       '<span style="flex:1"><span class="sname">' + esc(s.name) + '</span><span class="smeta" style="display:block">' + s.n + ' سؤال</span></span>' +
       I.chev + '</a>').join('') +
     '</div>' +
@@ -151,7 +164,7 @@ function vHonor() {
   const top = d.honor.slice(0, 20);
   const meRow = d.meHonor && d.myRank > 20 ?
     '<div class="card mt14"><div class="rank me"><span class="no">' + d.myRank + '</span>' +
-    '<span class="nm">' + esc(NICK) + '</span><span class="pt num">' + num(d.meHonor.points) + '</span></div></div>' : '';
+    '<span class="nm" dir="auto">' + esc(NICK) + '</span><span class="pt num">' + num(d.meHonor.points) + '</span></div></div>' : '';
   const rows = top.map((h, i) =>
     '<div class="rank' + (h.nickname === NICK ? ' me' : '') + '"><span class="no">' + (i + 1) + '</span>' +
     '<span class="nm">' + esc(h.nickname) + '</span><span class="pt num">' + num(h.points) + '</span></div>').join('');
@@ -238,7 +251,7 @@ function vChat() {
   const d = state.data;
   const list = d.chat.slice().reverse().map(m =>
     '<div class="msg' + (m.is_admin ? ' admin' : '') + '"><span class="who">' + esc(m.nickname || '؟') +
-    ' · ' + ago(m.created_at) + '</span><span class="bub">' + esc(m.body) + '</span></div>').join('');
+    ' · ' + ago(m.created_at) + '</span><span class="bub" dir="auto">' + esc(m.body) + '</span></div>').join('');
   render('<div class="wrap">' + topBar('الشات', '#/home') +
     '<div style="display:flex;flex-direction:column">' + (list || '<div class="sub mt14">مفيش رسايل</div>') + '</div>' +
     '<div class="note">الشات هنا للعرض بس. مش بيتبعت منه حاجة في المعاينة.</div></div>', '');
@@ -300,7 +313,7 @@ function drawQuestion() {
   render('<div class="wrap">' +
     '<div class="row between" style="padding-top:10px">' +
     '<a href="#/home" style="color:var(--ink3)">' + I.cross + '</a>' +
-    '<span class="num" style="font-size:13px;font-weight:600;color:var(--ink3)">' + (s.i + 1) + ' / ' + s.qs.length + '</span></div>' +
+    '<span class="num" dir="ltr" style="font-size:13px;font-weight:600;color:var(--ink3)">' + (s.i + 1) + ' / ' + s.qs.length + '</span></div>' +
     '<div class="prog mt10"><i style="width:' + pct + '%"></i></div>' +
     '<div class="micro mt18" style="color:var(--accent)">' + esc(q.subject) + (q.lesson ? '، ' + esc(q.lesson) : '') + '</div>' +
     '<div style="font-size:20px;font-weight:600;line-height:1.7;margin-top:8px">' + esc(q.question) + '</div>' +
