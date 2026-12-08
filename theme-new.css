@@ -69,3 +69,28 @@ h3.sec{color:var(--ink2)!important;font-size:.9rem!important;font-weight:600!imp
 /* دخول الأدمن */
 #loginScreen h3{color:var(--ink)!important}
 .adminLink button{background:transparent!important;color:var(--ink3)!important;border:1px solid var(--line)!important;height:44px!important}
+
+/* ===== شاشة الحساب ===== */
+html body .acb{background:transparent!important}
+html body .acb .tabs2{display:flex!important;gap:6px!important;background:var(--bg)!important;
+  border:1px solid var(--line)!important;border-radius:16px!important;padding:5px!important;margin:0 0 14px!important}
+html body .acb .tabs2 button{flex:1!important;height:44px!important;border:0!important;background:transparent!important;
+  color:var(--ink3)!important;font-weight:600!important;font-size:.9rem!important;border-radius:12px!important;margin:0!important}
+html body .acb .tabs2 button.on{background:var(--surface)!important;color:var(--accent)!important;box-shadow:0 2px 8px rgba(25,23,32,.08)!important}
+html body .acb label{display:block!important;font-size:.8rem!important;font-weight:600!important;color:var(--ink2)!important;
+  margin:14px 0 6px!important;text-align:right!important}
+html body .acb .hint{font-size:.72rem!important;color:var(--ink3)!important;margin-top:6px!important;text-align:right!important}
+html body .acb .pw{display:flex!important;gap:8px!important;align-items:center!important}
+html body .acb .pw input{flex:1!important}
+html body .acb .pw button{width:auto!important;height:48px!important;padding:0 14px!important;margin:0!important;
+  background:var(--bg)!important;border:1px solid var(--line)!important;color:var(--ink2)!important;
+  border-radius:14px!important;font-size:.78rem!important;font-weight:600!important}
+html body .acb .err{color:var(--bad)!important;font-size:.8rem!important;margin-top:10px!important;text-align:right!important}
+html body .acb .go{margin-top:18px!important}
+html body .acb input.ltr{direction:ltr!important;text-align:left!important}
+/* ===== المعسكر ===== */
+html body #xRing .bg{stroke:var(--line2)!important}
+html body #xRing .fg{stroke:var(--accent)!important}
+html body #holoPhrase{color:var(--ink2)!important}
+html body #holoWrap{background:transparent!important}
+html body #motTick .mtRow{color:var(--on-hero)!important}
