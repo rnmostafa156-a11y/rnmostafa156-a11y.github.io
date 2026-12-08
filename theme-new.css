@@ -145,3 +145,20 @@ html body #onesignal-slidedown-container,html body #onesignal-slidedown-dialog{b
 html body #onesignal-slidedown-dialog .slidedown-body-message,html body #onesignal-slidedown-dialog .slidedown-body{color:var(--ink)!important}
 html body #onesignal-slidedown-dialog button{background:var(--accent)!important;color:var(--on-accent)!important;border:0!important;border-radius:12px!important;height:44px!important}
 html body #onesignal-slidedown-dialog button#onesignal-slidedown-cancel-button{background:transparent!important;color:var(--ink2)!important;border:1px solid var(--line)!important}
+/* ===== شاشة الشات ===== */
+html body #xChat{background:var(--bg)!important;color:var(--ink)!important}
+html body #xChat .hd{background:var(--surface)!important;color:var(--ink)!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important}
+html body #xChat .hd button{background:var(--bg)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:12px!important;width:38px!important;height:38px!important}
+html body #xChat .hd>span{color:var(--ink)!important;font-weight:700!important}
+html body #xCM .m .b{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:none!important}
+html body #xCM .m.me .b{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important}
+html body #xCM .m.me .b *{color:var(--on-accent)!important}
+html body #xCM .nm{color:var(--ink3)!important;font-weight:600!important;font-size:.74rem!important}
+html body #xCM .ad{background:var(--soft)!important;color:var(--accent)!important;border-radius:999px!important;padding:2px 8px!important;font-size:.68rem!important}
+html body #xCM .tm{color:var(--ink3)!important;font-size:.66rem!important}
+html body #xCM .csds{color:var(--ink3)!important;background:transparent!important}
+html body #xCM .q{background:var(--line2)!important;color:var(--ink2)!important;border-inline-start:3px solid var(--accent)!important;border-radius:12px!important}
+html body #xCM .rx button{background:var(--soft)!important;color:var(--accent)!important;border:0!important;border-radius:999px!important;font-size:.72rem!important;height:30px!important}
+html body #xChat input,html body #xChat textarea{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:16px!important;text-align:right!important}
+html body #xChat .cf,html body #xChat .cmp{background:var(--surface)!important;border-top:1px solid var(--line)!important}
+html body #xChat button.send,html body #xChat .send,html body #xChat #cfSend{background:var(--accent)!important;color:var(--on-accent)!important;border-radius:14px!important}
