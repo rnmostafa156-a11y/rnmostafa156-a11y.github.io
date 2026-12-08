@@ -123,7 +123,7 @@ function vHome() {
     statCards(d) +
     '<div class="h2 mt24" style="font-size:16px">المواد</div>' +
     '<div class="card mt10" style="padding:2px 18px">' +
-    d.subjects.map((s, i) => '<a class="srow' + (i ? ' divline' : '') + '" href="#/session/' + encodeURIComponent(s.name) + '">' +
+    d.subjects.map((s, i) => '<a class="srow' + (i ? ' divline' : '') + '" href="#/subject/' + encodeURIComponent(s.name) + '">' +
       '<span class="sico">' + esc((s.name || '?').trim().charAt(0)) + '</span>' +
       '<span style="flex:1"><span class="sname">' + esc(s.name) + '</span><span class="smeta" style="display:block">' + s.n + ' سؤال</span></span>' +
       I.chev + '</a>').join('') +
@@ -144,6 +144,13 @@ function vHome() {
 
 function vMaterials() {
   const d = state.data;
+  const groups = {};
+  d.files.forEach(f => {
+    const t = String(f.title || '');
+    const i = t.indexOf(' - ');
+    const g = i > 0 ? t.slice(0, i).trim() : 'ملفات تانية';
+    (groups[g] = groups[g] || []).push(f);
+  });
   const rows = d.files.map(f => {
     const isLink = String(f.path || '').indexOf('link:') === 0;
     const href = isLink ? f.path.slice(5) : SB + '/storage/v1/object/public/lectures/' + encodeURI(f.path) +
@@ -155,7 +162,19 @@ function vMaterials() {
       '<span class="micro">' + ago(f.created_at) + '</span></a>';
   }).join('');
   render('<div class="wrap">' + topBar('الملازم', '#/home') +
-    '<div class="card mt14 divide" style="padding:2px 18px">' + (rows || '<div class="lrow"><span class="sub">مفيش ملفات</span></div>') + '</div>' +
+    Object.keys(groups).map(g => '<div class="h2 mt24" style="font-size:16px">' + esc(g) + '</div>' +
+      '<div class="card mt10 divide" style="padding:2px 18px">' +
+      groups[g].map(f => {
+        const isLink = String(f.path || '').indexOf('link:') === 0;
+        const href = isLink ? f.path.slice(5) : SB + '/storage/v1/object/public/lectures/' + encodeURI(f.path) +
+          '?download=' + encodeURIComponent((f.title || 'file') + '.pdf');
+        return '<a class="lrow" href="' + esc(href) + '" target="_blank" rel="noopener">' +
+          '<span class="row g12" style="flex:1"><span class="sico" style="width:38px;height:38px;border-radius:12px">' +
+          (isLink ? I.play : I.pdf) + '</span><span><span class="sname" style="font-size:14px">' +
+          esc(String(f.title || '').replace(g + ' - ', '')) + '</span>' +
+          '<span class="smeta" style="display:block">' + (isLink ? 'شرح فيديو' : fmtSize(f.size)) + '</span></span></span>' +
+          '<span class="micro">' + ago(f.created_at) + '</span></a>';
+      }).join('') + '</div>').join('') +
     '<div class="note">الملفات بتتفتح من نفس مكانها، مفيش أي رفع أو تعديل من المعاينة.</div></div>', '');
 }
 
@@ -288,11 +307,33 @@ function vMe() {
   });
 }
 
+function vSubject(name) {
+  const d = state.data;
+  const pool = d.idx.filter(q => q.subject === name);
+  const by = {};
+  pool.forEach(q => { const k = q.lesson || 'بدون درس'; by[k] = (by[k] || 0) + 1; });
+  const lessons = Object.keys(by).map(k => ({ name: k, n: by[k] })).sort((a, b) => b.n - a.n);
+  const rows = lessons.map((l, i) =>
+    '<a class="lrow" href="#/session/' + encodeURIComponent(name) + '/' + encodeURIComponent(l.name) + '">' +
+    '<span class="row g12" style="flex:1"><span class="sico" style="width:38px;height:38px;border-radius:12px;font-size:14px">' + (i + 1) + '</span>' +
+    '<span><span class="sname" style="font-size:14px">' + esc(l.name) + '</span>' +
+    '<span class="smeta" style="display:block">' + l.n + ' سؤال</span></span></span>' + I.chev + '</a>').join('');
+  render('<div class="wrap">' + topBar(name, '#/home') +
+    '<div class="card mt14" style="padding:16px"><div class="row between"><div>' +
+    '<div class="micro">المادة</div><div class="h3 mt8">' + esc(name) + '</div></div>' +
+    '<div style="text-align:left"><div class="num" style="font-size:22px;font-weight:700">' + pool.length + '</div>' +
+    '<div class="micro">سؤال</div></div></div>' +
+    '<a class="btn mt14" href="#/session/' + encodeURIComponent(name) + '">' + I.play + ' جلسة 10 أسئلة</a></div>' +
+    '<div class="h2 mt24" style="font-size:16px">الدروس</div>' +
+    '<div class="card mt10 divide" style="padding:2px 18px">' + (rows || '<div class="sub" style="padding:14px 0">مفيش دروس</div>') + '</div>' +
+    '</div>', '');
+}
+
 /* ---------- question session ---------- */
-async function vSession(subject) {
+async function vSession(subject, lesson) {
   render('<div class="wrap"><div class="skeleton"><span></span><span></span><span></span></div></div>', '');
   const d = state.data;
-  const pool = d.idx.filter(q => q.subject === subject);
+  const pool = d.idx.filter(q => q.subject === subject && (!lesson || (q.lesson || 'بدون درس') === lesson));
   if (!pool.length) { render('<div class="wrap"><div class="err">مفيش أسئلة في المادة دي</div></div>', ''); return; }
   const pick = pool.slice().sort(() => Math.random() - 0.5).slice(0, 10);
   const ids = pick.map(q => q.id).join(',');
@@ -300,6 +341,7 @@ async function vSession(subject) {
   const byId = {}; rows.forEach(r => { byId[r.id] = r; });
   state.sess = { qs: pick.map(p => byId[p.id]).filter(Boolean), i: 0, ok: 0, answered: false, t: null };
   try { localStorage.setItem('pv_last_subject', subject); } catch (e) { }
+  state.sess.subject = subject; state.sess.lesson = lesson || '';
   drawQuestion();
 }
 
@@ -375,7 +417,8 @@ function drawResult() {
     '<span style="font-size:24px;color:var(--ink3);font-weight:600"> / ' + s.qs.length + '</span></div>' +
     '<div class="chip on" style="margin:14px auto 0">' + pct + '%</div>' +
     '<div class="sub mt14">خلصت الجلسة. في المعاينة مفيش حفظ للنقاط، فالأرقام الحقيقية زي ما هي.</div>' +
-    '<div style="margin-top:24px"><a class="btn" href="#/session/' + encodeURIComponent(s.qs[0].subject) + '">جلسة تانية</a>' +
+    '<div style="margin-top:24px"><a class="btn" href="#/session/' + encodeURIComponent(s.subject || s.qs[0].subject) +
+    (s.lesson ? '/' + encodeURIComponent(s.lesson) : '') + '">جلسة تانية</a>' +
     '<a class="btn ghost mt10" href="#/home">رجوع للرئيسية</a></div></div>', '');
 }
 
@@ -390,14 +433,18 @@ function render(html, tab) {
 function route() {
   clearInterval(state.campTimer);
   const h = location.hash || '#/home';
-  const [_, view, arg] = h.split('/');
+  const parts = h.replace(/^#\/?/, '').split('/');
+  const view = parts[0];
+  const arg = decodeURIComponent(parts[1] || '');
+  const arg2 = decodeURIComponent(parts[2] || '');
   try {
     if (view === 'materials') return vMaterials();
     if (view === 'honor') return vHonor();
     if (view === 'camp') return vCamp();
     if (view === 'chat') return vChat();
     if (view === 'me') return vMe();
-    if (view === 'session') return vSession(decodeURIComponent(arg || ''));
+    if (view === 'session') return vSession(arg, arg2);
+    if (view === 'subject') return vSubject(arg);
     return vHome();
   } catch (e) {
     render('<div class="wrap"><div class="err">حصلت مشكلة في العرض: ' + esc(e.message) + '</div></div>', '');
