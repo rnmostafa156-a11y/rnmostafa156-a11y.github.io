@@ -324,6 +324,8 @@ function vMe() {
         '<button data-set-mute="1" class="' + (muted ? 'on' : '') + '">مكتوم</button></div></div>' +
       '<div class="lrow" id="nameRow"><div class="row g12"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5S18.3 16.4 19.5 20"/></svg><span style="font-size:15px;font-weight:600">الاسم الظاهر</span></div>' +
         '<div class="row g8"><span class="sub" dir="auto">' + esc(name || '—') + '</span><button class="chip on" id="nameEdit">تغيير</button></div></div>' +
+      '<div class="lrow"><div class="row g12"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span style="font-size:15px;font-weight:600">اليوزر وكلمة السر</span></div>' +
+        '<div class="row g8"><span class="sub" dir="ltr">' + (pvGet('pv_user') || 'مش متسجل') + '</span><button class="chip on" id="userEdit">تغيير</button></div></div>' +
       '<div class="lrow"><div class="row g12"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 9a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z"/><path d="M10 18.5a2 2 0 0 0 4 0"/></svg><span style="font-size:15px;font-weight:600">الإشعارات</span></div>' +
         '<div class="row g8"><span class="sub">' + notifTxt + '</span>' + (notif === 'default' ? '<button class="chip on" id="notifOn">فعّل</button>' : '') + '</div></div>' +
     '</div>' +
@@ -343,6 +345,20 @@ function vMe() {
     const inp = $('#nameIn'); if (inp) inp.focus();
     $('#nameSave').onclick = () => { const v = ($('#nameIn').value || '').trim(); if (v) pvSet('pv_nick', v); route(); };
   };
+  const ue = $('#userEdit');
+  if (ue) ue.onclick = () => {
+    const row = ue.closest('.lrow');
+    row.innerHTML = '<div style="flex:1;padding:6px 0"><div class="micro" style="margin-bottom:6px">اليوزر</div>' +
+      '<input id="userIn" dir="ltr" maxlength="20" style="width:100%;height:40px;border-radius:12px;border:1px solid var(--line);' +
+      'background:var(--bg);color:var(--ink);padding:0 12px;font-family:inherit;font-size:14px;text-align:left">' +
+      '<div class="micro" style="margin:10px 0 6px">كلمة السر</div>' +
+      '<input id="passIn" type="password" dir="ltr" maxlength="40" style="width:100%;height:40px;border-radius:12px;border:1px solid var(--line);' +
+      'background:var(--bg);color:var(--ink);padding:0 12px;font-family:inherit;font-size:14px;text-align:left">' +
+      '<div class="row g8 mt10"><button class="chip on" id="userSave">حفظ</button>' +
+      '<span class="micro">بيتحفظ على الجهاز في المعاينة بس، مش في حسابك</span></div></div>';
+    const ui = $('#userIn'); if (ui) ui.focus();
+    $('#userSave').onclick = () => { const v = ($('#userIn').value || '').trim(); pvSet('pv_user', v); route(); };
+  };
   const no = $('#notifOn');
   if (no) no.onclick = async () => {
     try { await Notification.requestPermission(); } catch (e) { }
@@ -360,19 +376,37 @@ async function vSession(subject, lesson) {
   const ids = pick.map(q => q.id).join(',');
   const rows = await api('quiz_questions?select=id,subject,lesson,question,options,answer,explanation&id=in.(' + ids + ')');
   const byId = {}; rows.forEach(r => { byId[r.id] = r; });
-  state.sess = { qs: pick.map(p => byId[p.id]).filter(Boolean), i: 0, ok: 0, answered: false, t: null };
+  const qs = pick.map(p => byId[p.id]).filter(Boolean);
   try { localStorage.setItem('pv_last_subject', subject); } catch (e) { }
-  state.sess.subject = subject; state.sess.lesson = lesson || '';
+  startSess(qs, subject, lesson || '');
+}
+
+function startSess(qs, subject, lesson) {
+  state.sess = { qs, i: 0, res: new Array(qs.length).fill(null), subject, lesson: lesson || '', t: null };
   drawQuestion();
 }
 
 function drawQuestion() {
   const s = state.sess, q = s.qs[s.i];
   if (!q) return drawResult();
+  const chosen = s.res[s.i];
+  const answered = chosen != null;
+  const right = q.answer;
+  const opts = (q.options || []).map((o, i) => {
+    let cls = 'opt', mark = LET(i), icon = '';
+    if (answered) {
+      if (i === right) { cls = 'opt ok'; icon = I.check; mark = ''; }
+      else if (i === chosen) { cls = 'opt bad'; icon = I.cross; mark = ''; }
+      else cls = 'opt dim';
+    }
+    return '<button class="' + cls + '" data-i="' + i + '"' + (answered ? ' disabled' : '') + '>' +
+      '<span class="ltr">' + (mark || icon) + '</span><span class="txt">' + esc(o) + '</span>' +
+      (mark ? '' : '<span style="opacity:.9">' + icon + '</span>') + '</button>';
+  }).join('');
+  const fb = answered ?
+    '<div class="fb' + (chosen === right ? '' : ' bad') + '"><b>' + (chosen === right ? 'صح، +2 نقطة' : 'غلط') + '</b>' +
+    '<span>' + esc(q.explanation || ('الإجابة الصح: ' + LET(right))) + '</span></div>' : '';
   const pct = Math.round((s.i / s.qs.length) * 100);
-  const opts = (q.options || []).map((o, i) =>
-    '<button class="opt" data-i="' + i + '"><span class="ltr">' + LET(i) + '</span>' +
-    '<span class="txt">' + esc(o) + '</span></button>').join('');
   render('<div class="wrap">' +
     '<div class="row between" style="padding-top:10px">' +
     '<a href="#/home" style="color:var(--ink3)">' + I.cross + '</a>' +
@@ -380,67 +414,68 @@ function drawQuestion() {
     '<div class="prog mt10"><i style="width:' + pct + '%"></i></div>' +
     '<div class="micro mt18" style="color:var(--accent)">' + esc(q.subject) + (q.lesson ? '، ' + esc(q.lesson) : '') + '</div>' +
     '<div style="font-size:20px;font-weight:600;line-height:1.7;margin-top:8px">' + esc(q.question) + '</div>' +
-    '<div id="opts" class="mt14">' + opts + '</div>' +
-    '<div id="fb"></div>' +
-    '<div class="row between mt18" id="foot"><span class="micro">دوس على الإجابة وهتتحسب فورًا</span></div>' +
-    '</div>', '');
-  const box = $('#opts');
-  box.querySelectorAll('.opt').forEach(btn => {
+    '<div id="opts" class="mt14">' + opts + '</div>' + fb +
+    '<div class="row between mt18" style="gap:10px">' +
+    '<button class="btn ghost sm" id="prev"' + (s.i === 0 ? ' disabled style="opacity:.4"' : '') + '>رجوع</button>' +
+    '<span id="hint" style="flex:1;text-align:center">' + (answered ? '<button class="chip on" id="undo">تراجع (3)</button>' : '<span class="micro">دوس على الإجابة وهتتحسب فورًا</span>') + '</span>' +
+    '<button class="btn sm" id="next"' + (s.i === s.qs.length - 1 && !answered ? ' disabled style="opacity:.4"' : '') + '>' + (s.i === s.qs.length - 1 ? 'خلاص' : 'التالي') + '</button>' +
+    '</div></div>', '');
+  document.querySelectorAll('#opts .opt').forEach(btn => {
     btn.onclick = () => answer(parseInt(btn.getAttribute('data-i'), 10));
   });
+  const prev = $('#prev');
+  if (prev) prev.onclick = () => { clearInterval(s.t); s.t = null; if (s.i > 0) { s.i--; drawQuestion(); } };
+  const next = $('#next');
+  if (next) next.onclick = () => { clearInterval(s.t); s.t = null; goNext(); };
+  const undo = $('#undo');
+  if (undo) undo.onclick = () => { clearInterval(s.t); s.t = null; s.res[s.i] = null; drawQuestion(); };
+  if (answered && !s.t && s.i < s.qs.length - 1) startAuto();
 }
 
-function answer(i) {
-  const s = state.sess, q = s.qs[s.i];
-  if (s.answered) return;
-  s.answered = true;
-  const right = q.answer;
-  const ok = i === right;
-  if (ok) s.ok++;
-  const btns = document.querySelectorAll('#opts .opt');
-  btns.forEach((b, j) => {
-    b.disabled = true;
-    if (j === right) b.className = 'opt ok';
-    else if (j === i) b.className = 'opt bad';
-    else b.className = 'opt dim';
-  });
-  btns[right].querySelector('.ltr').innerHTML = I.check;
-  if (!ok) btns[i].querySelector('.ltr').innerHTML = I.cross;
-  $('#fb').innerHTML = '<div class="fb' + (ok ? '' : ' bad') + '"><b>' + (ok ? 'صح، +2 نقطة' : 'غلط') + '</b>' +
-    '<span>' + esc(q.explanation || ('الإجابة الصح: ' + LET(right))) + '</span></div>';
+function startAuto() {
+  const s = state.sess;
+  clearInterval(s.t);
   let n = 3;
-  const foot = $('#foot');
-  foot.innerHTML = '<span class="micro">السؤال اللي بعده بعد لحظة</span>' +
-    '<button class="chip on" id="undo">تراجع (' + n + ')</button>';
-  $('#undo').onclick = () => {
-    clearInterval(s.t); s.t = null; s.answered = false;
-    drawQuestion();
-  };
+  const upd = () => { const e = $('#undo'); if (e) e.textContent = 'تراجع (' + n + ')'; };
+  upd();
   s.t = setInterval(() => {
-    n--;
-    const u = $('#undo');
-    if (u) u.textContent = 'تراجع (' + n + ')';
-    if (n <= 0) { clearInterval(s.t); s.t = null; next(); }
+    n--; upd();
+    if (n <= 0) { clearInterval(s.t); s.t = null; goNext(); }
   }, 1000);
 }
 
-function next() {
+function goNext() {
   const s = state.sess;
-  s.i++; s.answered = false;
-  if (s.i >= s.qs.length) drawResult(); else drawQuestion();
+  clearInterval(s.t); s.t = null;
+  if (s.i >= s.qs.length - 1) return drawResult();
+  s.i++; drawQuestion();
+}
+
+function answer(i) {
+  const s = state.sess;
+  if (s.res[s.i] != null) return;
+  s.res[s.i] = i;
+  drawQuestion();
 }
 
 function drawResult() {
   const s = state.sess;
-  const pct = Math.round((s.ok / s.qs.length) * 100);
-  render('<div class="wrap center" style="padding-top:40px">' +
-    '<div class="num" style="font-size:56px;font-weight:700;line-height:1">' + s.ok +
-    '<span style="font-size:24px;color:var(--ink3);font-weight:600"> / ' + s.qs.length + '</span></div>' +
+  const total = s.qs.length;
+  const score = s.qs.filter((q, i) => s.res[i] != null && s.res[i] === q.answer).length;
+  const wrong = s.qs.filter((q, i) => s.res[i] != null && s.res[i] !== q.answer);
+  const pct = Math.round(score / total * 100);
+  render('<div class="wrap center" style="padding-top:36px">' +
+    '<div class="num" style="font-size:56px;font-weight:700;line-height:1">' + score +
+    '<span style="font-size:24px;color:var(--ink3);font-weight:600"> / ' + total + '</span></div>' +
     '<div class="chip on" style="margin:14px auto 0">' + pct + '%</div>' +
-    '<div class="sub mt14">خلصت الجلسة. في المعاينة مفيش حفظ للنقاط، فالأرقام الحقيقية زي ما هي.</div>' +
-    '<div style="margin-top:24px"><a class="btn" href="#/session/' + encodeURIComponent(s.subject || s.qs[0].subject) +
+    '<div class="sub mt14">في المعاينة مفيش حفظ للنقاط، فالأرقام الحقيقية زي ما هي.</div>' +
+    (wrong.length ? '<button class="btn mt24" id="improve">حسّن درجتك (' + wrong.length + ' غلط)</button>' : '') +
+    '<div style="margin-top:' + (wrong.length ? '10px' : '24px') + '">' +
+    '<a class="btn ' + (wrong.length ? 'ghost' : '') + '" href="#/session/' + encodeURIComponent(s.subject) +
     (s.lesson ? '/' + encodeURIComponent(s.lesson) : '') + '">جلسة تانية</a>' +
     '<a class="btn ghost mt10" href="#/home">رجوع للرئيسية</a></div></div>', '');
+  const im = $('#improve');
+  if (im) im.onclick = () => startSess(wrong.slice(), s.subject, s.lesson);
 }
 
 /* ---------- router ---------- */
