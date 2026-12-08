@@ -237,34 +237,45 @@ function campNow() {
 }
 
 function vCamp() {
-  const d = state.data, { live, next } = campNow();
+  const d = state.data;
+  const st = campNow();
+  const demo = state.demoCamp;
+  const live = demo ? { c: { name: demo.name }, st: demo.st, en: demo.en } : st.live;
+  const next = st.next;
+  const cl = state.campLocal || (state.campLocal = { joined: false, started: 0, acc: 0, locked: false });
+  const secs = Math.floor(cl.acc + (cl.started ? (Date.now() - cl.started) / 1000 : 0));
   let body;
   if (live) {
     const total = live.en - live.st, left = live.en - Date.now();
     const pct = Math.max(0, Math.min(1, left / total));
     const C = 2 * Math.PI * 52;
     body = '<div class="card mt14 center" style="padding:26px">' +
-      '<div class="micro">شغال دلوقتي</div>' +
+      '<div class="micro">' + (demo ? 'معسكر تجريبي (مش حقيقي)' : 'شغال دلوقتي') + '</div>' +
       '<div class="h2 mt8">' + esc(live.c.name) + '</div>' +
       '<div style="position:relative;width:132px;height:132px;margin:18px auto 0">' +
       '<svg class="ring" width="132" height="132" viewBox="0 0 132 132">' +
       '<circle cx="66" cy="66" r="52" fill="none" stroke="var(--line)" stroke-width="9"/>' +
-      '<circle cx="66" cy="66" r="52" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" ' +
+      '<circle id="ringA" cx="66" cy="66" r="52" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" ' +
       'stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - pct)).toFixed(1) + '"/></svg>' +
       '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">' +
       '<div class="num" id="cd" style="font-size:26px;font-weight:700">' + clock(left) + '</div>' +
       '<div class="micro">فاضل</div></div></div>' +
-      '<div class="note">المعاينة مش بتسجّل حضور ولا بتحسب دقايق.</div></div>';
+      '<button class="btn mt18" id="joinBtn">' + (cl.joined ? 'أنت داخل ✓ (معاينة)' : (cl.locked ? 'الدخول مقفول' : 'سجّل في المعسكر')) + '</button>' +
+      '<div class="row g10 mt10"><button class="btn ghost sm" id="tmrBtn" style="flex:1">' + (cl.started ? 'وقّف العدّاد' : 'ابدأ العدّاد') + '</button>' +
+      '<button class="btn ghost sm" id="lockBtn" style="flex:1">' + (cl.locked ? 'افتح الدخول' : 'اقفل الدخول') + '</button></div>' +
+      '<div class="num mt14" id="mine" style="font-size:20px;font-weight:700">' + clock(secs * 1000) + '</div>' +
+      '<div class="micro">دقايقك في المعسكر</div>' +
+      '<div class="note">كل ده في المعاينة بس: مش بيتسجل حضور ولا دقايق في الداتابيز.</div></div>';
   } else if (next) {
-    const inMs = next.st - Date.now();
     body = '<div class="card mt14 center" style="padding:26px"><div class="micro">المعسكر الجاي</div>' +
       '<div class="h2 mt8">' + esc(next.c.name) + '</div>' +
-      '<div class="num mt14" id="cd" style="font-size:26px;font-weight:700">' + clock(inMs) + '</div>' +
-      '<div class="micro">ويبدأ</div>' +
-      '<div class="note">' + new Date(next.st).toLocaleString('ar-EG', { weekday: 'long', hour: '2-digit', minute: '2-digit' }) + '</div></div>';
+      '<div class="num mt14" id="cd" style="font-size:26px;font-weight:700">' + clock(next.st - Date.now()) + '</div>' +
+      '<div class="micro">ويبدأ</div></div>' +
+      '<button class="btn ghost mt14" id="demoBtn">جرّب معسكر تجريبي</button>';
   } else {
     body = '<div class="card mt14"><div class="h3">مفيش معسكر شغال دلوقتي</div>' +
-      '<div class="sub mt8">أقرب معسكر هيظهر هنا أول ما يتحجز.</div></div>';
+      '<div class="sub mt8">أقرب معسكر هيظهر هنا أول ما يتحجز.</div></div>' +
+      '<button class="btn mt14" id="demoBtn">جرّب معسكر تجريبي</button>';
   }
   const mins = d.meMember ? d.meMember.total_minutes : 0;
   render('<div class="wrap"><div class="top"><div class="h1" style="font-size:22px">المعسكر</div>' +
@@ -272,8 +283,19 @@ function vCamp() {
     '<div class="row g12 mt14"><div class="card" style="flex:1;padding:16px"><div class="micro">أفضل سلسلة</div>' +
     '<div class="num" style="font-size:22px;font-weight:700;margin-top:4px">' + num(d.meMember ? d.meMember.best_streak : 0) + '</div></div>' +
     '<div class="card" style="flex:1;padding:16px"><div class="micro">السلسلة الحالية</div>' +
-    '<div class="num" style="font-size:22px;font-weight:700;margin-top:4px">' + num(d.meMember ? d.meMember.current_streak : 0) + '</div></div></div>' +
-    '<div class="note">التسجيل في المعسكر وعدّاد الدقايق لسه على النسخة القديمة في المعاينة دي.</div></div>', 'camp');
+    '<div class="num" style="font-size:22px;font-weight:700;margin-top:4px">' + num(d.meMember ? d.meMember.current_streak : 0) + '</div></div></div></div>', 'camp');
+  const dj = $('#demoBtn');
+  if (dj) dj.onclick = () => { state.demoCamp = { name: 'معسكر تجريبي', st: Date.now(), en: Date.now() + 25 * 60000 }; state.campLocal = { joined: false, started: 0, acc: 0, locked: false }; route(); };
+  const jb = $('#joinBtn');
+  if (jb) jb.onclick = () => { if (cl.locked && !cl.joined) return; cl.joined = !cl.joined; route(); };
+  const tb = $('#tmrBtn');
+  if (tb) tb.onclick = () => {
+    if (cl.started) { cl.acc += (Date.now() - cl.started) / 1000; cl.started = 0; }
+    else cl.started = Date.now();
+    route();
+  };
+  const lb = $('#lockBtn');
+  if (lb) lb.onclick = () => { cl.locked = !cl.locked; route(); };
   startClock();
 }
 
@@ -294,12 +316,38 @@ function startClock() {
 
 function vChat() {
   const d = state.data;
-  const list = d.chat.slice().reverse().map(m =>
-    '<div class="msg' + (m.is_admin ? ' admin' : '') + '"><span class="who">' + esc(m.nickname || '؟') +
-    ' · ' + ago(m.created_at) + '</span><span class="bub" dir="auto">' + esc(m.body) + '</span></div>').join('');
+  const local = state.chatLocal || (state.chatLocal = []);
+  const bubble = (m, mine) =>
+    '<div class="msg' + (m.is_admin ? ' admin' : '') + '"' + (mine ? ' style="align-self:flex-end"' : '') + '>' +
+    '<span class="who">' + esc(m.nickname || '؟') + ' · ' + (mine ? 'معاينة، مش مبعوتة' : ago(m.created_at)) + '</span>' +
+    '<span class="bub" dir="auto">' + esc(m.body) + '</span></div>';
+  const list = d.chat.slice().reverse().map(m => bubble(m, false)).join('') +
+    local.map(m => bubble(m, true)).join('');
   render('<div class="wrap">' + topBar('الشات', '#/home') +
-    '<div style="display:flex;flex-direction:column">' + (list || '<div class="sub mt14">مفيش رسايل</div>') + '</div>' +
-    '<div class="note">الشات هنا للعرض بس. مش بيتبعت منه حاجة في المعاينة.</div></div>', '');
+    '<div id="chatList" style="display:flex;flex-direction:column">' + (list || '<div class="sub mt14">مفيش رسايل</div>') + '</div>' +
+    '<div class="note">معاينة: اللي بتكتبه هنا مش بيتبعت لحد، وبيتمسح أول ما تقفل الصفحة.</div>' +
+    '<div class="card mt10" style="padding:10px">' +
+    '<div class="row g8"><input id="chatIn" placeholder="اكتب رسالة..." style="flex:1;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-family:inherit;font-size:14px">' +
+    '<button class="chip on" id="chatSend" style="height:42px">إرسال</button></div>' +
+    '<div class="row g8 mt8"><button class="chip" id="chatImg">صورة</button><button class="chip" id="chatPdf">PDF</button>' +
+    '<span class="micro" id="attached"></span></div></div></div>', '');
+  const send = () => {
+    const inp = $('#chatIn');
+    const v = (inp.value || '').trim();
+    if (!v) return;
+    state.chatLocal.push({ nickname: 'أنت', body: v, is_admin: false, created_at: new Date().toISOString() });
+    route();
+  };
+  $('#chatSend').onclick = send;
+  $('#chatIn').onkeydown = e => { if (e.key === 'Enter') send(); };
+  $('#chatImg').onclick = () => {
+    state.chatLocal.push({ nickname: 'أنت', body: '[صورة] معاينة، الملف مش اترفع', is_admin: false, created_at: new Date().toISOString() });
+    route();
+  };
+  $('#chatPdf').onclick = () => {
+    state.chatLocal.push({ nickname: 'أنت', body: '[PDF] معاينة، الملف مش اترفع', is_admin: false, created_at: new Date().toISOString() });
+    route();
+  };
 }
 
 function pvGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
