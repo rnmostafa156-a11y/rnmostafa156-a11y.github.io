@@ -30,6 +30,23 @@
         b.style.setProperty('border-radius','14px','important');
         b.style.setProperty('box-shadow','none','important');
       });
+      var ci=document.getElementById('xCI');
+      if(ci){ ci.style.setProperty('background','var(--surface)','important');
+        ci.style.setProperty('border-top','1px solid var(--line)','important');
+        [].forEach.call(ci.querySelectorAll('button'), function(b, i, all){
+          var last = (i === all.length-1);
+          b.style.setProperty('background', last?'var(--accent)':'var(--surface)','important');
+          b.style.setProperty('color', last?'var(--on-accent)':'var(--accent)','important');
+          b.style.setProperty('border','1px solid var(--line)','important');
+          b.style.setProperty('border-radius','14px','important');
+          b.style.setProperty('box-shadow','none','important');
+        });
+        var tx=document.getElementById('xCTx');
+        if(tx){ tx.style.setProperty('background','var(--bg)','important');
+          tx.style.setProperty('color','var(--ink)','important');
+          tx.style.setProperty('border','1px solid var(--line)','important');
+          tx.style.setProperty('border-radius','16px','important'); }
+      }
     }catch(e){}
   }
   var t; function soon(){ clearTimeout(t); t=setTimeout(paint, 300); }
