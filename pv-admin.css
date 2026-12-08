@@ -1,0 +1,23 @@
+/* pv-admin.css — شكل لوحة الأدمن على تصميم البريفيو. ملف جديد مستقل. */
+html body:not(#zz) #adminScreen{display:block!important;padding:14px 14px 130px!important;max-width:560px!important;margin:0 auto!important;background:var(--bg)!important;min-height:100dvh!important;width:100%!important}
+html body:not(#zz) #adminScreen.hidden{display:none!important}
+html body:not(#zz) #adminScreen .card{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:22px!important;padding:16px!important;margin:0 0 12px!important;box-shadow:none!important;text-align:right!important}
+html body:not(#zz) #adminScreen h3.sec{font-size:15px!important;font-weight:700!important;color:var(--ink)!important;margin:0 0 12px!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+html body:not(#zz) #adminScreen input,html body:not(#zz) #adminScreen textarea,html body:not(#zz) #adminScreen select{background:var(--bg)!important;border:1px solid var(--line)!important;border-radius:14px!important;padding:13px 14px!important;font-size:14px!important;color:var(--ink)!important;width:100%!important;box-sizing:border-box!important;margin:0 0 8px!important;box-shadow:none!important;font-family:inherit!important}
+html body:not(#zz) #adminScreen textarea{min-height:90px!important;line-height:1.6!important}
+html body:not(#zz) #adminScreen button{border-radius:14px!important;font-size:14px!important;font-weight:700!important;padding:12px 14px!important;border:0!important;width:100%!important;margin:6px 0 0!important;box-shadow:none!important;background:var(--bg)!important;color:var(--ink)!important;font-family:inherit!important}
+html body:not(#zz) #adminScreen button.join,html body:not(#zz) #adminScreen button.amber{background:var(--accent)!important;color:#fff!important}
+html body:not(#zz) #adminScreen button.ghost{background:transparent!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+html body:not(#zz) #adminScreen button.leave{background:transparent!important;color:#B4231F!important;border:1px solid #F0D3D1!important}
+html body:not(#zz) #adminScreen .sub,html body:not(#zz) #adminScreen .streak{color:var(--muted,#6B6A76)!important;font-size:13px!important}
+html body:not(#zz) #pvAdmHead{padding:6px 4px 14px!important;text-align:right!important}
+html body:not(#zz) #pvAdmHead b{display:block!important;font-size:22px!important;color:var(--ink)!important}
+html body:not(#zz) #pvAdmHead span{display:block!important;font-size:13px!important;color:#6B6A76!important;margin-top:4px!important}
+html body:not(#zz) #pvAdmSeg{display:flex!important;gap:4px!important;background:var(--soft)!important;border-radius:999px!important;padding:5px!important;margin:0 0 14px!important;position:sticky!important;top:8px!important;z-index:6!important}
+html body:not(#zz) #pvAdmSeg button{flex:1 1 0!important;width:auto!important;margin:0!important;border-radius:999px!important;background:transparent!important;color:#3B3A46!important;font-size:13px!important;padding:10px 2px!important;border:0!important}
+html body:not(#zz) #pvAdmSeg button.on{background:var(--surface)!important;color:var(--accent)!important;box-shadow:0 1px 3px rgba(20,22,58,.10)!important}
+html body:not(#zz) .pvRow{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:12px 0!important;border-bottom:1px solid var(--line)!important;font-size:14px!important;color:var(--ink)!important;list-style:none!important}
+html body:not(#zz) .pvRow:last-child{border-bottom:0!important}
+html body:not(#zz) .pvRow small{color:#6B6A76!important;font-size:12px!important;display:block!important;margin-top:3px!important}
+html body:not(#zz) .pvRow .pvPts{color:var(--accent)!important;font-weight:700!important}
+html body:not(#zz) .pvAv{width:34px!important;height:34px!important;border-radius:50%!important;background:var(--soft)!important;color:var(--accent)!important;display:grid!important;place-items:center!important;font-weight:700!important;flex:0 0 auto!important;font-size:13px!important}
