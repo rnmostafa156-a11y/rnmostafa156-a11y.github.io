@@ -40,7 +40,7 @@
       return '<div class="sub" style="margin-top:4px">• ' + k + ' <b>(' + byLesson[k] + ')</b></div>';
     }).join('');
     if (keys.length > shown.length) list += '<div class="sub" style="margin-top:6px">و' + (keys.length - shown.length) + ' درس كمان</div>';
-    el.style.cssText = 'margin:0 0 10px;padding:11px 14px';
+    el.style.cssText = 'margin:0 0 10px;padding:11px 14px;flex:0 0 auto;height:auto;min-height:0;max-height:none';
     el.innerHTML =
       '<div id="pvStatsLine" style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.95rem;font-weight:700;cursor:pointer">' +
         '<span>حليت ' + tot + ' · صح ' + ok + ' (' + pct + '٪)</span>' +
