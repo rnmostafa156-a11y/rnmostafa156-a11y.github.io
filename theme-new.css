@@ -105,3 +105,6 @@ html body .join,html body .go,html body #acGo{box-shadow:none!important;backgrou
 html body [style*="124, 58, 237"],html body [style*="124,58,237"],html body [style*="109, 40, 217"],html body [style*="139, 92, 246"]{background:var(--surface)!important;border-color:var(--line)!important;color:var(--ink2)!important;box-shadow:none!important}
 /* أزرار الهيدر (⋯ / 🔔 / ⏳) */
 html body #xMoreDot,html body #xNB,html body #xNL,html body #xTM,html body #xTheme,html body #xHGb,html body #xOS,html body #xShare,html body #xSound{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--ink2)!important;box-shadow:none!important}
+/* التاب النشط كوبالت زي ما اتطلب */
+html body #bottomNav button.on{background:var(--accent)!important;color:var(--on-accent)!important;border-radius:14px!important}
+html body #bottomNav button.on .ic{color:var(--on-accent)!important}
