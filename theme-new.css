@@ -178,3 +178,9 @@ html body #honorScreen .podium .pc small{color:var(--ink3)!important}
 html body #honorScreen .podium .pc .ic{color:var(--accent)!important}
 html body #honorList .row{color:var(--ink)!important;border-bottom:1px solid var(--line2)!important}
 html body #honorList .row .gold,html body #honorList .row span:last-child{color:var(--accent)!important}
+/* صفوف وأزرار الجلسة الوهمية */
+html body .mock-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:14px 4px!important;border-bottom:1px solid var(--line2)!important;color:var(--ink)!important}
+html body .mock-t{font-weight:600!important;font-size:.92rem!important}
+html body .mock-m{color:var(--ink3)!important;font-size:.74rem!important}
+html body .mock-opt{display:block!important;width:100%!important;text-align:right!important;background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:16px!important;padding:14px!important;margin-top:10px!important;height:auto!important;font-size:.95rem!important}
+html body .mock-opt.on{background:var(--soft)!important;border-color:var(--accent)!important;color:var(--accent)!important}
