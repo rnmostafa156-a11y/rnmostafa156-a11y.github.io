@@ -1,0 +1,419 @@
+-- lock-v1.sql — قفل التطبيق بالرموز (اشتراك 30 ج / 15 يوم)
+-- ملف إضافي فقط: بينشئ جداول ودوال جديدة، ومش بيلمس أي جدول أو دالة موجودة.
+-- تشغيله مرة واحدة في Supabase → SQL Editor. آمن لو اتشغل تاني (if not exists / or replace).
+-- مهم: بعد التشغيل، القفل بيبقى "مطفي" (mode=off). مفيش أي حاجة هتتغير للمستخدمين
+-- غير لما الأدمن يغيّر الوضع من لوحة الأدمن.
+
+begin;
+
+create extension if not exists pgcrypto with schema extensions;
+
+-- ============ 1) الرموز ============
+create table if not exists public.lock_codes (
+  code           text primary key,
+  days           int  not null default 15 check (days between 1 and 365),
+  max_devices    int  not null default 2  check (max_devices between 1 and 10),
+  note           text,
+  created_at     timestamptz not null default now(),
+  created_by     text,
+  activated_at   timestamptz,
+  activated_nick text,
+  expires_at     timestamptz,
+  revoked_at     timestamptz,
+  revoked_by     text
+);
+create index if not exists lock_codes_nick_idx on public.lock_codes (activated_nick);
+
+-- ============ 2) الأجهزة المفعّلة ============
+create table if not exists public.lock_devices (
+  id         bigserial primary key,
+  nick       text not null,
+  fp         text not null,          -- بصمة الجهاز (تقريبية، بتتغير نادراً)
+  token_hash text not null,          -- sha256 للتوكن المحفوظ في المتصفح (ttt_dev)
+  ua         text,
+  created_at timestamptz not null default now(),
+  last_seen  timestamptz not null default now()
+);
+create unique index if not exists lock_devices_nick_fp on public.lock_devices (nick, fp);
+create index if not exists lock_devices_nick_idx on public.lock_devices (nick);
+
+-- ============ 3) المستخدمين القدامى (سياسة القديم مفتوح) ============
+create table if not exists public.lock_legacy (
+  nick     text primary key,
+  added_at timestamptz not null default now()
+);
+
+-- ============ 4) سجل التغييرات ============
+create table if not exists public.lock_audit (
+  id     bigserial primary key,
+  at     timestamptz not null default now(),
+  actor  text,
+  action text,
+  target text,
+  detail jsonb
+);
+
+-- ============ 5) محاولات التفعيل (لمنع التخمين) ============
+create table if not exists public.lock_attempts (
+  id       bigserial primary key,
+  at       timestamptz not null default now(),
+  fp       text,
+  tok_hash text,
+  ok       boolean not null default false
+);
+create index if not exists lock_attempts_fp_idx on public.lock_attempts (fp, at);
+
+-- ============ 6) قفل الوصول المباشر من المتصفح ============
+alter table public.lock_codes    enable row level security;
+alter table public.lock_devices  enable row level security;
+alter table public.lock_legacy   enable row level security;
+alter table public.lock_audit    enable row level security;
+alter table public.lock_attempts enable row level security;
+revoke all on public.lock_codes, public.lock_devices, public.lock_legacy, public.lock_audit, public.lock_attempts from anon, authenticated;
+-- مفيش أي policy: الجداول دي مش بتتقرأ ولا بتتكتب من المتصفح خالص، الدوال بس.
+
+-- ============ 7) هل اللي بينادي أدمن؟ ============
+create or replace function public._lock_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(auth.jwt() ->> 'email', '') = 'mostfayasserali@gmail.com';
+$$;
+
+-- ============ 8) توليد رمز ============
+create or replace function public._lock_code() returns text
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare
+  a  text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';  -- بدون I و O و 0 و 1 (مشتبهة)
+  b  bytea := gen_random_bytes(10);
+  o  text := '';
+  i  int;
+begin
+  for i in 0..9 loop
+    o := o || substr(a, (get_byte(b, i) % 32) + 1, 1);  -- 256 ÷ 32 = 8 بالظبط، مفيش تحيز
+  end loop;
+  return substr(o, 1, 4) || '-' || substr(o, 5, 4) || '-' || substr(o, 9, 2);
+end $$;
+
+-- ============ 9) إعدادات القفل (تتغير من غير كود) ============
+create or replace function public.lock_config() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+           'mode', 'off', 'price_egp', 30, 'days', 15, 'max_devices', 2,
+           'gated', '["#navQuiz","#navHonor","#navFiles","#navFb","#subjList > *","#lessList > *","#quizBoard > *","#quizSubjects > *","#xFQ","#xFT"]'::jsonb,
+           'wa', '', 'tg', '', 'pay_note', ''
+         )
+         || coalesce((select value::jsonb from public.app_secrets where key = 'lock_config'), '{}'::jsonb);
+$$;
+
+create or replace function public.lock_admin_set_config(
+  p_mode text, p_price int default null, p_days int default null, p_max int default null,
+  p_gated jsonb default null, p_wa text default null, p_pay_note text default null, p_tg text default null
+)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v jsonb;
+begin
+  if not public._lock_admin() then return jsonb_build_object('denied', true); end if;
+  if p_mode is not null and p_mode not in ('off', 'all', 'legacy') then return jsonb_build_object('err', 'bad_mode'); end if;
+  if p_price is not null and (p_price < 0 or p_price > 100000) then return jsonb_build_object('err', 'bad_price'); end if;
+  if p_days is not null and (p_days < 1 or p_days > 365) then return jsonb_build_object('err', 'bad_days'); end if;
+  if p_max is not null and (p_max < 1 or p_max > 10) then return jsonb_build_object('err', 'bad_max'); end if;
+  if p_gated is not null and jsonb_typeof(p_gated) <> 'array' then return jsonb_build_object('err', 'bad_gated'); end if;
+
+  v := (public.lock_config())
+       || jsonb_build_object('mode', coalesce(p_mode, (public.lock_config()) ->> 'mode'), 'updated_at', now())
+       || case when p_price is null then '{}'::jsonb else jsonb_build_object('price_egp', p_price) end
+       || case when p_days  is null then '{}'::jsonb else jsonb_build_object('days', p_days) end
+       || case when p_max   is null then '{}'::jsonb else jsonb_build_object('max_devices', p_max) end
+       || case when p_gated is null then '{}'::jsonb else jsonb_build_object('gated', p_gated) end
+       || case when p_wa    is null then '{}'::jsonb else jsonb_build_object('wa', p_wa) end
+       || case when p_pay_note is null then '{}'::jsonb else jsonb_build_object('pay_note', p_pay_note) end
+       || case when p_tg is null then '{}'::jsonb else jsonb_build_object('tg', p_tg) end;
+
+  insert into public.app_secrets(key, value) values ('lock_config', v::text)
+    on conflict (key) do update set value = excluded.value;
+  insert into public.lock_audit(actor, action, target, detail) values ('admin', 'set_config', 'lock_config', v);
+  return v;
+end $$;
+
+-- ============ 10) الأدمن: توليد رموز ============
+create or replace function public.lock_admin_new(p_count int default 5, p_days int default 15, p_note text default null)
+returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  n int := greatest(1, least(coalesce(p_count, 5), 200));
+  d int := greatest(1, least(coalesce(p_days, 15), 365));
+  out_codes jsonb := '[]'::jsonb;
+  c text;
+  i int;
+begin
+  if not public._lock_admin() then return jsonb_build_object('denied', true); end if;
+  for i in 1..n loop
+    loop
+      c := public._lock_code();
+      exit when not exists (select 1 from public.lock_codes where code = c);
+    end loop;
+    insert into public.lock_codes(code, days, note, created_by)
+      values (c, d, nullif(btrim(coalesce(p_note, '')), ''), coalesce(auth.jwt() ->> 'email', 'admin'));
+    out_codes := out_codes || to_jsonb(c);
+  end loop;
+  insert into public.lock_audit(actor, action, target, detail)
+    values ('admin', 'new_codes', null, jsonb_build_object('count', n, 'days', d));
+  return jsonb_build_object('codes', out_codes, 'days', d);
+end $$;
+
+-- ============ 11) الأدمن: قايمة الرموز ============
+create or replace function public.lock_admin_list()
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare out jsonb;
+begin
+  if not public._lock_admin() then return jsonb_build_object('denied', true); end if;
+  select coalesce(jsonb_agg(x order by (x ->> 'created_at') desc), '[]'::jsonb) into out from (
+    select jsonb_build_object(
+      'code', c.code,
+      'note', c.note,
+      'days', c.days,
+      'max', c.max_devices,
+      'status', case
+                  when c.revoked_at is not null then 'revoked'
+                  when c.activated_nick is null then 'unused'
+                  when c.expires_at is null or c.expires_at <= now() then 'expired'
+                  else 'active' end,
+      'nick', c.activated_nick,
+      'expires_at', c.expires_at,
+      'days_left', case when c.expires_at is null then null
+                        else greatest(0, ceil(extract(epoch from (c.expires_at - now())) / 86400)::int) end,
+      'devices', (select count(*) from public.lock_devices d where d.nick = c.activated_nick),
+      'last_seen', (select max(d.last_seen) from public.lock_devices d where d.nick = c.activated_nick),
+      'created_at', c.created_at
+    ) x
+    from public.lock_codes c
+    order by c.created_at desc
+    limit 500
+  ) s;
+  return out;
+end $$;
+
+-- ============ 12) الأدمن: إلغاء رمز / تصفير أجهزة / تمديد ============
+create or replace function public.lock_admin_revoke(p_code text)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+begin
+  if not public._lock_admin() then return jsonb_build_object('denied', true); end if;
+  update public.lock_codes set revoked_at = now(), revoked_by = coalesce(auth.jwt() ->> 'email', 'admin')
+    where code = c and revoked_at is null;
+  if not found then return jsonb_build_object('r', 'notfound'); end if;
+  insert into public.lock_audit(actor, action, target) values ('admin', 'revoke', c);
+  return jsonb_build_object('r', 'ok');
+end $$;
+
+create or replace function public.lock_admin_reset_devices(p_nick text)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not public._lock_admin() then return jsonb_build_object('denied', true); end if;
+  delete from public.lock_devices where nick = btrim(coalesce(p_nick, ''));
+  get diagnostics n = row_count;
+  insert into public.lock_audit(actor, action, target, detail)
+    values ('admin', 'reset_devices', p_nick, jsonb_build_object('deleted', n));
+  return jsonb_build_object('r', 'ok', 'deleted', n);
+end $$;
+
+create or replace function public.lock_admin_extend(p_nick text, p_days int default 15)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_exp timestamptz; d int := greatest(1, least(coalesce(p_days, 15), 365));
+begin
+  if not public._lock_admin() then return jsonb_build_object('denied', true); end if;
+  update public.lock_codes
+     set expires_at = greatest(coalesce(expires_at, now()), now()) + make_interval(days => d)
+   where code = (select c.code from public.lock_codes c
+                  where c.activated_nick = p_nick and c.revoked_at is null
+                  order by c.expires_at desc nulls last limit 1)
+   returning expires_at into v_exp;
+  if v_exp is null then return jsonb_build_object('r', 'none'); end if;
+  insert into public.lock_audit(actor, action, target, detail)
+    values ('admin', 'extend', p_nick, jsonb_build_object('days', d, 'expires_at', v_exp));
+  return jsonb_build_object('r', 'ok', 'expires_at', v_exp);
+end $$;
+
+-- ============ 13) الأدمن: تصوير المستخدمين القدامى ============
+create or replace function public.lock_admin_snapshot_legacy()
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not public._lock_admin() then return jsonb_build_object('denied', true); end if;
+  insert into public.lock_legacy(nick)
+    select distinct nick from (
+      select nickname as nick from public.members where nickname is not null and btrim(nickname) <> ''
+      union
+      select nickname from public.accounts where nickname is not null and btrim(nickname) <> ''
+      union
+      select nickname from public.quiz_answers where nickname is not null and btrim(nickname) <> ''
+    ) s
+    on conflict (nick) do nothing;
+  get diagnostics n = row_count;
+  insert into public.lock_audit(actor, action, target, detail)
+    values ('admin', 'snapshot_legacy', null, jsonb_build_object('added', n));
+  return jsonb_build_object('r', 'ok', 'added', n,
+    'total', (select count(*) from public.lock_legacy));
+end $$;
+
+-- ============ 14) التفعيل (بيتنادى من التطبيق) ============
+create or replace function public.lock_activate(p_code text, p_nick text, p_tok text, p_fp text, p_ua text default null)
+returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_nick text := btrim(coalesce(p_nick, ''));
+  v_code text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+  v_tok  text := coalesce(p_tok, '');
+  v_fp   text := coalesce(p_fp, '');
+  v_th   text;
+  v_row  public.lock_codes%rowtype;
+  v_now  timestamptz := now();
+  v_fails int;
+  v_max  int;
+  v_cnt  int;
+  v_exp  timestamptz;
+  v_prev timestamptz;
+begin
+  if length(v_nick) < 1 or length(v_nick) > 40 then return jsonb_build_object('r', 'bad_nick'); end if;
+  if length(v_tok) < 16 or length(v_fp) < 8 then return jsonb_build_object('r', 'bad_dev'); end if;
+  v_th := encode(digest(v_tok, 'sha256'), 'hex');
+
+  -- حد للمحاولات الغلط من نفس الجهاز
+  select count(*) into v_fails from public.lock_attempts a
+   where a.fp = v_fp and a.ok = false and a.at > v_now - interval '1 hour';
+  if v_fails >= 12 then return jsonb_build_object('r', 'throttle'); end if;
+
+  select * into v_row from public.lock_codes c where c.code = v_code;
+  if not found or v_row.revoked_at is not null then
+    insert into public.lock_attempts(fp, tok_hash, ok) values (v_fp, v_th, false);
+    return jsonb_build_object('r', 'bad');
+  end if;
+
+  -- الرمز بتاع حد تاني
+  if v_row.activated_nick is not null and v_row.activated_nick <> v_nick then
+    insert into public.lock_attempts(fp, tok_hash, ok) values (v_fp, v_th, false);
+    return jsonb_build_object('r', 'used');
+  end if;
+
+  if v_row.activated_nick is null then
+    -- أول تفعيل: لو عنده اشتراك شغال، الجديد بيتضاف عليه (مش بيضيع أيام)
+    select max(c.expires_at) into v_prev from public.lock_codes c
+      where c.activated_nick = v_nick and c.revoked_at is null and c.expires_at > v_now;
+    v_exp := greatest(coalesce(v_prev, v_now), v_now) + make_interval(days => v_row.days);
+    update public.lock_codes
+       set activated_at = v_now, activated_nick = v_nick, expires_at = v_exp
+     where code = v_code;
+    insert into public.lock_audit(actor, action, target, detail)
+      values ('student', 'activate', v_nick, jsonb_build_object('code', v_code, 'expires_at', v_exp));
+  else
+    v_exp := v_row.expires_at;
+    if v_exp is null or v_exp <= v_now then
+      insert into public.lock_attempts(fp, tok_hash, ok) values (v_fp, v_th, false);
+      return jsonb_build_object('r', 'expired', 'expires_at', v_exp);
+    end if;
+  end if;
+
+  -- جهاز جديد؟ حد أقصى جهازين
+  v_max := coalesce(v_row.max_devices, 2);
+  if exists (select 1 from public.lock_devices d where d.nick = v_nick and d.fp = v_fp) then
+    update public.lock_devices
+       set token_hash = v_th, last_seen = v_now, ua = left(coalesce(p_ua, ''), 200)
+     where nick = v_nick and fp = v_fp;
+  elsif exists (select 1 from public.lock_devices d where d.nick = v_nick and d.token_hash = v_th) then
+    update public.lock_devices set fp = v_fp, last_seen = v_now where nick = v_nick and token_hash = v_th;
+  else
+    select count(*) into v_cnt from public.lock_devices d where d.nick = v_nick;
+    if v_cnt >= v_max then
+      return jsonb_build_object('r', 'devices', 'max', v_max);
+    end if;
+    insert into public.lock_devices(nick, fp, token_hash, ua)
+      values (v_nick, v_fp, v_th, left(coalesce(p_ua, ''), 200));
+  end if;
+
+  insert into public.lock_attempts(fp, tok_hash, ok) values (v_fp, v_th, true);
+  return jsonb_build_object('r', 'ok',
+    'expires_at', v_exp,
+    'days_left', ceil(extract(epoch from (v_exp - v_now)) / 86400)::int);
+end $$;
+
+-- ============ 15) حالة القفل (بيتنادى من التطبيق عند كل فتح) ============
+create or replace function public.lock_status(p_nick text, p_tok text default '', p_fp text default '')
+returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_nick text := btrim(coalesce(p_nick, ''));
+  v_mode text;
+  v_row  public.lock_codes%rowtype;
+  v_now  timestamptz := now();
+  v_max  int;
+  v_dev  int;
+  v_ok   boolean;
+begin
+  -- الأدمن نفسه ما بيتقفلش أبداً (التحقق من إيميله جوه الداتابيز)
+  if public._lock_admin() then return jsonb_build_object('locked', false, 'mode', 'admin', 'admin', true); end if;
+
+  v_mode := coalesce((public.lock_config()) ->> 'mode', 'off');
+  if v_mode = 'off' then return jsonb_build_object('locked', false, 'mode', 'off'); end if;
+
+  if v_nick = '' then return jsonb_build_object('locked', false, 'mode', v_mode); end if;
+
+  if v_mode = 'legacy' and exists (select 1 from public.lock_legacy l where l.nick = v_nick) then
+    return jsonb_build_object('locked', false, 'mode', v_mode, 'legacy', true);
+  end if;
+
+  select * into v_row from public.lock_codes c
+   where c.activated_nick = v_nick and c.revoked_at is null
+   order by c.expires_at desc nulls last limit 1;
+
+  if v_row.code is null then
+    return jsonb_build_object('locked', true, 'reason', 'none', 'mode', v_mode,
+      'price', (public.lock_config()) ->> 'price_egp');
+  end if;
+
+  if v_row.expires_at is null or v_row.expires_at <= v_now then
+    return jsonb_build_object('locked', true, 'reason', 'expired', 'mode', v_mode,
+      'expires_at', v_row.expires_at);
+  end if;
+
+  v_max := coalesce(v_row.max_devices, 2);
+  v_ok := exists (
+    select 1 from public.lock_devices d
+     where d.nick = v_nick
+       and (d.fp = coalesce(p_fp, '') or d.token_hash = encode(digest(coalesce(p_tok, ''), 'sha256'), 'hex'))
+  );
+  select count(*) into v_dev from public.lock_devices d where d.nick = v_nick;
+
+  if not v_ok then
+    return jsonb_build_object('locked', true, 'reason', 'device', 'mode', v_mode,
+      'max', v_max, 'devices', v_dev, 'expires_at', v_row.expires_at,
+      'days_left', ceil(extract(epoch from (v_row.expires_at - v_now)) / 86400)::int);
+  end if;
+
+  update public.lock_devices set last_seen = v_now
+   where nick = v_nick and fp = coalesce(p_fp, '');
+
+  return jsonb_build_object('locked', false, 'mode', v_mode,
+    'expires_at', v_row.expires_at,
+    'days_left', ceil(extract(epoch from (v_row.expires_at - v_now)) / 86400)::int,
+    'devices', v_dev, 'max', v_max);
+end $$;
+
+-- ============ 16) صلاحيات التنفيذ ============
+grant execute on function public.lock_config()                                        to anon, authenticated;
+grant execute on function public.lock_status(text, text, text)                        to anon, authenticated;
+grant execute on function public.lock_activate(text, text, text, text, text)          to anon, authenticated;
+grant execute on function public.lock_admin_list()                                    to anon, authenticated;
+grant execute on function public.lock_admin_new(int, int, text)                        to anon, authenticated;
+grant execute on function public.lock_admin_revoke(text)                               to anon, authenticated;
+grant execute on function public.lock_admin_reset_devices(text)                        to anon, authenticated;
+grant execute on function public.lock_admin_extend(text, int)                          to anon, authenticated;
+grant execute on function public.lock_admin_set_config(text, int, int, int, jsonb, text, text, text) to anon, authenticated;
+grant execute on function public.lock_admin_snapshot_legacy()                          to anon, authenticated;
+
+commit;
