@@ -193,6 +193,9 @@ try{
     var o = $('lockSheet'); if(!o) return;
     var p = cfg.price_egp || 30, dd = cfg.days || 15;
     var wa = String(cfg.wa || '').replace(/[^0-9]/g, '');
+    if(wa.indexOf('00') === 0) wa = wa.slice(2);                 // 0020... → 20...
+    if(wa.charAt(0) === '0') wa = '20' + wa.slice(1);            // 01xxxxxxxxx → 201xxxxxxxxx
+    else if(wa.length === 10 && wa.charAt(0) === '1') wa = '20' + wa;
     var tg = String(cfg.tg || '').replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '');
     var im = logo();
     o.innerHTML = '<div class="sh">'
