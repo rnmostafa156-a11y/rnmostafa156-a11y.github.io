@@ -333,16 +333,29 @@
     if (fileLink && Date.now() - fileLink.at < 4 * 60 * 1000) { window.open(fileLink.url, '_blank'); return; }
     if (fileLinkBusy) return;
     fileLinkBusy = true;
+    // the tab is opened now, inside the tap, and pointed at the signed link when it arrives:
+    // opening it after the request is what the popup blocker stops.
+    var win = null;
+    try { win = window.open('', '_blank'); } catch (e) { win = null; }
     fetch(FN, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: 'Bearer ' + ANON },
       body: JSON.stringify({ path: path, ttl: 600 })
     }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
-        if (d && d.url) { fileLink = { url: d.url, at: Date.now() }; window.open(d.url, '_blank'); }
-        else alert('الملف ده مقفول دلوقتي.');
+        if (d && d.url) {
+          fileLink = { url: d.url, at: Date.now() };
+          if (win) { try { win.location.href = d.url; } catch (e) { window.open(d.url, '_blank'); } }
+          else window.open(d.url, '_blank');
+        } else {
+          if (win) { try { win.close(); } catch (e) {} }
+          alert('الملف ده مقفول دلوقتي.');
+        }
       })
-      .catch(function () { alert('مش قادر أفتح الملف. جرّب تاني.'); })
+      .catch(function () {
+        if (win) { try { win.close(); } catch (e) {} }
+        alert('مش قادر أفتح الملف. جرّب تاني.');
+      })
       .then(function () { fileLinkBusy = false; });
   }
 
