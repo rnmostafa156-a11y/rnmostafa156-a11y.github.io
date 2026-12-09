@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL fix 1</title>
+<style>*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}body{background:#0f172a;color:#e2e8f0;padding:16px 14px 90px}
+h1{font-size:1.15rem;color:#fbbf24;margin-bottom:6px}p{font-size:.9rem;color:#94a3b8;line-height:1.8;margin-bottom:12px}
+#bar{position:fixed;bottom:0;left:0;right:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(2,6,23,.96);border-top:1px solid rgba(251,191,36,.3);display:flex;gap:8px}
+button{flex:1;padding:15px;border:none;border-radius:14px;font-size:1.05rem;font-weight:800;font-family:inherit}
+#cp{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}#sel{background:#334155;color:#e2e8f0}
+pre{background:#020617;border:1px solid #1e293b;border-radius:12px;padding:12px;font-family:ui-monospace,Menlo,monospace;font-size:.72rem;line-height:1.5;direction:ltr;text-align:left;white-space:pre;overflow:auto;max-height:70vh;color:#cbd5e1}
+#msg{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#fbbf24;color:#0f172a;padding:8px 16px;border-radius:12px;font-weight:800;font-size:.85rem;display:none;z-index:9}</style>
+</head><body>
+<h1>إصلاح ١ — توليد الرموز</h1>
+<p>بصلّح حاجة واحدة: الرمز اللي بيتولّد من لوحة الأدمن كان بيتحفظ بشرطات فما كانش بيتفعّل. ده بيخليه من غير شرطات.</p>
+<p>نفس الطريقة: انسخ → Supabase ← SQL Editor ← Run.</p>
+<div id="msg">اتنسخ</div>
+<pre id="sql">create or replace function public._lock_code() returns text
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare
+  a text := &#x27;ABCDEFGHJKLMNPQRSTUVWXYZ23456789&#x27;;
+  b bytea := gen_random_bytes(10);
+  o text := &#x27;&#x27;;
+  i int;
+begin
+  for i in 0..9 loop
+    o := o || substr(a, (get_byte(b, i) % 32) + 1, 1);
+  end loop;
+  return o;
+end $$;
+
+update public.lock_codes
+   set code = regexp_replace(code, &#x27;[^A-Za-z0-9]&#x27;, &#x27;&#x27;, &#x27;g&#x27;)
+ where code ~ &#x27;[^A-Za-z0-9]&#x27;;
+</pre>
+<div id="bar"><button id="cp" type="button">نسخ الكود</button><button id="sel" type="button">تحديد الكل</button></div>
+<script>
+function flash(t){var m=document.getElementById('msg');m.textContent=t;m.style.display='block';setTimeout(function(){m.style.display='none';},1600);}
+function pick(){try{var r=document.createRange();r.selectNodeContents(document.getElementById('sql'));var s=window.getSelection();s.removeAllRanges();s.addRange(r);}catch(e){}}
+document.getElementById('cp').onclick=function(){var t=document.getElementById('sql').textContent;
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){flash('اتنسخ');},function(){pick();flash('اتحدد — انسخ');});}else{pick();flash('اتحدد — انسخ');}};
+document.getElementById('sel').onclick=function(){pick();flash('اتحدد — انسخ');};
+</script></body></html>

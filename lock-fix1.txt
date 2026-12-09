@@ -1,0 +1,17 @@
+create or replace function public._lock_code() returns text
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare
+  a text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  b bytea := gen_random_bytes(10);
+  o text := '';
+  i int;
+begin
+  for i in 0..9 loop
+    o := o || substr(a, (get_byte(b, i) % 32) + 1, 1);
+  end loop;
+  return o;
+end $$;
+
+update public.lock_codes
+   set code = regexp_replace(code, '[^A-Za-z0-9]', '', 'g')
+ where code ~ '[^A-Za-z0-9]';

@@ -66,7 +66,7 @@ begin
   for i in 0..9 loop
     o := o || substr(a, (get_byte(b, i) % 32) + 1, 1);
   end loop;
-  return substr(o, 1, 4) || '-' || substr(o, 5, 4) || '-' || substr(o, 9, 2);
+  return o;
 end $$;
 create or replace function public.lock_config() returns jsonb
 language sql stable security definer set search_path = public as $$
