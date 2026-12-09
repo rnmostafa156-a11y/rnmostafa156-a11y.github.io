@@ -1,11 +1,11 @@
 /* gate3-writes.js — Phase 2: the app's writes go through server functions (new file, no core edits)
    What it does:
-     - members:    registration -> member_touch ; the old study-time update is skipped because
-                   camp_leave now adds the minutes and the streak on the server.
-     - quiz_answers: answer -> answer_submit ; the server reads the right answer and decides.
+     - members:      registration  -> member_touch  (the old study-time update is skipped: camp_leave
+                     now adds the minutes and the streak on the server).
+     - quiz_answers: an answer     -> answer_submit (the server reads the right answer and decides).
      - participants: join -> camp_join, heartbeat -> camp_heartbeat, leave -> camp_leave.
-   Reads are untouched. Admin (logged in) always writes directly, exactly as before.
-   Safety: if a call fails it returns an error object, same shape the app already handles.
+   Reads are never touched: they go to the real client exactly as before.
+   Admin (logged in) always writes directly, exactly as before.
    Undo: delete the <script src="gate3-writes.js?v=1"> line from index.html. */
 (function () {
   try {
@@ -71,30 +71,24 @@
 
     function one(v) { return Array.isArray(v) ? (v[0] || {}) : (v || {}); }
 
-    function chain(table) {
-      var ops = [], mode = null, payload = null;
+    function writeChain(table, mode, payload) {
+      var ops = [];
       var api = {
-        insert: function (v) { mode = 'insert'; payload = v; return api; },
-        update: function (v) { mode = 'update'; payload = v; return api; },
-        upsert: function (v) { mode = 'upsert'; payload = v; return api; },
-        delete: function () { mode = 'delete'; return api; },
         select: function () { return api; },
         eq: function (c, v) { ops.push([c, v]); return api; },
         is: function (c, v) { ops.push([c, v]); return api; },
         in: function (c, v) { ops.push([c, v]); return api; },
         order: function () { return api; },
         limit: function () { return api; },
-        range: function () { return api; },
         then: function (res, rej) { return run().then(res, rej); },
         catch: function (f) { return run().catch(f); }
       };
       function f(key) { for (var i = 0; i < ops.length; i++) if (ops[i][0] === key) return ops[i][1]; return null; }
-
       function run() {
         var p = one(payload);
         if (table === 'members') {
           if (mode === 'upsert' || mode === 'insert') return call('member_touch');
-          if (mode === 'update') return Promise.resolve({ data: null, error: null }); // study time is added by camp_leave
+          if (mode === 'update') return Promise.resolve({ data: null, error: null }); // camp_leave adds the time
         }
         if (table === 'quiz_answers' && (mode === 'upsert' || mode === 'insert')) {
           var gp = window.__gate3Pick;
@@ -105,9 +99,7 @@
         if (table === 'participants') {
           if (mode === 'insert') return call('camp_join', { p_camp_id: p.camp_id });
           if (mode === 'update') {
-            if (p && p.left_at) {
-              return call('camp_leave', { p_left_at: p.left_at, p_id: f('id'), p_camp_id: f('camp_id') });
-            }
+            if (p && p.left_at) return call('camp_leave', { p_left_at: p.left_at, p_id: f('id'), p_camp_id: f('camp_id') });
             return call('camp_heartbeat', { p_camp_id: f('camp_id') });
           }
         }
@@ -118,7 +110,13 @@
 
     sb.from = function (table) {
       if (!TABLES[table] || isAdmin) return orig(table);
-      return chain(table);
+      return {
+        select: function () { return orig(table).select.apply(null, arguments); },   // reads untouched
+        insert: function (v) { return writeChain(table, 'insert', v); },
+        update: function (v) { return writeChain(table, 'update', v); },
+        upsert: function (v) { return writeChain(table, 'upsert', v); },
+        delete: function () { return writeChain(table, 'delete'); }
+      };
     };
   } catch (e) {}
 })();
