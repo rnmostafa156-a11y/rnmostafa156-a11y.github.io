@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>preview - free samples card</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+  body { background: #0f172a; color: #f1f5f9; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 16px; }
+  h1.brand { font-family: 'Great Vibes', cursive; font-size: 2.4rem; color: #fbbf24; margin: 8px 0 2px; }
+  .sub { color: #94a3b8; margin-bottom: 16px; }
+  .card { background: #1e293b; border-radius: 16px; padding: 20px; width: 100%; max-width: 480px; margin-bottom: 14px; }
+  input, textarea { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #334155; background: #0f172a; color: #f1f5f9; font-size: 1.1rem; text-align: center; }
+  textarea { text-align: right; min-height: 90px; }
+  button { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 1.15rem; font-weight: 700; cursor: pointer; margin-top: 10px; }
+  .join { background: #22c55e; color: #052e16; }
+  .leave { background: #ef4444; color: #fff; }
+  .ghost { background: #334155; color: #f1f5f9; }
+  .amber { background: #fbbf24; color: #0f172a; }
+  #countdown { font-size: 3rem; font-weight: 800; text-align: center; color: #fbbf24; direction: ltr; }
+  #motivation { text-align: center; padding: 18px; }
+  #motivation .emoji { font-size: 3rem; }
+  #motivation .phrase { font-size: 1.2rem; margin-top: 8px; color: #e2e8f0; }
+  .plist { list-style: none; }
+  .plist li { background: #0f172a; border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .plist li .in { color: #4ade80; }
+  .row { display: flex; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid #334155; align-items: center; }
+  .gold { color: #fbbf24; font-weight: 700; }
+  .hidden { display: none !important; }
+  .tabs { display: flex; gap: 8px; width: 100%; max-width: 480px; margin-bottom: 14px; }
+  .tabs button { margin-top: 0; flex: 1; background: #334155; color: #f1f5f9; }
+  .tabs button.active { background: #fbbf24; color: #0f172a; }
+  .streak { text-align: center; color: #fb923c; font-size: 1.1rem; margin-top: 6px; }
+  .mini { width: auto; padding: 8px 14px; font-size: .95rem; margin-top: 0; }
+  #annOverlay { position: fixed; inset: 0; background: rgba(2,6,23,.85); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+  #annOverlay .box { background: #1e293b; border: 2px solid #fbbf24; border-radius: 18px; padding: 26px; max-width: 420px; width: 100%; text-align: center; }
+  #annOverlay .ttl { color: #fbbf24; font-weight: 800; font-size: 1.3rem; margin-bottom: 12px; }
+  #annOverlay .txt { font-size: 1.2rem; line-height: 1.9; white-space: pre-wrap; }
+  .adminLink { text-align: center; margin-top: 4px; }
+  .adminLink button { width: auto; background: none; color: #475569; font-size: .9rem; padding: 6px 10px; }
+  h3.sec { color: #fbbf24; margin: 4px 0 10px; }
+  .campItem { background: #0f172a; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; }
+  .campItem .nm { font-weight: 700; }
+  .campItem .meta { color: #94a3b8; font-size: .9rem; margin-top: 2px; }
+  .campItem .ops { display: flex; gap: 8px; margin-top: 8px; }
+  .campItem .ops button { margin-top: 0; flex: 1; padding: 8px; font-size: .95rem; }
+
+  /* ===== v6 look ===== */
+  body { background: radial-gradient(circle at 20% 0%, #1e3a8a 0%, #0f172a 45%, #020617 100%) fixed; padding-bottom: 96px; }
+  .card { background: rgba(30,41,59,.72); border: 1px solid rgba(251,191,36,.18); box-shadow: 0 8px 28px rgba(0,0,0,.35); border-radius: 20px; backdrop-filter: blur(6px); }
+  button { box-shadow: 0 4px 12px rgba(0,0,0,.28); transition: transform .08s; }
+  button:active { transform: scale(.97); }
+  .join { background: linear-gradient(135deg,#22c55e,#16a34a); color: #fff; }
+  .amber { background: linear-gradient(135deg,#fbbf24,#f59e0b); }
+  .leave { background: linear-gradient(135deg,#ef4444,#dc2626); }
+  #countdown { text-shadow: 0 0 22px rgba(251,191,36,.45); }
+  h1.brand { text-shadow: 0 0 24px rgba(251,191,36,.35); }
+  .subj { display: block; text-align: right; background: linear-gradient(135deg, rgba(51,65,85,.9), rgba(30,41,59,.9)); color: #f1f5f9; border: 1px solid rgba(251,191,36,.25); padding: 16px; margin-top: 10px; }
+  .subj .t { font-size: 1.2rem; font-weight: 800; color: #fbbf24; }
+  .subj .m { font-size: .9rem; color: #cbd5e1; margin-top: 4px; font-weight: 500; }
+  .bar { height: 8px; background: #0f172a; border-radius: 6px; margin-top: 10px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg,#22c55e,#fbbf24); border-radius: 6px; }
+  #bottomNav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(2,6,23,.92); border-top: 1px solid rgba(251,191,36,.25); z-index: 40; justify-content: center; }
+  #bottomNav button { margin-top: 0; max-width: 220px; background: #1e293b; color: #f1f5f9; padding: 12px; font-size: 1rem; }
+  #bottomNav button.on { background: linear-gradient(135deg,#fbbf24,#f59e0b); color: #0f172a; }
+  #welcomeBox { position: fixed; inset: 0; background: rgba(2,6,23,.88); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 20px; }
+  #welcomeBox .wb { background: linear-gradient(160deg,#1e293b,#0f172a); border: 2px solid #fbbf24; border-radius: 22px; padding: 28px 22px; max-width: 420px; width: 100%; text-align: center; line-height: 2; font-size: 1.1rem; box-shadow: 0 10px 40px rgba(251,191,36,.25); }
+  #welcomeBox .wt { color: #fbbf24; font-weight: 800; font-size: 1.5rem; }
+  #welcomeBox .wh { opacity: .6; font-size: .8rem; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div id="adminScreen" style="width:100%;max-width:480px">
+  <div class="card"><h3 class="sec">الأعضاء</h3><div class="sub">(كارت تجريبي للعرض بس)</div></div>
+  <button class="ghost" onclick="return false">خروج من الأدمن</button>
+</div>
+<script>
+var DATA = {"files": [{"free": "7c215d52-1074-4308-a567-e9ad45e1ee27", "options": [{"id": "7c215d52-1074-4308-a567-e9ad45e1ee27", "size": 47047, "title": "الإنجليزي - برجرافات عملي - نسخة ١"}, {"id": "dfcc0748-3afe-46b4-bb4c-8edff0deec82", "size": 47404, "title": "الإنجليزي - برجرافات عملي - نسخة ٥"}, {"id": "5de4b69b-08fc-4291-bbc2-9429d05db5d4", "size": 47730, "title": "الإنجليزي - برجرافات عملي - نسخة ٢"}, {"id": "ae4427f6-b41f-4ddc-9d21-57b9139b4833", "size": 47763, "title": "الإنجليزي - برجرافات عملي - نسخة ٤"}, {"id": "f0f5ecd6-3a9b-43dd-93e5-c9e877ec8bb5", "size": 47817, "title": "الإنجليزي - برجرافات عملي - نسخة ٣"}, {"id": "49b1a6f3-cd73-48de-9619-468cc0cff063", "size": 1025165, "title": "الإنجليزي - مصطلحات طبية (صفحات ٩٤–١٠٠)"}], "subject": "الإنجليزي"}, {"free": "3cb27252-8718-40e0-9bde-dc556daaae87", "options": [{"id": "3cb27252-8718-40e0-9bde-dc556daaae87", "size": 110742, "title": "التواصل - Chapter 8 Self Awareness"}, {"id": "1e382f6c-f3e4-4e28-820c-a62e93f0a44e", "size": 114950, "title": "التواصل - Chapter 6 Nurse Manager Role"}, {"id": "cc89c7b7-ba5c-42df-b08a-95e3333ffd8b", "size": 123132, "title": "التواصل - Chapter 9 Self Concept"}, {"id": "508f6fa1-1e83-4636-8da5-475834fef6cb", "size": 125893, "title": "التواصل - Chapter 5 Communication Channels"}, {"id": "3d92f94f-4f3e-48af-8603-326e7339e9ee", "size": 127079, "title": "التواصل - Chapter 7 Therapeutic Relationship"}, {"id": "ea442c56-f8a2-4616-bd66-9d4de7679a2f", "size": 127497, "title": "التواصل - Chapter 3 Communication Process"}, {"id": "89955a9c-af0d-4e6d-91f6-e1345e8d3bbb", "size": 147974, "title": "التواصل - Chapter 4 Communication Modes"}], "subject": "التواصل"}, {"free": "908e9c24-e903-41c6-a132-3be39a81ac6b", "options": [{"id": "908e9c24-e903-41c6-a132-3be39a81ac6b", "size": 235504, "title": "باثولوجي - من صفحة 42 لـ51"}, {"id": "d8d7c107-003c-4d53-8755-38a1bb098756", "size": 301318, "title": "باثولوجي - محتوي الميد"}, {"id": "ce619f77-5dd0-4bd7-8187-f8d7aa7ff954", "size": 303839, "title": "باثولوجي - ميد"}, {"id": "f7050bed-d6bb-4d35-ad4e-ea3d10fa80a3", "size": 329247, "title": "باثولوجي - ميد"}, {"id": "21beffcb-d95d-4495-af40-ff2317c2df7b", "size": 352270, "title": "باثولوجي - ميد"}, {"id": "5e6e66ad-5f81-4de9-9a6a-c52bc6d3595e", "size": 427904, "title": "باثولوجي - بصمجة ميد 🥲"}], "subject": "باثولوجي"}, {"free": "15a54af6-d41f-4a61-96cf-ccd1cd27536b", "options": [{"id": "15a54af6-d41f-4a61-96cf-ccd1cd27536b", "size": 24940, "title": "تغذية - اجابات اسئلة التغذية ال 107 🔥✅"}, {"id": "1154ea01-89ea-4a1c-ae4d-dc45d26857ae", "size": 544447, "title": "تغذية - ملخص للميد (بجانب المذاكرة) 🔥🤍"}], "subject": "تغذية"}, {"free": "92b1de78-9859-4655-8235-d8e1a0d7de42", "options": [{"id": "92b1de78-9859-4655-8235-d8e1a0d7de42", "size": 82191, "title": "مشاكل مجتمعية - المشكلة السكانية"}, {"id": "83c9463f-5885-4d71-9fc4-0f06c1c55bda", "size": 89533, "title": "مشاكل مجتمعية - المخدرات"}, {"id": "d29e65d9-e32b-410d-9221-c90cde43a4de", "size": 90747, "title": "مشاكل مجتمعية - التطرف"}, {"id": "2be12c2c-e47c-4c78-b9a0-9484e6f6f4f5", "size": 98222, "title": "مشاكل مجتمعية - الجريمة"}, {"id": "79f6841a-b8a3-4421-bd36-51aae6ce95c1", "size": 123146, "title": "مشاكل مجتمعية - الإدمان"}], "subject": "مشاكل مجتمعية"}, {"free": "dbda4f61-cbda-4078-b937-17b91991a4b5", "options": [{"id": "dbda4f61-cbda-4078-b937-17b91991a4b5", "size": 677864, "title": "مشاكل مجتمعية 🙄 - تلخيص اول 3 محاضرات ميد"}], "subject": "مشاكل مجتمعية 🙄"}, {"free": "621e299c-ff2c-4b96-8ea8-b648d2cce116", "options": [{"id": "621e299c-ff2c-4b96-8ea8-b648d2cce116", "size": 249762, "title": "ملخص ميد تكنولوجيا المعلومات"}], "subject": "ملخص ميد تكنولوجيا المعلومات"}], "lessons": [{"free": "CPR / emergency reading", "options": ["CPR / emergency reading", "Elderly care reading", "Glossary p94-100", "Health Communication", "Maternity and Newborn Care", "Medication reading", "Mental Health Nursing", "Nursing Vocabulary", "Pediatric nursing reading", "Surgical Nursing (Pre- and Post-operation Care)", "Unit Two"], "subject": "English"}, {"free": "Doctor exam - Lipids", "options": ["Doctor exam - Lipids", "Part 1 - Ketones and Oxidation", "Part 2 - Lipoproteins and Digestion", "Part 3 - Standard Topics and ATP"], "subject": "التغذية"}, {"free": "Chapter 3 - Communication Process", "options": ["Chapter 3 - Communication Process", "Chapter 4 - Communication Modes", "Chapter 5 - Communication Channels", "Chapter 6 - Nurse Manager Role", "Chapter 7 - Therapeutic Relationship", "Chapter 8 - Self Awareness", "Chapter 9 - Self Concept"], "subject": "التواصل"}, {"free": "بنك باثولوجي (ميد)", "options": ["إصابة الخلية والموت الخلوي (من الملفات)", "الالتهاب (من الملفات)", "التراكمات والتكيف (من الملفات)", "بنك باثولوجي (ميد)", "مقدمة الباثولوجي (من الملفات)", "من صفحة 42 لـ51 (الإصلاح والجلطات)"], "subject": "باثولوجي"}, {"free": "محاضرتين الميد", "options": ["محاضرتين الميد"], "subject": "تكنولوجيا المعلومات"}, {"free": "نبض", "options": ["نبض"], "subject": "تمريض بالغين"}, {"free": "المشكلات الاجتماعية", "options": ["الإدمان", "التطرف", "الجريمة", "المخدرات", "المشكلات الاجتماعية", "المشكلات التي تواجه ممارسي التمريض", "المشكلات الزواجية والأسرية والمجتمعية", "المشكلة السكانية"], "subject": "مشاكل مجتمعية"}]};
+window.sb = {
+  rpc: function (name, a) {
+    if (name === 'free_admin_list') return Promise.resolve({ data: DATA, error: null });
+    if (name === 'free_set' || name === 'free_clear') return Promise.resolve({ data: { ok: true }, error: null });
+    if (name === 'free_samples_v1') return Promise.resolve({ data: { subscribed: true }, error: null });
+    return Promise.resolve({ data: null, error: null });
+  },
+  auth: {
+    getSession: function () { return Promise.resolve({ data: { session: { user: { email: 'mostfayasserali@gmail.com' } } } }); },
+    onAuthStateChange: function () { return { data: null }; }
+  }
+};
+</script>
+<script src="gate7-free-samples.js?v=2"></script>
+</body></html>
