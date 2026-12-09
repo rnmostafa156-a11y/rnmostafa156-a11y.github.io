@@ -234,11 +234,11 @@
         b.type = 'button';
         b.onclick = close;
         ov.appendChild(b);
-        ov.appendChild(el('div', 'sub', 'الاشتراك يفتح باقي الدروس والملفات كلها.'));
+        ov.appendChild(el('div', 'fcs', 'الاشتراك يفتح باقي الدروس والملفات كلها.'));
         return;
       }
       var q = qs[at];
-      ov.appendChild(el('div', 'sub', 'سؤال ' + (at + 1) + ' من ' + qs.length));
+      ov.appendChild(el('div', 'fcs', 'سؤال ' + (at + 1) + ' من ' + qs.length));
       var qe = el('div', 'q', q.question || '');
       qe.dir = 'auto';
       ov.appendChild(qe);
@@ -256,7 +256,7 @@
             if (k === Number(q.answer)) x.classList.add('ok');
             else if (k === i) x.classList.add('bad');
           });
-          if (q.explanation) ov.appendChild(el('div', 'sub', q.explanation));
+          if (q.explanation) ov.appendChild(el('div', 'fcs', q.explanation));
           var nx = el('button', 'nx', at + 1 >= qs.length ? 'خلصت' : 'التالي');
           nx.type = 'button';
           nx.onclick = function () { at++; draw(); };
@@ -374,7 +374,7 @@
       '#freeOv .opt.bad{background:rgba(239,68,68,.25);border-color:#ef4444}' +
       '#freeOv .nx{width:100%;background:#fbbf24;color:#1e293b;border:0;border-radius:12px;padding:12px;' +
         'font-size:1rem;font-weight:800;font-family:inherit;cursor:pointer;margin-top:6px}' +
-      '#freeOv .sub{font-size:.8rem;opacity:.75}';
+      '#freeOv .fcs{font-size:.8rem;opacity:.75}';
     document.head.appendChild(s);
   }
 
@@ -469,7 +469,7 @@
     adminCard = el('div', 'card');
     adminCard.id = 'freeCard';
     adminCard.appendChild(el('h3', 'sec', 'العينة المجانية'));
-    adminCard.appendChild(el('div', 'sub', 'اللي مش مشترك بيشوف درس واحد وملف واحد من كل مادة. غيّرهم من هنا، أو اقفلهم خالص.'));
+    adminCard.appendChild(el('div', 'fcs', 'اللي مش مشترك بيشوف درس واحد وملف واحد من كل مادة. غيّرهم من هنا، أو اقفلهم خالص.'));
     var body = el('div', 'fbody');
     adminCard.appendChild(body);
     var anchor = null, kids = scr.children;
