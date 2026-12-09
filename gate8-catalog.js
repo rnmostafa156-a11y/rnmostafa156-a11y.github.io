@@ -469,7 +469,7 @@
     adminCard = el('div', 'card');
     adminCard.id = 'freeCard';
     adminCard.appendChild(el('h3', 'sec', 'العينة المجانية'));
-    adminCard.appendChild(el('div', 'fcs', 'اللي مش مشترك بيشوف درس واحد وملف واحد من كل مادة. غيّرهم من هنا، أو اقفلهم خالص.'));
+    adminCard.appendChild(el('div', 'sub', 'اللي مش مشترك بيشوف درس واحد وملف واحد من كل مادة. غيّرهم من هنا، أو اقفلهم خالص.'));
     var body = el('div', 'fbody');
     adminCard.appendChild(body);
     var anchor = null, kids = scr.children;
