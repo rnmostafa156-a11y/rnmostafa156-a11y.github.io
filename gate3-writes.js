@@ -111,7 +111,7 @@
     sb.from = function (table) {
       if (!TABLES[table] || isAdmin) return orig(table);
       return {
-        select: function () { return orig(table).select.apply(null, arguments); },   // reads untouched
+        select: function () { var b = orig(table); return b.select.apply(b, arguments); },   // reads untouched
         insert: function (v) { return writeChain(table, 'insert', v); },
         update: function (v) { return writeChain(table, 'update', v); },
         upsert: function (v) { return writeChain(table, 'upsert', v); },
