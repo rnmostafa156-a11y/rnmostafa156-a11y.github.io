@@ -61,7 +61,8 @@
     var s = document.createElement('style');
     s.id = 'free7Style';
     s.textContent =
-      '#freePill{position:fixed;left:14px;bottom:86px;z-index:9998;background:#7c3aed;color:#fff;' +
+      '#freePill{position:fixed;left:14px;bottom:86px;z-index:9998;background:#7c3aed;color:#fff;width:auto;' +
+        'max-width:max-content;' +
         'border:0;border-radius:999px;padding:10px 16px;font-size:.9rem;font-weight:700;' +
         'box-shadow:0 6px 18px rgba(0,0,0,.35);font-family:inherit}' +
       '#freeBlock{border:1px dashed rgba(251,191,36,.55);border-radius:14px;padding:10px 12px;' +
@@ -79,8 +80,9 @@
       '#freeOv .ovh b{font-size:1rem;line-height:1.4}' +
       '#freeOv .ovx{width:auto;background:rgba(148,163,184,.2);color:#f1f5f9;border:0;border-radius:10px;' +
         'padding:8px 12px;font-size:.9rem;font-family:inherit;cursor:pointer}' +
-      '#freeOv .q{background:rgba(148,163,184,.12);border-radius:14px;padding:14px;font-size:1rem;line-height:1.6}' +
-      '#freeOv .opt{display:block;width:100%;text-align:right;background:rgba(148,163,184,.16);color:#f1f5f9;' +
+      '#freeOv .q{background:rgba(148,163,184,.12);border-radius:14px;padding:14px;font-size:1rem;' +
+        'line-height:1.6;text-align:start}' +
+      '#freeOv .opt{display:block;width:100%;text-align:start;background:rgba(148,163,184,.16);color:#f1f5f9;' +
         'border:1px solid transparent;border-radius:12px;padding:12px;font-size:.95rem;margin:8px 0;' +
         'font-family:inherit;line-height:1.5;cursor:pointer}' +
       '#freeOv .opt.ok{background:rgba(34,197,94,.25);border-color:#22c55e}' +
@@ -192,7 +194,9 @@
     function draw() {
       ov.textContent = '';
       var head = el('div', 'ovh');
-      head.appendChild(el('b', null, l.subject + ' · ' + l.lesson));
+      var hb = el('b', null, l.subject + ' · ' + l.lesson);
+      hb.dir = 'auto';
+      head.appendChild(hb);
       var x = el('button', 'ovx', '✕');
       x.type = 'button';
       x.onclick = close;
@@ -211,12 +215,15 @@
       }
       var q = qs[at];
       ov.appendChild(el('div', 'sub', 'سؤال ' + (at + 1) + ' من ' + qs.length));
-      ov.appendChild(el('div', 'q', q.question || ''));
+      var qe = el('div', 'q', q.question || '');
+      qe.dir = 'auto';
+      ov.appendChild(qe);
 
       var answered = false;
       (q.options || []).forEach(function (o, i) {
         var b = el('button', 'opt', o);
         b.type = 'button';
+        b.dir = 'auto';
         b.onclick = function () {
           if (answered) return;
           answered = true;
