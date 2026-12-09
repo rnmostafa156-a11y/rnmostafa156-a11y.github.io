@@ -151,6 +151,10 @@ try{
     if(d && d.reason === 'throttle'){
       return { title: 'استنى شوية', msg: 'محاولات كتير في وقت قصير. استنى ربع ساعة وجرّب تاني.' };
     }
+    if(d && d.reason === 'nonick'){
+      return { title: 'اكتب اسمك الأول',
+        msg: 'اكتب اسمك في الشاشة الأولى عشان نعرف مين بذاكر.<br>ولو عندك رمز اشتراك اكتبه هنا وهيفتح معاك.' };
+    }
     return { title: 'المحتوى مقفول', msg: 'اشترك عشان تفتح كل الأقسام.<br>الاشتراك <b>' + p + ' ج كل ' + dd + ' يوم</b>.' };
   }
   function openSheet(){
@@ -273,8 +277,8 @@ try{
   async function refresh(force){
     var n = LS.getItem('ttt_nick') || '';
     if(TEST){ nick = n; setLocked(true); return; }
-    if(!n){ nick = ''; setLocked(false); return; }
     if(isAdminSync()){ setLocked(false); return; }
+    if(!n){ nick = ''; state = { reason: 'nonick' }; setLocked(true); return; }
     if(!adminOk && await isAdminSoon(1200)){ setLocked(false); return; }
     if(!force && nick === n) return;
     nick = n;
