@@ -181,7 +181,7 @@
       var b = el('button', 'subj');
       b.type = 'button';
       b.appendChild(el('div', 't', (isFree ? '📄 ' : '🔒 ') + l.lesson));
-      b.appendChild(el('div', 'm', l.n + ' سؤال' + (isFree ? ' · مفتوح' : '')));
+      b.appendChild(el('div', 'm', l.n + ' سؤال · ' + (isFree ? 'مفتوح' : 'مقفول')));
       var bar = el('div', 'bar');
       var i = document.createElement('i');
       i.style.width = '0%';
