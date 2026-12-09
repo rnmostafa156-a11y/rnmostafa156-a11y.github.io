@@ -1,16 +1,15 @@
 /* gate5-hide-test.js — test accounts (zz- prefix) never show in student lists.
    New file, no core edits. Undo: delete the <script src="gate5-hide-test.js?v=1"> line.
-   It wraps the reads of the tables students see lists from and drops any row whose
+   It wraps every read and drops any row whose
    nickname starts with zz- or zz_. The admin (signed in) still sees everything.
    If the client is not ready yet it waits for it, then repaints the boards. */
 (function () {
-  var TABLES = { members: 1, quiz_answers: 1, participants: 1, chat_messages: 1, honor_board: 1 };
   var isAdmin = false;
 
   function isTest(v) { return typeof v === 'string' && /^zz[-_]/i.test(v); }
   function drop(row) {
     if (!row || typeof row !== 'object') return false;
-    return isTest(row.nickname) || isTest(row.from_handle) || isTest(row.name) || isTest(row.nick);
+    return isTest(row.nickname) || isTest(row.from_handle) || isTest(row.nick);
   }
   function clean(res) {
     try {
@@ -53,7 +52,7 @@
       } catch (e) {}
       sb.from = function (table) {
         var b = orig(table);
-        if (!TABLES[table] || isAdmin) return b;
+        if (isAdmin) return b;
         return wrap(b);
       };
       /* lists that may have painted before us */
