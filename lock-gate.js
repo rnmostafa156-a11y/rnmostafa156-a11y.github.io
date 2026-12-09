@@ -10,6 +10,8 @@ try{
   if(window.__tttLock) return; window.__tttLock = 1;
   var LS = window.localStorage;
   var MOCK = window.__LOCK_MOCK || null;              // للنسخة التجريبية بس
+  var TEST = /[?&]locktest=1/.test(location.search);   // وضع تجربة للأدمن بس: يفتح الشيت من غير ما يشغّل القفل
+  try{ if(TEST && sessionStorage.getItem('ttt_lt_ok')) TEST = false; }catch(e){}
   var ADMIN_EMAIL = 'mostfayasserali@gmail.com';
   var CHECK_EVERY = 5 * 60 * 1000;
 
@@ -163,6 +165,7 @@ try{
     o.innerHTML = '<div class="sh">'
       + '<div class="hd">' + (im ? '<img class="lg" src="' + im + '" alt="">' : '') + '<h3>' + esc(r.title) + '</h3><button class="x" id="lockX" type="button">✕</button></div>'
       + '<div class="msg">' + r.msg + '</div>'
+      + (TEST ? '<div class="foot" style="color:#fbbf24;margin-top:-4px">وضع تجربة \u2014 الرابط ده بس، الطلبة مش متأثرين</div>' : '')
       + '<label>رمز التفعيل</label>'
       + '<input id="lockCode" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XX" maxlength="14">'
       + '<div class="err" id="lockErr"></div>'
@@ -245,7 +248,8 @@ try{
       + '<button class="b go" id="lockDone" type="button">تمام</button>'
       + '</div>';
     $('lockDone').onclick = function(){ closeSheet(); };
-    setTimeout(function(){ try{ location.reload(); }catch(e){} }, 2000);
+    try{ if(TEST) sessionStorage.setItem('ttt_lt_ok', '1'); }catch(e){}
+    setTimeout(function(){ try{ location.reload(); }catch(e){} }, 2600);
   }
 
   // ===== الحالة =====
@@ -265,6 +269,7 @@ try{
 
   async function refresh(force){
     var n = LS.getItem('ttt_nick') || '';
+    if(TEST){ nick = n; setLocked(true); return; }
     if(!n){ nick = ''; setLocked(false); return; }
     if(isAdminSync()){ setLocked(false); return; }
     if(!adminOk && await isAdminSoon(1200)){ setLocked(false); return; }
@@ -301,10 +306,14 @@ try{
       var c = await rpc('lock_config', {});
       if(c && c.data && c.data.mode) cfg = c.data;
     }catch(e){}
-    if(cfg.mode === 'off'){ return; }                        // القفل مطفي: مفيش أي تغيير للمستخدمين
+    if(cfg.mode === 'off' && !TEST){ return; }               // القفل مطفي: مفيش أي تغيير للمستخدمين
     if(Array.isArray(cfg.gated) && cfg.gated.length) GATED = cfg.gated;
     addCss();
     document.addEventListener('click', guard, true);
+    if(TEST){
+      setLocked(true);
+      setTimeout(function(){ try{ state = { reason: 'none' }; openSheet(); }catch(e){} }, 1500);
+    }
     await refresh(true);
     setInterval(function(){ if(!document.hidden) refresh(false); }, 2500);
     setInterval(function(){ if(!document.hidden) refresh(true); }, CHECK_EVERY);
