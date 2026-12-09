@@ -27,7 +27,7 @@
   var qByLesson = {};         // subject|lesson -> questions
   var freeFileRef = {};       // subject -> lecture_files.id as text
   var pathById = {};          // id -> storage path (free files only)
-  var fileLink = null, fileLinkBusy = false, adminCard = null;
+  var links = {}, inflight = {}, adminCard = null;   // storage path -> { url, at }
   var view = '';              // '' = subject list, otherwise the open subject
 
   function LS(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -304,7 +304,8 @@
           a.setAttribute('data-fcopen', pth);
           a.target = '_blank';
           a.rel = 'noopener';
-          if (fileLink && fileLink.path === pth) a.href = fileLink.url;
+          var c = links[pth];
+          if (c && Date.now() - c.at < 240000) a.href = c.url;
           else { a.href = '#'; prefetchFile(pth); }
           bx.appendChild(a);
         });
@@ -336,54 +337,38 @@
   }, false);
 
   function prefetchFile(path) {
-    if (!path || fileLinkBusy) return;
-    if (fileLink && fileLink.path === path && Date.now() - fileLink.at < 4 * 60 * 1000) return;
-    fileLinkBusy = true;
+    if (!path || inflight[path]) return;
+    var c = links[path];
+    if (c && Date.now() - c.at < 240000) return;
+    inflight[path] = 1;
     fetch(FN, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: 'Bearer ' + ANON },
       body: JSON.stringify({ path: path, ttl: 600 })
     }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
+        inflight[path] = 0;
         if (!d || !d.url) return;
-        fileLink = { url: d.url, path: path, at: Date.now() };
+        links[path] = { url: d.url, at: Date.now() };
         [].forEach.call(document.querySelectorAll('[data-fcopen]'), function (a) {
           if (a.getAttribute('data-fcopen') === path) a.href = d.url;
         });
       })
-      .catch(function () {})
-      .then(function () { fileLinkBusy = false; });
+      .catch(function () { inflight[path] = 0; });
   }
 
   function openFreeFile(path) {
     if (!path) return;
-    if (fileLink && Date.now() - fileLink.at < 4 * 60 * 1000) { window.open(fileLink.url, '_blank'); return; }
-    if (fileLinkBusy) return;
-    fileLinkBusy = true;
-    // the tab is opened now, inside the tap, and pointed at the signed link when it arrives:
-    // opening it after the request is what the popup blocker stops.
-    var win = null;
-    try { win = window.open('', '_blank'); } catch (e) { win = null; }
-    fetch(FN, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: 'Bearer ' + ANON },
-      body: JSON.stringify({ path: path, ttl: 600 })
-    }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (d && d.url) {
-          fileLink = { url: d.url, at: Date.now() };
-          if (win) { try { win.location.href = d.url; } catch (e) { window.open(d.url, '_blank'); } }
-          else window.open(d.url, '_blank');
-        } else {
-          if (win) { try { win.close(); } catch (e) {} }
-          alert('الملف ده مقفول دلوقتي.');
-        }
-      })
-      .catch(function () {
-        if (win) { try { win.close(); } catch (e) {} }
-        alert('مش قادر أفتح الملف. جرّب تاني.');
-      })
-      .then(function () { fileLinkBusy = false; });
+    var c = links[path];
+    if (c && Date.now() - c.at < 240000) { window.open(c.url, '_blank'); return; }
+    prefetchFile(path);
+    var t = 0;
+    var iv = setInterval(function () {
+      t += 400;
+      var n = links[path];
+      if (n) { clearInterval(iv); window.open(n.url, '_blank'); return; }
+      if (t >= 4000) { clearInterval(iv); alert('مش قادر أفتح الملف. جرّب تاني.'); }
+    }, 400);
   }
 
   // ===== styles =====
