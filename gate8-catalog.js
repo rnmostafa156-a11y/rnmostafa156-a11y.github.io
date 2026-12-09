@@ -180,9 +180,7 @@
       var isFree = !!free && l.lesson === free;
       var b = el('button', 'subj');
       b.type = 'button';
-      var t = el('div', 't', '📄 ' + l.lesson);
-      if (!isFree) t.appendChild(el('span', 'fclk', '🔒'));
-      b.appendChild(t);
+      b.appendChild(el('div', 't', (isFree ? '📄 ' : '🔒 ') + l.lesson));
       b.appendChild(el('div', 'm', l.n + ' سؤال' + (isFree ? ' · مفتوح' : '')));
       var bar = el('div', 'bar');
       var i = document.createElement('i');
@@ -287,10 +285,9 @@
       var d = el('div', 'row');
       d.setAttribute('data-fc', '1');
       d.style.cssText = 'padding:10px 0;display:block';
-      var t = el('div', null, '📄 ' + f.title);
-      t.style.fontWeight = '700';
       var free = isFreeFile(f);
-      if (!free) t.appendChild(el('span', 'fclk', '🔒'));
+      var t = el('div', null, (free ? '📄 ' : '🔒 ') + f.title);
+      t.style.fontWeight = '700';
       d.appendChild(t);
       var m = el('div', null, [fmtSize(f.size), 'PDF'].filter(Boolean).join(' · '));
       m.style.cssText = 'font-size:.8rem;opacity:.75;margin:3px 0 8px';
