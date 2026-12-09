@@ -297,16 +297,17 @@
       var st = 'flex:1;text-align:center;padding:9px;border-radius:10px;background:#fbbf24;color:#1a1a1a;' +
         'font-weight:700;text-decoration:none';
       if (free) {
-        var o = el('a', null, '👁 فتح');
-        o.href = '#';
-        o.style.cssText = st;
-        o.setAttribute('data-fcopen', pathById[String(f.id)] || '');
-        bx.appendChild(o);
-        var dl = el('a', null, '⬇ تحميل');
-        dl.href = '#';
-        dl.style.cssText = st;
-        dl.setAttribute('data-fcopen', pathById[String(f.id)] || '');
-        bx.appendChild(dl);
+        var pth = pathById[String(f.id)] || '';
+        ['👁 فتح', '⬇ تحميل'].forEach(function (label) {
+          var a = el('a', null, label);
+          a.style.cssText = st;
+          a.setAttribute('data-fcopen', pth);
+          a.target = '_blank';
+          a.rel = 'noopener';
+          if (fileLink && fileLink.path === pth) a.href = fileLink.url;
+          else { a.href = '#'; prefetchFile(pth); }
+          bx.appendChild(a);
+        });
       } else {
         var lk = el('a', null, '🔒 مقفول');
         lk.href = '#';
@@ -324,9 +325,35 @@
     var t = e.target;
     if (!t || !t.closest) return;
     var op = t.closest('[data-fcopen]');
-    if (op) { e.preventDefault(); openFreeFile(op.getAttribute('data-fcopen')); return; }
+    if (op) {
+      var href = op.getAttribute('href') || '';
+      if (href.indexOf('http') === 0) return;          // the signed link is ready: the browser opens it
+      e.preventDefault();
+      openFreeFile(op.getAttribute('data-fcopen'));
+      return;
+    }
     if (t.closest('[data-fclock]')) { e.preventDefault(); openSheet(); }
   }, false);
+
+  function prefetchFile(path) {
+    if (!path || fileLinkBusy) return;
+    if (fileLink && fileLink.path === path && Date.now() - fileLink.at < 4 * 60 * 1000) return;
+    fileLinkBusy = true;
+    fetch(FN, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: 'Bearer ' + ANON },
+      body: JSON.stringify({ path: path, ttl: 600 })
+    }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.url) return;
+        fileLink = { url: d.url, path: path, at: Date.now() };
+        [].forEach.call(document.querySelectorAll('[data-fcopen]'), function (a) {
+          if (a.getAttribute('data-fcopen') === path) a.href = d.url;
+        });
+      })
+      .catch(function () {})
+      .then(function () { fileLinkBusy = false; });
+  }
 
   function openFreeFile(path) {
     if (!path) return;
