@@ -35,7 +35,7 @@
   function clearAll(btn) {
     btn.disabled = true;
     btn.textContent = 'بقتل...';
-    var list = window.sb && sb.rpc ? sb.rpc('free_admin_list') : Promise.resolve(null);
+    var list = (typeof sb !== 'undefined' && sb && sb.rpc) ? sb.rpc('free_admin_list') : Promise.resolve(null);
     Promise.resolve(list).then(function (r) {
       var d = r && r.data;
       if (!d || d.denied) { btn.disabled = false; btn.textContent = '🔒 اقفل المجاني كله'; return; }
@@ -58,7 +58,7 @@
     var scr = $('adminScreen');
     if (scr && scr.firstElementChild !== card) scr.insertBefore(card, scr.firstElementChild);
     var h = card.querySelector('h3');
-    if (h && h.textContent.indexOf('المجاني') < 0) h.textContent = '🎁 المجاني';
+    if (h && h.textContent.trim() !== '🎁 المجاني') h.textContent = '🎁 المجاني';
     var body = card.querySelector('.fbody');
     if (!body) return;
     if (!body.querySelector('.g11all')) {
