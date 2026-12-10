@@ -144,7 +144,7 @@
     var h = el('h3', 'sec', '📚 المواد');
     h.style.textAlign = 'center';
     card.appendChild(h);
-    var box = el('div');
+    var box = el('div', 'fctiles');
     card.appendChild(box);
     var subs = (catalog && catalog.subjects) || [];
     if (!subs.length) { box.textContent = 'مفيش دروس لسه.'; return card; }
@@ -171,7 +171,7 @@
     var h = el('h3', 'sec', (s.icon || '📘') + ' ' + s.subject);
     h.style.textAlign = 'center';
     card.appendChild(h);
-    var box = el('div');
+    var box = el('div', 'fctiles');
     card.appendChild(box);
     var free = freeLesson[s.subject] || '';
     var list = (s.lessons || []).slice().sort(function (a, b) {
