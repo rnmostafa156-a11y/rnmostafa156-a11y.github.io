@@ -1,5 +1,6 @@
-/* gate14-honor-order.js — ترتيب منصة التتويج في لوحة الشرف صح في العربي (RTL)
-   اللي بيعمله: بيخلي التاني على الشمال، الأول في النص، والتالت على اليمين.
+/* gate14-honor-order.js — تصليحات شكل لوحة الشرف
+   1) ترتيب منصة التتويج صح في العربي (RTL): التاني شمال، الأول نص، التالت يمين.
+   2) منع قطع كلمة «نقطة» في آخر كل صف (كانت بتتلخبط مع سكرول القائمة).
    الملف ده ملف جديد لوحده. مفيش أي تعديل في bundle1.js ولا أي ملف قديم.
    لإلغاء: امسح سطر <script src="gate14-honor-order.js..."> من index.html — التطبيق يرجع زي ما كان. */
 (function () {
@@ -7,7 +8,19 @@
   if (window.__honorOrder) return;
   window.__honorOrder = 1;
 
-  /* في العربي أول عنصر في الـDOM بيظهر على اليمين.
+  /* ---------- تنسيقات ---------- */
+  try {
+    var st = document.createElement('style');
+    st.id = 'honor-order-css';
+    st.textContent = [
+      '#honorList{overflow-x:hidden!important}',
+      '#honorList .row{padding-left:12px!important;padding-right:4px!important}'
+    ].join('\n');
+    document.head.appendChild(st);
+  } catch (e) {}
+
+  /* ---------- ترتيب المنصة ----------
+     في العربي أول عنصر في الـDOM بيظهر على اليمين.
      عايزين: يمين = التالت، نص = الأول، شمال = التاني → الترتيب في الـDOM: p3, p1, p2 */
   function fix() {
     try {
