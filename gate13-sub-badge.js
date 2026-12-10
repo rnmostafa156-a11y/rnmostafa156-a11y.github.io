@@ -36,7 +36,7 @@
     function css(){
       if($('subBadgeCss')) return;
       var st = document.createElement('style'); st.id = 'subBadgeCss';
-      st.textContent = '#subBadge{position:fixed;top:2px;left:50%;transform:translateX(-50%);z-index:9990;'
+      st.textContent = '#subBadge{position:fixed;top:42px;left:10px;z-index:9990;'
         + 'display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;'
         + 'background:rgba(15,23,42,.82);border:1px solid rgba(251,191,36,.55);color:#fbbf24;'
         + 'font:800 .62rem/1.6 system-ui,sans-serif;direction:rtl;white-space:nowrap;'
@@ -45,11 +45,24 @@
       (document.head || document.documentElement).appendChild(st);
     }
     function hide(){ var b = $('subBadge'); if(b) b.remove(); }
+    function chatVisible(){
+      var h = document.querySelector('.hd');
+      if(!h) return false;
+      var r = h.getBoundingClientRect();
+      return r.top < 6 && r.height > 30 && r.height < 90 && /شات/.test(h.textContent || '');
+    }
+    function place(){
+      var b = $('subBadge');
+      if(!b) return;
+      if(chatVisible()){ b.style.top = '12px'; b.style.left = '56px'; }
+      else { b.style.top = '42px'; b.style.left = '10px'; }
+    }
     function show(days){
       css();
       var b = $('subBadge');
       if(!b){ b = document.createElement('div'); b.id = 'subBadge'; document.body.appendChild(b); }
       b.innerHTML = '<span>مشترك ✅</span><b>فاضل ' + arNum(days) + ' يوم</b>';
+      place();
     }
 
     function check(){
@@ -68,6 +81,8 @@
 
     function boot(){
       check();
+      document.addEventListener('click', function(){ setTimeout(place, 250); }, true);
+      window.addEventListener('resize', function(){ setTimeout(place, 200); });
       setInterval(function(){ if(!document.hidden) check(); }, 5 * 60 * 1000);
       document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(check, 600); });
     }
