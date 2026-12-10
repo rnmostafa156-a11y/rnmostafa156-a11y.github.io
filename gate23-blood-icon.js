@@ -1,9 +1,8 @@
-/* gate23-blood-icon.js — أيقونة 🩸 لمادة «تمريض بالغين عملي» في تبويب الأسئلة
-   ليه: أيقونة المادة بتتقرا من quiz_questions.icon، بس في كذا مكان الأيقونة
-   بتتحوّل لـSVG من خريطة إيموجي محدودة في bundle1.js وأي إيموجي برّاها بيطلع ⭐.
-   وكارت الدرس أيقونته 📄 ثابتة في الكود، مش من الداتابيز.
-   اللي بيعمله: بيلاقي كارت المادة وكارت الدرس بتاع المادة دي وبيثبّت الأيقونة 🩸
-   (ولو التطبيق حوّلها لـSVG، بيبدّل شكل المسار لقطرة دم بنفس ستايل باقي الأيقونات).
+/* gate23-blood-icon.js — أيقونات مادة «تمريض بالغين عملي» في تبويب الأسئلة
+   ليه: أيقونة المادة بتتقرا من quiz_questions.icon، بس في كذا مكان التطبيق بيحوّل
+   الإيموجي لـSVG من خريطة فيها 26 إيموجي بس، وأي إيموجي برّاها بيطلع ⭐.
+   وأيقونة الدرس 📄 مكتوبة في الكود، مش من الداتابيز.
+   اللي بيعمله: بيثبّت 🩸 على كارت المادة، و🩸 على درس نقل الدم، و🫁 على درس جهاز التنفس.
    الدرس المقفول بيتساب 🔒. مفيش أي طلب سيرفر ولا كتابة.
    الرجوع: امسح سطر gate23 من index.html. */
 (function () {
@@ -12,23 +11,28 @@
     window.__gate23 = 1;
     var DROP = 'M12 3.3c3.4 4.2 6 7.5 6 10.7a6 6 0 0 1-12 0c0-3.2 2.6-6.5 6-10.7z';
     var SUBJ = 'تمريض بالغين عملي';
-    var LESS = 'نقل الدم';
-
+    var SUBJ_ICON = '🩸';
+    var LESSONS = [['نقل الدم', '🩸'], ['جهاز التنفس', '🫁']];
     function patchPath(svg) {
       var p = svg.querySelector('path');
       if (!p || p.getAttribute('d') === DROP) return;
       p.setAttribute('d', DROP);
       svg.style.color = '#e11d48';
     }
-    function setEmoji(el) {
+    function setIcon(el, emoji) {
       if (!el) return;
       var svg = el.querySelector('svg.ic');
-      if (svg) { patchPath(svg); return; }
+      if (svg && emoji === SUBJ_ICON) { patchPath(svg); return; }
       var t = String(el.textContent || '').trim();
-      if (t === '🩸') return;
+      if (t.indexOf(emoji) === 0) return;
       var m = t.match(/^([^\p{L}\p{N}\s]*)\s*([\s\S]*)$/u);
       var rest = m ? m[2] : t;
-      el.textContent = '🩸' + (rest ? ' ' + rest : '');
+      el.textContent = emoji + (rest ? ' ' + rest : '');
+    }
+    function iconFor(text) {
+      if (text.indexOf(SUBJ) > -1) return SUBJ_ICON;
+      for (var i = 0; i < LESSONS.length; i++) if (text.indexOf(LESSONS[i][0]) > -1) return LESSONS[i][1];
+      return '';
     }
     function run() {
       try {
@@ -37,13 +41,15 @@
           var b = cards[i];
           var nm = b.querySelector('.qg-nm, .lg-nm, .t');
           var txt = String(nm ? nm.textContent : b.textContent || '');
-          if (txt.indexOf(SUBJ) === -1 && txt.indexOf(LESS) === -1) continue;
+          var em = iconFor(txt);
+          if (!em) continue;
           if (String(b.textContent).indexOf('مقفول') > -1) continue;
-          setEmoji(b.querySelector('.qg-ic, .lg-ic, .t'));
+          setIcon(b.querySelector('.qg-ic, .lg-ic, .t'), em);
         }
         var heads = document.querySelectorAll('#lessSubjTitle, #quizSubjTitle, #fcQuiz h3.sec');
         for (i = 0; i < heads.length; i++) {
-          if (String(heads[i].textContent).indexOf(SUBJ) > -1) setEmoji(heads[i]);
+          var em2 = iconFor(String(heads[i].textContent || ''));
+          if (em2) setIcon(heads[i], em2);
         }
       } catch (e) {}
     }
