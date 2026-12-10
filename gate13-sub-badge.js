@@ -47,12 +47,9 @@
     var shownDays = null;
     function hide(){ shownDays = null; var b = $('subBadge'); if(b) b.remove(); }
     function chatVisible(){
-      var hs = document.querySelectorAll('.hd'), i, r;
-      for(i = 0; i < hs.length; i++){
-        r = hs[i].getBoundingClientRect();
-        if(r.top < 6 && r.height > 30 && r.height < 90 && /شات/.test(hs[i].textContent || '')) return true;
-      }
-      return false;
+      var e = document.elementFromPoint(150, 25);
+      var h = e && e.closest ? e.closest('.hd') : null;
+      return !!(h && /شات/.test(h.textContent || ''));
     }
     function place(){
       var b = $('subBadge');
