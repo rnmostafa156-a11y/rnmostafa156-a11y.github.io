@@ -20,17 +20,21 @@
     return c;
   }
 
-  function fetchAll(table, cols) {
+  function fetchAll(table, cols, key) {
     var c = client();
     if (!c || !c.from) return Promise.reject(new Error('no client'));
-    var out = [], start = 0;
+    var out = [], last = null, guard = 0;
     function step() {
-      return Promise.resolve(c.from(table).select(cols).range(start, start + PAGE - 1)).then(function (r) {
+      var q = c.from(table).select(cols).order(key, { ascending: true }).limit(1000);
+      if (last) q = q.gt(key, last);
+      return Promise.resolve(q).then(function (r) {
         if (r && r.error) throw r.error;
         var d = (r && r.data) || [];
         out = out.concat(d);
-        if (d.length < PAGE || start > 200000) return out;
-        start += PAGE;
+        if (d.length) last = d[d.length - 1][key];
+        guard++;
+        /* بنكمل لحد ما الصفحة ترجع فاضية — مش بنقف لما ترجع أقل من 1000 */
+        if (!d.length || guard > 60) return out;
         return step();
       });
     }
@@ -199,9 +203,9 @@
     var cached = readCache();
     if (cached) { MAP = cached; ready = true; apply(); }
     return Promise.all([
-      fetchAll('quiz_answers', 'nickname,qid,correct,first_correct'),
-      fetchAll('members', 'nickname,total_minutes'),
-      fetchAll('member_minutes', 'nickname,minutes')
+      fetchAll('quiz_answers', 'id,nickname,qid,correct,first_correct', 'id'),
+      fetchAll('members', 'nickname,total_minutes', 'nickname'),
+      fetchAll('member_minutes', 'nickname,minutes', 'nickname')
     ]).then(function (r) {
       var by = build(r[0], r[1], r[2]);
       if (!by || !Object.keys(by).length) return;   /* فشل؟ نسيب أرقام التطبيق زي ما هي */

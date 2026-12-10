@@ -73,7 +73,7 @@
   }
 
   /* ---------- البيانات: نفس مصدر المعسكر ---------- */
-  var rows = null, fetchedAt = 0, busy = false, TTL = 120000;
+  var rows = null, fetchedAt = 0, busy = false, TTL = 120000, empty = false;
 
   function client() {
     var c = null;
@@ -107,9 +107,13 @@
     if (cnt) cnt.textContent = '(' + rows.length + ' عضو)';
     list.innerHTML = '';
     if (!rows.length) {
-      list.innerHTML = '<div id="honorAlwaysMsg">لسه محدش قعد في معسكر.. كن أول واحد 💪</div>';
+      /* مفيش أي دقايق متسجلة لحد دلوقتي → نخفي الكارت بدل ما يبان فاضي */
+      empty = true;
+      var card = D.getElementById('honorAlwaysCard');
+      if (card) card.classList.remove('on');
       return;
     }
+    empty = false;
     var mine = '';
     try { mine = (typeof nick !== 'undefined' && nick) ? nick : (localStorage.getItem('ttt_nick') || ''); } catch (e) {}
     var i = 0;
@@ -165,7 +169,7 @@
     var show = !empty.classList.contains('hidden') && (!camp || camp.classList.contains('hidden'));
     var c = show ? place() : D.getElementById('honorAlwaysCard');
     if (!c) return;
-    c.classList.toggle('on', !!show);
+    c.classList.toggle('on', !!show && !empty);
     if (show) { load(false); sizeList(); }
   }
   function later() {
