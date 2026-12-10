@@ -87,10 +87,23 @@
     var les = $('quizLessons'); if (les) les.classList.add('hidden');
   }
 
+  // the app shows a lesson's questions oldest first; free_samples_v1 sends them in another order,
+  // so line them up here and the counter and the order match a subscriber's exactly
+  function byCreated(list) {
+    return list.slice().sort(function (a, b) {
+      var x = (a && a.created_at) ? String(a.created_at) : '';
+      var y = (b && b.created_at) ? String(b.created_at) : '';
+      if (x === y) return 0;
+      if (!x) return 1;
+      if (!y) return -1;
+      return x < y ? -1 : 1;
+    });
+  }
+
   window.__FC_PLAY = function (subject, lesson, qs, catalog) {
     if (!qs || !qs.length) return;
     armNoSave();
-    FREE = { subject: subject, lesson: lesson, qs: qs };
+    FREE = { subject: subject, lesson: lesson, qs: byCreated(qs) };
     fillAll(subject, lesson, qs, catalog);
     go(false);
   };
