@@ -44,7 +44,8 @@
         + '#subBadge b{color:#f8fafc;font-weight:800}';
       (document.head || document.documentElement).appendChild(st);
     }
-    function hide(){ var b = $('subBadge'); if(b) b.remove(); }
+    var shownDays = null;
+    function hide(){ shownDays = null; var b = $('subBadge'); if(b) b.remove(); }
     function chatVisible(){
       var hs = document.querySelectorAll('.hd'), i, r;
       for(i = 0; i < hs.length; i++){
@@ -60,6 +61,7 @@
       else { b.style.top = '42px'; b.style.left = '10px'; }
     }
     function show(days){
+      shownDays = days;
       css();
       var b = $('subBadge');
       if(!b){ b = document.createElement('div'); b.id = 'subBadge'; document.body.appendChild(b); }
@@ -84,7 +86,7 @@
     function boot(){
       check();
       document.addEventListener('click', function(){ setTimeout(place, 250); }, true);
-      setInterval(function(){ if(!document.hidden) place(); }, 1000);
+      setInterval(function(){ if(document.hidden) return; if(shownDays != null && !$('subBadge')) show(shownDays); else place(); }, 1000);
       window.addEventListener('resize', function(){ setTimeout(place, 200); });
       setInterval(function(){ if(!document.hidden) check(); }, 5 * 60 * 1000);
       document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(check, 600); });
