@@ -127,6 +127,7 @@
     var play = document.getElementById('quizPlay');
     var playing = !!(play && !play.classList.contains('hidden'));
     w.className = playing ? '' : 'on';
+    w.style.display = playing ? 'none' : '';   // the app's own CSS beats #fcQuiz{display:none}, so hide it inline
     w.textContent = '';
     if (!view) {
       w.appendChild(subjectsCard());
