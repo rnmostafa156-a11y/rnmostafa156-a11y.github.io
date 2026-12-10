@@ -74,12 +74,8 @@
   function boot() {
     css();
     place();
-    var scr = $('adminScreen');
-    if (scr && !scr.__g11) {
-      scr.__g11 = 1;
-      new MutationObserver(function () { place(); }).observe(scr, { childList: true, subtree: true });
-    }
-    setInterval(place, 2500);
+    // a plain timer, no DOM observer: an observer that edits the same tree can loop on itself
+    setInterval(place, 1500);
   }
   setTimeout(boot, 1500);
   setTimeout(boot, 4000);
