@@ -46,10 +46,12 @@
     }
     function hide(){ var b = $('subBadge'); if(b) b.remove(); }
     function chatVisible(){
-      var h = document.querySelector('.hd');
-      if(!h) return false;
-      var r = h.getBoundingClientRect();
-      return r.top < 6 && r.height > 30 && r.height < 90 && /شات/.test(h.textContent || '');
+      var hs = document.querySelectorAll('.hd'), i, r;
+      for(i = 0; i < hs.length; i++){
+        r = hs[i].getBoundingClientRect();
+        if(r.top < 6 && r.height > 30 && r.height < 90 && /شات/.test(hs[i].textContent || '')) return true;
+      }
+      return false;
     }
     function place(){
       var b = $('subBadge');
