@@ -127,6 +127,7 @@
     var play = document.getElementById('quizPlay');
     var playing = !!(play && !play.classList.contains('hidden'));
     w.className = playing ? '' : 'on';
+    w.style.display = playing ? 'none' : '';   // the app's own CSS beats #fcQuiz{display:none}, so hide it inline
     w.textContent = '';
     if (!view) {
       w.appendChild(subjectsCard());
@@ -209,6 +210,8 @@
   function openLesson(subject, lesson) {
     var qs = qByLesson[subject + '|' + lesson] || [];
     if (!qs.length) return;
+    // gate8-play.js (if loaded) opens this lesson in the app's own player, exactly like a subscriber's
+    if (window.__FC_PLAY) { try { return window.__FC_PLAY(subject, lesson, qs, catalog); } catch (e) {} }
     var at = 0, right = 0;
     var ov = document.getElementById('freeOv');
     if (!ov) { ov = el('div'); ov.id = 'freeOv'; document.body.appendChild(ov); }
