@@ -32,12 +32,12 @@
       (subj.lessons || []).forEach(function (L) {
         var n = (L.lesson === lesson) ? qs.length : (L.n || 0);
         for (var i = 0; i < n; i++) {
-          all.push({ id: mkId(subject, L.lesson, i), subject: subject, lesson: L.lesson, icon: '' });
+          all.push({ id: mkId(subject, L.lesson, i), subject: subject, lesson: L.lesson, icon: subj.icon || '📘' });
         }
       });
     } else {
       for (var k = 0; k < qs.length; k++) {
-        all.push({ id: mkId(subject, lesson, k), subject: subject, lesson: lesson, icon: '' });
+        all.push({ id: mkId(subject, lesson, k), subject: subject, lesson: lesson, icon: '📘' });
       }
     }
     quizAll = all;
