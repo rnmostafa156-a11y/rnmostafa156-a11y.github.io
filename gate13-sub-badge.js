@@ -82,6 +82,7 @@
     function boot(){
       check();
       document.addEventListener('click', function(){ setTimeout(place, 250); }, true);
+      setInterval(function(){ if(!document.hidden) place(); }, 1000);
       window.addEventListener('resize', function(){ setTimeout(place, 200); });
       setInterval(function(){ if(!document.hidden) check(); }, 5 * 60 * 1000);
       document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(check, 600); });
