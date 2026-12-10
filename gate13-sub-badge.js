@@ -44,7 +44,7 @@
         + '#subBadge b{color:#f8fafc;font-weight:800}';
       (document.head || document.documentElement).appendChild(st);
     }
-    var shownDays = null;
+    var shownDays = null, known = false, tries = 0, lastTry = 0;
     function hide(){ shownDays = null; var b = $('subBadge'); if(b) b.remove(); }
     function chatVisible(){
       var e = document.elementFromPoint(150, 25);
@@ -74,6 +74,7 @@
       catch(e){ return; }                                   // مفيش اتصال بالداتابيز: منعملش حاجة
       p.then(function(r){
         var d = r && r.data;
+        known = true;
         if(!d || d.locked !== false || !d.expires_at || d.mode === 'admin' || d.mode === 'off'){ hide(); return; }
         var days = Math.max(0, Math.ceil((new Date(d.expires_at).getTime() - Date.now()) / 86400000));
         show(days);
@@ -83,7 +84,11 @@
     function boot(){
       check();
       document.addEventListener('click', function(){ setTimeout(place, 250); }, true);
-      setInterval(function(){ if(document.hidden) return; if(shownDays != null && !$('subBadge')) show(shownDays); else place(); }, 1000);
+      setInterval(function(){
+        if(document.hidden) return;
+        if(!known && tries < 25 && Date.now() - lastTry > 3000){ tries++; lastTry = Date.now(); check(); return; }
+        if(shownDays != null && !$('subBadge')) show(shownDays); else place();
+      }, 1000);
       window.addEventListener('resize', function(){ setTimeout(place, 200); });
       setInterval(function(){ if(!document.hidden) check(); }, 5 * 60 * 1000);
       document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(check, 600); });
