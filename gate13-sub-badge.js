@@ -54,14 +54,16 @@
 
     function check(){
       var nick = (LS.getItem('ttt_nick') || '').trim();
-      if(!nick || !window.sb || !sb.rpc){ hide(); return; }
-      Promise.resolve(sb.rpc('lock_status', { p_nick: nick, p_tok: devTok(), p_fp: devFp() }))
-        .then(function(r){
-          var d = r && r.data;
-          if(!d || d.locked !== false || !d.expires_at || d.mode === 'admin' || d.mode === 'off'){ hide(); return; }
-          var days = Math.max(0, Math.ceil((new Date(d.expires_at).getTime() - Date.now()) / 86400000));
-          show(days);
-        }, function(){ /* الشبكة وقعت: نسيب الحالة زي ما هي */ });
+      if(!nick){ hide(); return; }
+      var p;
+      try{ p = Promise.resolve(sb.rpc('lock_status', { p_nick: nick, p_tok: devTok(), p_fp: devFp() })); }
+      catch(e){ return; }                                   // مفيش اتصال بالداتابيز: منعملش حاجة
+      p.then(function(r){
+        var d = r && r.data;
+        if(!d || d.locked !== false || !d.expires_at || d.mode === 'admin' || d.mode === 'off'){ hide(); return; }
+        var days = Math.max(0, Math.ceil((new Date(d.expires_at).getTime() - Date.now()) / 86400000));
+        show(days);
+      }, function(){ /* الشبكة وقعت: نسيب الحالة زي ما هي */ });
     }
 
     function boot(){
@@ -69,6 +71,7 @@
       setInterval(function(){ if(!document.hidden) check(); }, 5 * 60 * 1000);
       document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(check, 600); });
     }
+    window.__tttSubBadgeCheck = check;
     if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
   }catch(e){}
