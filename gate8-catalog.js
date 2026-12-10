@@ -23,9 +23,10 @@
   var MOCK = window.__FC_MOCK || null;          // test copies only
 
   var catalog = null, samples = null, lockedMode = false;
-  var freeLesson = {};        // subject -> lesson name
+  var freeLesson = {};        // subject -> first free lesson (kept for the old admin card)
   var qByLesson = {};         // subject|lesson -> questions
-  var freeFileRef = {};       // subject -> lecture_files.id as text
+  var freeFileRef = {};       // subject -> [lecture_files.id as text] (any number can be open)
+  var freeLessonRef = {};     // subject -> [lesson names]
   var pathById = {};          // id -> storage path (free files only)
   var links = {}, inflight = {}, adminCard = null;   // storage path -> { url, at }
   var view = '';              // '' = subject list, otherwise the open subject
@@ -174,11 +175,13 @@
     var box = el('div', 'fctiles');
     card.appendChild(box);
     var free = freeLesson[s.subject] || '';
+    var openList = freeList(freeLessonRef, s.subject);
+    if (!openList.length && free) openList = [free];
     var list = (s.lessons || []).slice().sort(function (a, b) {
       return String(a.lesson).localeCompare(String(b.lesson), 'ar', { numeric: true });
     });
     list.forEach(function (l) {
-      var isFree = !!free && l.lesson === free;
+      var isFree = openList.indexOf(l.lesson) > -1;
       var b = el('button', 'subj');
       b.type = 'button';
       b.appendChild(el('div', 't', (isFree ? '📄 ' : '🔒 ') + l.lesson));
@@ -271,9 +274,13 @@
   }
 
   // ===== the files tab =====
+  function freeList(map, subject) {
+    var v = map[subject];
+    if (!v) return [];
+    return Object.prototype.toString.call(v) === '[object Array]' ? v : [v];
+  }
   function isFreeFile(f) {
-    var ref = freeFileRef[f.subject];
-    return !!ref && String(f.id) === String(ref);
+    return freeList(freeFileRef, f.subject).map(String).indexOf(String(f.id)) > -1;
   }
   function paintFiles() {
     if (!lockedMode || !catalog) return;
@@ -510,14 +517,18 @@
     freeFileRef = {};
     pathById = {};
     (cat.subjects || []).forEach(function () {});
+    freeLessonRef = {};
     if (cat.free_lessons) for (var k in cat.free_lessons) freeLesson[k] = cat.free_lessons[k];
     if (cat.free_files) for (var k2 in cat.free_files) freeFileRef[k2] = cat.free_files[k2];
     (sam.lessons || []).forEach(function (l) {
       freeLesson[l.subject] = l.lesson;
+      if (!freeLessonRef[l.subject]) freeLessonRef[l.subject] = [];
+      if (freeLessonRef[l.subject].indexOf(l.lesson) < 0) freeLessonRef[l.subject].push(l.lesson);
       qByLesson[l.subject + '|' + l.lesson] = l.questions || [];
     });
     (sam.files || []).forEach(function (f) {
-      freeFileRef[f.subject] = String(f.id);
+      if (!freeFileRef[f.subject] || Object.prototype.toString.call(freeFileRef[f.subject]) !== '[object Array]') freeFileRef[f.subject] = [];
+      if (freeFileRef[f.subject].map(String).indexOf(String(f.id)) < 0) freeFileRef[f.subject].push(String(f.id));
       if (f.path) pathById[String(f.id)] = f.path;
     });
   }
