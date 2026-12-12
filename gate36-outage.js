@@ -36,7 +36,7 @@
       var h = Math.round(b.getBoundingClientRect().height);
       if (h > 0) document.documentElement.style.setProperty('--g36h', h + 'px');
       var pad = 8 + h;
-      if (document.body.style.paddingTop !== pad + 'px') document.body.style.paddingTop = pad + 'px';
+      document.body.style.setProperty('padding-top', pad + 'px', 'important');
       var kids = document.body ? document.body.children : [];
       for (var i = 0; i < kids.length; i++) {
         var e = kids[i];
