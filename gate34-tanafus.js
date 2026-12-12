@@ -619,7 +619,7 @@
             var nm = document.createElement('div'); nm.className = 'tanNm'; nm.textContent = x.nick || '';
             var ph = document.createElement('div'); ph.className = 'tanPh'; ph.dir = 'ltr'; ph.textContent = x.phone || '';
             var sc = document.createElement('div'); sc.className = 'tanSc'; sc.dir = 'ltr';
-            sc.textContent = arNum(x.score) + ' / ' + arNum(x.total || QS.length);
+            sc.textContent = arNum(x.score) + ' من ' + arNum(x.total || QS.length);
             var dt = document.createElement('div'); dt.className = 'tanDt'; dt.textContent = fmtAt(x.at);
             it.appendChild(nm); it.appendChild(ph); it.appendChild(sc); it.appendChild(dt);
             box.appendChild(it);
