@@ -305,7 +305,7 @@
       var rec = saved(), can = started();
       var btn = rec ? 'شوف نتيجتك' : (can ? 'ابدأ الامتحان' : (hasDate() ? 'الميعاد لسه مجاش' : 'لسه مفيش ميعاد'));
       d.innerHTML = '<div class="tnTop"><div class="tnIc">🔥</div><div><div class="tnT">تنافس</div>'
-        + '<div class="tnS">امتحان ٢٠ سؤال — سؤال ورا سؤال. اللي يحلهم كلهم صح ياخد اشتراك مجاني</div></div></div>'
+        + '<div class="tnS">امتحان ٢٠ سؤال — سؤال ورا سؤال. اللي يحل العشرين صح كله له هدية 🎁</div></div></div>'
         + '<button class="ghost" id="tanStart"' + (can || rec ? '' : ' disabled') + '>' + btn + '</button>'
         + (can || !hasDate() ? '' : '<div class="tnS" id="tanLeft" style="text-align:center;margin-top:6px">يبدأ بعد ' + left() + '</div>');
       host.insertBefore(d, host.firstChild);
@@ -425,8 +425,8 @@
       $('tanFoot').style.display = 'none';
       $('tanBody').innerHTML = '<div id="tanRes"><div class="lbl">درجتك في تنافس</div><div class="big">' + arNum(rec.score) + ' / ' + arNum(rec.total || QS.length) + '</div>'
         + '<div class="msg">' + (rec.score === (rec.total || QS.length)
-            ? '🎉 مبروك! حلّيت العشرين كلهم صح.<br>كلّم الأدمن على تلجرام <b>@mostafa152006</b> وابعتله صورة الشاشة دي + اسمك، وياخدلك اشتراك مجاني.'
-            : 'شكراً لمشاركتك في تنافس 🔥<br>محاولة واحدة لكل جهاز، والجايزة لللي بيحل العشرين كلهم صح.') + '</div></div>';
+            ? '🎉 مبروك! حلّيت العشرين كلهم صح.<br>كلّم الأدمن على تلجرام <b>@mostafa152006</b> وابعتله صورة الشاشة دي + اسمك، وهتستلم هديتك 🎁'
+            : 'شكراً لمشاركتك في تنافس 🔥<br>محاولة واحدة لكل جهاز، والهدية لللي بيحل العشرين كلهم صح.') + '</div></div>';
     }
 
     function open(){
@@ -454,20 +454,15 @@
     function bigLocks(){
       var w = document.getElementById('fcQuiz');
       if(!w) return;
-      var walk = document.createTreeWalker(w, NodeFilter.SHOW_TEXT, null);
-      var nodes = [], n;
-      while((n = walk.nextNode())){ if(n.nodeValue && n.nodeValue.indexOf('🔒') > -1) nodes.push(n); }
-      nodes.forEach(function(t){
-        if(t.parentElement && t.parentElement.classList && t.parentElement.classList.contains('tanLk')) return;
-        var v = t.nodeValue, i = v.indexOf('🔒');
-        var before = v.slice(0, i), after = v.slice(i + 2);
-        var sp = document.createElement('span'); sp.className = 'tanLk'; sp.textContent = '🔒';
-        var frag = document.createDocumentFragment();
-        if(before) frag.appendChild(document.createTextNode(before));
-        frag.appendChild(sp);
-        if(after) frag.appendChild(document.createTextNode(after));
-        t.parentNode.replaceChild(frag, t);
-      });
+      var els = w.querySelectorAll('div,span,a,li,p');
+      for(var i = 0; i < els.length; i++){
+        var e = els[i];
+        if(e.querySelector('.tanLk')) continue;
+        var html = e.innerHTML || '';
+        if(html.indexOf('\uD83D\uDD12') < 0) continue;
+        if(e.querySelector('div,span,a,li,p')) continue;
+        e.innerHTML = html.replace(/\uD83D\uDD12\uFE0F?/g, '<span class="tanLk">\uD83D\uDD12</span>');
+      }
     }
 
     /* ===== شارة «مش مشترك» لغير المشتركين ===== */
