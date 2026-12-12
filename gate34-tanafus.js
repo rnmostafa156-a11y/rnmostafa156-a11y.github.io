@@ -450,6 +450,7 @@
 
 
     /* ===== تكبير علامة القفل على المواد/الدروس في كتالوج الأسئلة ===== */
+    window.__tanLocks = function(){ bigLocks(); };
     function bigLocks(){
       var w = document.getElementById('fcQuiz');
       if(!w) return;
@@ -548,7 +549,7 @@
       }, true);
       setInterval(adminCard, 1500);
       subCheck(); setTimeout(subCheck, 1500); setTimeout(subCheck, 4000); setInterval(subCheck, 5 * 60 * 1000);
-      bigLocks(); setTimeout(bigLocks, 1500); setTimeout(bigLocks, 4000);
+      bigLocks(); setTimeout(bigLocks, 800); setTimeout(bigLocks, 2000); setInterval(bigLocks, 1200);
       try{
         var fq = document.getElementById('quizScreen');
         if(fq) new MutationObserver(function(){ bigLocks(); }).observe(fq, {childList: true, subtree: true});
