@@ -296,6 +296,13 @@
        +'#tanWrap .tnExH{color:#fbbf24;font-weight:800;font-size:.78rem;margin-bottom:4px}'
        +'#tanWrap .tnExB{color:#e2e8f0;font-size:.82rem;line-height:1.7}'
        +'#fcQuiz .tanLk{display:inline-flex!important;align-items:center;justify-content:center;min-width:20px;height:20px;font-size:1rem!important;line-height:1;background:rgba(251,191,36,.25)!important;border:1.5px solid #fbbf24!important;border-radius:7px!important;padding:0 4px!important;margin-left:5px!important;vertical-align:middle!important;box-shadow:0 0 6px rgba(251,191,36,.55)!important}'
+       +'#tanAdmCard .tanSum{font-size:.82rem;color:#fde68a;margin:0 2px 10px}'
+       +'#tanAdmCard .tanIt{background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:10px 12px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}'
+       +'#tanAdmCard .tanNm{font-weight:800;font-size:.9rem;color:#f8fafc}'
+       +'#tanAdmCard .tanPh{font-size:.78rem;color:#cbd5e1;direction:ltr;text-align:left;grid-column:1}'
+       +'#tanAdmCard .tanSc{font-weight:900;color:#fbbf24;font-size:.95rem;grid-row:1;grid-column:2;justify-self:end}'
+       +'#tanAdmCard .tanDt{font-size:.72rem;color:#94a3b8;grid-column:2;justify-self:end}'
+       +'#tanAdmCard .tanEmpty{font-size:.85rem;color:#94a3b8;text-align:center;padding:8px}'
        +'#tanWait{text-align:center;padding:26px 12px}'
        +'#tanWait .big{font-size:1.5rem;font-weight:900;color:#fde68a}'
        +'#tanWait .s{font-size:.82rem;color:#94a3b8;margin-top:8px;line-height:1.7}';
@@ -586,28 +593,78 @@
     }
 
     function adminCard(){
-      var a = $('adminScreen');
-      if(!a || a.classList.contains('hidden') || $('tanAdm')) return;
-      var d = document.createElement('div'); d.className = 'card'; d.id = 'tanAdm';
-      d.innerHTML = '<h3 class="sec" style="text-align:center">🔥 تنافس — النتايج</h3>'
-        + '<div id="tanAdmRows" style="font-size:.8rem;color:#94a3b8;text-align:center">بيحمّل…</div>';
-      a.insertBefore(d, a.firstChild);
-      try{
-        Promise.resolve(sb.rpc('tanafus_list', {})).then(function(r){
-          var d2 = r && r.data;
-          if(!d2 || d2.denied){ var e = $('tanAdm'); if(e) e.remove(); return; }
-          var rows = d2.rows || [], box = $('tanAdmRows');
-          if(!box) return;
-          if(!rows.length){ box.textContent = 'مفيش مشاركات لسه'; return; }
-          var h = '<div class="tanAdmT hd"><span>الاسم</span><span>الموبايل</span><span>الدرجة</span><span>التاريخ</span></div>';
+      var scr = $('adminScreen');
+      if(!scr || scr.classList.contains('hidden')) return;
+      if($('tanAdmCard')) return;
+      var pr;
+      try{ pr = sb.rpc('tanafus_list', {}); }catch(e){ return; }
+      Promise.resolve(pr).then(function(r){
+        var d = r && r.data;
+        if(!d || d.denied || $('tanAdmCard')) return;
+        var rows = d.rows || [];
+        var card = document.createElement('div');
+        card.className = 'card'; card.id = 'tanAdmCard';
+        var h = document.createElement('h3'); h.className = 'sec'; h.textContent = '🔥 نتائج تنافس';
+        card.appendChild(h);
+        var sum = document.createElement('div'); sum.className = 'tanSum';
+        sum.textContent = 'عدد المشاركين: ' + arNum(rows.length);
+        card.appendChild(sum);
+        var box = document.createElement('div'); box.id = 'tanAdmRows';
+        if(!rows.length){
+          var e = document.createElement('div'); e.className = 'tanEmpty'; e.textContent = 'مفيش مشاركات لسه';
+          box.appendChild(e);
+        } else {
           rows.forEach(function(x){
-            var dt = new Date(x.at);
-            var t = ('0'+(dt.getMonth()+1)).slice(-2) + '/' + ('0'+dt.getDate()).slice(-2) + ' ' + ('0'+dt.getHours()).slice(-2) + ':' + ('0'+dt.getMinutes()).slice(-2);
-            h += '<div class="tanAdmT"><span>' + esc(x.nick) + '</span><span dir="ltr">' + esc(x.phone) + '</span><span>' + x.score + '/' + x.total + '</span><span>' + t + '</span></div>';
+            var it = document.createElement('div'); it.className = 'tanIt';
+            var nm = document.createElement('div'); nm.className = 'tanNm'; nm.textContent = x.nick || '';
+            var ph = document.createElement('div'); ph.className = 'tanPh'; ph.dir = 'ltr'; ph.textContent = x.phone || '';
+            var sc = document.createElement('div'); sc.className = 'tanSc'; sc.dir = 'ltr';
+            sc.textContent = arNum(x.score) + ' / ' + arNum(x.total || QS.length);
+            var dt = document.createElement('div'); dt.className = 'tanDt'; dt.textContent = fmtAt(x.at);
+            it.appendChild(nm); it.appendChild(ph); it.appendChild(sc); it.appendChild(dt);
+            box.appendChild(it);
           });
-          box.innerHTML = h;
-        }, function(){ var e = $('tanAdm'); if(e) e.remove(); });
-      }catch(e){}
+        }
+        card.appendChild(box);
+        var first = scr.querySelector('.card');
+        if(first && first.parentNode) first.parentNode.insertBefore(card, first); else scr.appendChild(card);
+        ensureNav();
+      }, function(){});
+    }
+
+    function fmtAt(t){
+      if(!t) return '';
+      var d = new Date(t);
+      if(isNaN(d.getTime())) return '';
+      function two(n){ return ('0' + n).slice(-2); }
+      return arNum(two(d.getDate()) + '/' + two(d.getMonth() + 1)) + ' · ' + arNum(two(d.getHours()) + ':' + two(d.getMinutes()));
+    }
+
+    function openTan(){
+      adminCard();
+      var card = $('tanAdmCard');
+      if(card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var bk = $('admBk'); if(bk && bk.onclick) bk.onclick({ target: bk });
+    }
+
+    function ensureNav(){
+      var tabs = $('adminTabs');
+      if(tabs && !tabs.querySelector('button[data-t="tan"]')){
+        var b = document.createElement('button');
+        b.setAttribute('data-t', 'tan'); b.textContent = '🔥 تنافس';
+        b.onclick = openTan;
+        tabs.appendChild(b);
+      }
+      var ls = document.querySelector('#admDr .ls');
+      if(ls && !ls.querySelector('[data-t="tan"]')){
+        var it = document.createElement('button');
+        it.type = 'button'; it.className = 'it'; it.setAttribute('data-t', 'tan');
+        var ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = '🔥';
+        var lb = document.createElement('span'); lb.className = 'lb'; lb.textContent = 'نتائج تنافس';
+        it.appendChild(ic); it.appendChild(lb);
+        it.onclick = openTan;
+        ls.appendChild(it);
+      }
     }
 
     function boot(){
