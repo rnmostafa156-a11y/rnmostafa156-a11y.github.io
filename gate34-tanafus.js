@@ -290,6 +290,10 @@
        +'#tanAdm .tanAdmT.hd{color:#94a3b8;font-weight:800;border-bottom:1px solid rgba(148,163,184,.35)}'
        +'#notSubPill{position:fixed;top:42px;left:10px;z-index:9990;display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;background:rgba(15,23,42,.82);border:1px solid rgba(148,163,184,.6);color:#e2e8f0;font:800 .62rem/1.6 system-ui,sans-serif;direction:rtl;white-space:nowrap;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}'
        +'#fcQuiz .tanLk{display:inline-flex!important;align-items:center;justify-content:center;min-width:20px;height:20px;font-size:1rem!important;line-height:1;background:rgba(251,191,36,.25)!important;border:1.5px solid #fbbf24!important;border-radius:7px!important;padding:0 4px!important;margin-left:5px!important;vertical-align:middle!important;box-shadow:0 0 6px rgba(251,191,36,.55)!important}'
+       +'#tanWrap .tnEx{background:rgba(30,41,59,.6);border:1px solid rgba(148,163,184,.25);border-radius:12px;padding:10px 12px;margin-top:10px;text-align:right}'
+       +'#tanWrap .tnExH{color:#fbbf24;font-weight:800;font-size:.78rem;margin-bottom:4px}'
+       +'#tanWrap .tnExB{color:#e2e8f0;font-size:.82rem;line-height:1.7}'
+       +'#fcQuiz .tanLk{display:inline-flex!important;align-items:center;justify-content:center;min-width:20px;height:20px;font-size:1rem!important;line-height:1;background:rgba(251,191,36,.25)!important;border:1.5px solid #fbbf24!important;border-radius:7px!important;padding:0 4px!important;margin-left:5px!important;vertical-align:middle!important;box-shadow:0 0 6px rgba(251,191,36,.55)!important}'
        +'#tanWait{text-align:center;padding:26px 12px}'
        +'#tanWait .big{font-size:1.5rem;font-weight:900;color:#fde68a}'
        +'#tanWait .s{font-size:.82rem;color:#94a3b8;margin-top:8px;line-height:1.7}';
@@ -297,21 +301,51 @@
     }
 
     function saved(){ try{ return JSON.parse(LS.getItem(KEY) || 'null'); }catch(e){ return null; } }
-    function card(){
+    var EXAMS = [{ id: 'e1', title: 'امتحان تنافس', sub: '٢٠ سؤال — اللي يحل العشرين صح كله له هدية 🎁' }];
+
+    function examTile(ex){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'subj';
+      b.innerHTML = '<div class="t">🎁 ' + esc(ex.title) + '</div>'
+        + '<div class="m">' + esc(ex.sub) + (started() ? '' : ' · الميعاد لسه مجاش') + '</div>'
+        + '<div class="bar"><i style="width:0%"></i></div>';
+      b.addEventListener('click', function(){ openExam(); });
+      return b;
+    }
+
+    function mountTile(){
       css();
-      var host = $('quizScreen'); if(!host) return false;
-      var old = $('tanCard'); if(old) old.remove();
-      var d = document.createElement('div'); d.className = 'card'; d.id = 'tanCard';
-      var rec = saved(), can = started();
-      var btn = rec ? 'شوف نتيجتك' : (can ? 'ابدأ الامتحان' : (hasDate() ? 'الميعاد لسه مجاش' : 'لسه مفيش ميعاد'));
-      d.innerHTML = '<div class="tnTop"><div class="tnIc">🔥</div><div><div class="tnT">تنافس</div>'
-        + '<div class="tnS">امتحان ٢٠ سؤال — سؤال ورا سؤال. اللي يحل العشرين صح كله له هدية 🎁</div></div></div>'
-        + '<button class="ghost" id="tanStart"' + (can || rec ? '' : ' disabled') + '>' + btn + '</button>'
-        + (can || !hasDate() ? '' : '<div class="tnS" id="tanLeft" style="text-align:center;margin-top:6px">يبدأ بعد ' + left() + '</div>');
-      host.insertBefore(d, host.firstChild);
-      $('tanStart').addEventListener('click', open);
+      var fc = $('fcQuiz'), grid = fc ? fc.querySelector('.fctiles') : null;
+      if(!grid){
+        var host = $('quizScreen'); if(!host) return false;
+        if(!$('tanCard')){
+          var d = document.createElement('div'); d.className = 'card'; d.id = 'tanCard';
+          d.innerHTML = '<h3 class="sec" style="text-align:center">🔥 تنافس</h3>';
+          var g = document.createElement('div'); g.className = 'fctiles'; g.id = 'tanGrid';
+          d.appendChild(g); host.insertBefore(d, host.firstChild);
+        }
+        grid = $('tanGrid');
+      }
+      if(!grid || grid.querySelector('#tanSubj')) return true;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'subj'; b.id = 'tanSubj';
+      b.innerHTML = '<div class="t">🔥 تنافس</div><div class="m">' + arNum(EXAMS.length) + ' امتحان · ٢٠ سؤال</div>'
+        + '<div class="bar"><i style="width:0%"></i></div>';
+      b.addEventListener('click', examsPage);
+      grid.insertBefore(b, grid.firstChild);
       return true;
     }
+
+    function examsPage(){
+      build(); css();
+      var w = $('tanWrap'); w.classList.add('on');
+      $('tanFoot').style.display = 'none';
+      $('tanBody').innerHTML = '<div class="fctiles" id="tanExams"></div>'
+        + '<button class="ghost" id="tanBack" style="width:100%;margin-top:12px">⬅️ رجوع للمواد</button>';
+      EXAMS.forEach(function(ex){ $('tanExams').appendChild(examTile(ex)); });
+      $('tanBack').addEventListener('click', function(){ w.classList.remove('on'); });
+    }
+
     setInterval(function(){ var e = $('tanLeft'); if(e && hasDate() && !started()) e.textContent = 'يبدأ بعد ' + left(); }, 1000);
 
     function build(){
@@ -356,10 +390,11 @@
       var arr = [];
       for(var i = 0; i < QS.length; i++){ arr.push(picks[i] === undefined ? -1 : picks[i]); }
       var pr;
-      try{ pr = sb.rpc('tanafus_submit', { p_nick: me.nick, p_phone: me.phone, p_answers: arr }); }
+      try{ pr = sb.rpc('tanafus_submit', { p_nick: me.nick, p_phone: me.phone, p_answers: arr, p_fp: devFp(), p_tok: devTok() }); }
       catch(err){ pr = Promise.reject(err); }
       Promise.resolve(pr).then(function(r){
         var d = r && r.data;
+        if(d && d.r === 'done'){ result({ score: d.score, total: d.total, at: new Date().toISOString() }); mountTile(); return; }
         if(!d || d.r !== 'ok'){
           b.disabled = false; b.textContent = 'سلّم الامتحان';
           var e = document.createElement('div'); e.className = 'tanErr';
@@ -369,7 +404,7 @@
         }
         var rec = { score: d.score, total: d.total, at: new Date().toISOString(), nick: me.nick, phone: me.phone };
         try{ LS.setItem(KEY, JSON.stringify(rec)); }catch(e2){}
-        result(rec); card();
+        explain(arr, function(list){ result(rec, list); mountTile(); });
       }, function(){
         b.disabled = false; b.textContent = 'سلّم الامتحان';
         var e = document.createElement('div'); e.className = 'tanErr'; e.textContent = 'النت مش شغال، جرب تاني';
@@ -421,35 +456,52 @@
       submitExam();
     }
 
-    function result(rec){
+    function explain(arr, cb){
+      var pr;
+      try{ pr = sb.rpc('tanafus_explain', { p_answers: arr }); }catch(e){ pr = Promise.resolve(null); }
+      Promise.resolve(pr).then(function(r){ var d = r && r.data; cb(d && d.length ? d : []); },
+        function(){ cb([]); });
+    }
+
+    function result(rec, wrong){
       $('tanFoot').style.display = 'none';
       $('tanBody').innerHTML = '<div id="tanRes"><div class="lbl">درجتك في تنافس</div><div class="big">' + arNum(rec.score) + ' / ' + arNum(rec.total || QS.length) + '</div>'
         + '<div class="msg">' + (rec.score === (rec.total || QS.length)
             ? '🎉 مبروك! حلّيت العشرين كلهم صح.<br>كلّم الأدمن على تلجرام <b>@mostafa152006</b> وابعتله صورة الشاشة دي + اسمك، وهتستلم هديتك 🎁'
-            : 'شكراً لمشاركتك في تنافس 🔥<br>محاولة واحدة لكل جهاز، والهدية لللي بيحل العشرين كلهم صح.') + '</div></div>';
+            : 'شكراً لمشاركتك في تنافس 🔥<br>محاولة واحدة لكل جهاز، والهدية لللي بيحل العشرين كلهم صح.') + '</div>'
+        + ((wrong && wrong.length) ? '<div id="tanExpl">' + wrong.map(function(x){
+            return '<div class="tnEx"><div class="tnExH">سؤال ' + arNum(x.n) + '</div><div class="tnExB">' + esc(x.e || '') + '</div></div>';
+          }).join('') + '</div>' : '') + '</div>';
     }
 
-    function open(){
+    function openExam(){
       build(); css();
       var w = $('tanWrap'); w.classList.add('on');
-      var rec = saved();
-      if(rec){ result(rec); return; }
+      $('tanFoot').style.display = 'none';
+      $('tanBody').innerHTML = '<div id="tanWait"><div class="big">لحظة…</div></div>';
+      var pr;
+      try{ pr = sb.rpc('tanafus_my', { p_fp: devFp(), p_nick: (LS.getItem('ttt_nick') || '') }); }
+      catch(e){ pr = Promise.resolve(null); }
+      Promise.resolve(pr).then(function(r){
+        var d = r && r.data;
+        if(d && d.done){ result({ score: d.score, total: d.total, at: d.at }); return; }
+        afterCheck();
+      }, function(){ afterCheck(); });
+    }
+
+    function afterCheck(){
       if(!started()){
         $('tanFoot').style.display = 'none';
         $('tanBody').innerHTML = hasDate()
           ? '<div id="tanWait"><div class="big">لسه الميعاد ما جاش</div><div class="s">تنافس يبدأ الساعة '
-            + arNum(new Date(startAt()).getHours()) + ':' + ('0'+new Date(startAt()).getMinutes()).slice(-2)
+            + arNum(new Date(startAt()).getHours()) + ':' + ('0' + new Date(startAt()).getMinutes()).slice(-2)
             + '<br>استنى العد التنازلي في قسم الأسئلة.</div></div>'
           : '<div id="tanWait"><div class="big">لسه مفيش ميعاد</div><div class="s">الميعاد هيتعلن قريب<br>تابع التطبيق.</div></div>';
         return;
       }
-      me.nick = rec ? rec.nick : ''; me.phone = rec ? rec.phone : '';
       formView();
     }
 
-
-
-    /* ===== تكبير علامة القفل على المواد/الدروس في كتالوج الأسئلة ===== */
     window.__tanLocks = function(){ bigLocks(); };
     function bigLocks(){
       var w = document.getElementById('fcQuiz');
@@ -537,14 +589,15 @@
 
     function boot(){
       var tries = 0;
-      (function tick(){ if(card()) return; if(++tries < 40) setTimeout(tick, 400); })();
+      (function tick(){ if(mountTile()) return; if(++tries < 40) setTimeout(tick, 400); })();
       document.addEventListener('click', function(e){
         var n = e.target && e.target.closest ? e.target.closest('#navQuiz') : null;
-        if(n) setTimeout(card, 300);
+        if(n) setTimeout(mountTile, 300);
       }, true);
       setInterval(adminCard, 1500);
       subCheck(); setTimeout(subCheck, 1500); setTimeout(subCheck, 4000); setInterval(subCheck, 5 * 60 * 1000);
       bigLocks(); setTimeout(bigLocks, 800); setTimeout(bigLocks, 2000); setInterval(bigLocks, 1200);
+      setInterval(mountTile, 1500);
       try{
         var fq = document.getElementById('quizScreen');
         if(fq) new MutationObserver(function(){ bigLocks(); }).observe(fq, {childList: true, subtree: true});
