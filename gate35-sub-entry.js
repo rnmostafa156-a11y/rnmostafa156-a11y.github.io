@@ -55,21 +55,33 @@
       return p;
     }
 
-    function openSub() {
-      if (!locked()) return false;
-      var m = $('xMP');
-      if (m && m.classList.contains('on')) { var x = $('xMC'); if (x) x.click(); }
+    /* محاولة واحدة: دوسة على عنصر مخفي جوه زر «الملازم» → lock-gate بيعترضها ويفتح الشيت.
+       لو القفل لسه مش مسلّح (بيقفل بعد ثانية أو اتنين من فتح التطبيق) بنعيد المحاولة شوية. */
+    function tryOnce() {
       var p = probe();
       if (p) {
         try { p.click(); } catch (e) {}
         if ($('lockSheet')) return true;
       }
-      /* احتياطي: نفس فكرة الطالب — دوسة على «الملازم» */
-      var nf = $('navFiles');
-      if (nf) {
-        try { nf.click(); } catch (e) {}
-        if ($('lockSheet')) return true;
+      if (locked()) {
+        var nf = $('navFiles');
+        if (nf) {
+          try { nf.click(); } catch (e) {}
+          if ($('lockSheet')) return true;
+        }
       }
+      return false;
+    }
+
+    function openSub() {
+      var m = $('xMP');
+      if (m && m.classList.contains('on')) { var x = $('xMC'); if (x) x.click(); }
+      if (tryOnce()) return true;
+      var tries = 0;
+      var t = setInterval(function () {
+        tries++;
+        if (tryOnce() || tries >= 8) clearInterval(t);
+      }, 250);
       return false;
     }
 
@@ -118,9 +130,16 @@
       }
     }
 
+    /* لما قائمة «المزيد» تتفتح، القائمة بتتبني من جديد — بنعيد الخانة على طول */
+    function menuOpened() {
+      tick();
+      [60, 200, 500, 900].forEach(function (d) { setTimeout(tick, d); });
+    }
+
     document.addEventListener('click', function (e) {
       var t = e.target;
       if (!t || !t.closest) return;
+      if (t.closest('#xMP') || (t.getAttribute && t.getAttribute('aria-label') === 'المزيد')) menuOpened();
       if (!t.closest('#notSubPill')) return;
       e.preventDefault(); e.stopPropagation();
       openSub();
@@ -183,7 +202,7 @@
           tmr = setTimeout(function () { tmr = null; tick(); }, 150);
         }).observe(document.body, { childList: true, subtree: true });
       } catch (e) {}
-      setInterval(tick, 1500);
+      setInterval(tick, 500);
     }
 
     window.__g35open = openSub;
