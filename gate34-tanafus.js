@@ -406,6 +406,11 @@
       catch(err){ pr = Promise.reject(err); }
       Promise.resolve(pr).then(function(r){
         var d = r && r.data;
+        if(d && d.r === 'not_open'){
+          var b2 = $('tanNext'); b2.disabled = false; b2.textContent = 'سلّم الامتحان';
+          $('tanBody').innerHTML = '<div id="tanWait"><div class="big">لسه الميعاد ما جاش</div><div class="s">التسليم مفتوح من الساعة ٦:٣٠<br>حاول تاني بعد كده.</div></div>';
+          return;
+        }
         if(d && d.r === 'done'){ result({ score: d.score, total: d.total, at: new Date().toISOString() }); mountTile(); return; }
         if(!d || d.r !== 'ok'){
           b.disabled = false; b.textContent = 'سلّم الامتحان';
