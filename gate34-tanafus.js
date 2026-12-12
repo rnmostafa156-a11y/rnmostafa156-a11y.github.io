@@ -214,7 +214,7 @@
   "s": "التغذية"
  },
  {
-  "q": "After the laboratory results are reviewed, the physician will ______ a diagnosis.",
+  "q": "The physician will ________ a diagnosis after tests.",
   "o": [
    "make",
    "do",
