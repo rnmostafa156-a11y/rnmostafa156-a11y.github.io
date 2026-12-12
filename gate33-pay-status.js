@@ -1,0 +1,251 @@
+/* gate33-pay-status.js
+   قسم «المدفوعات» جوه لوحة الأدمن (قائمة المزيد): قائمة الحسابات + علامة ✅/⏳ + ملخص + تاريخ آخر دفعة.
+   المفتاح = اليوزر الفريد (u:<user>)، والحسابات من غير يوزر مفتاحها n:<الاسم الظاهر>.
+   ملف مستقل: مفيش أي تعديل على أي ملف قديم.
+   الإلغاء = امسح سطر <script src="gate33-pay-status.js"> من index.html.
+   محتاج جدول ودالتين في الداتابيز (gate33-pay-status.sql) — من غيرهم القسم بيقول «مش متاح». */
+(function () {
+  'use strict';
+  try {
+    if (window.__gate33) return;
+    window.__gate33 = 1;
+
+    var PAID = '✅ مدفوع';
+    var DUE  = '⏳ لسه';
+    var TAB_TXT = '💰 المدفوعات';
+    var BADGE_CSS = 'flex:none;width:auto;margin:0 0 0 6px;padding:3px 9px;font-size:.72rem;' +
+                    'align-self:center;cursor:pointer;border:none;font-family:inherit;line-height:1.6';
+
+    var map = {};          // handle -> {paid, paid_at}
+    var allRows = null;    // كل الحسابات من admin_acct_list
+    var loaded = false, loading = false, namesLoaded = false;
+
+    function $(id) { return document.getElementById(id); }
+    function txt(el) { return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+    /* نفس عميل التطبيق: app1.js بيعرّفه const sb (مش على window) */
+    function client() {
+      try { if (typeof sb !== 'undefined' && sb) return sb; } catch (e) {}
+      try { return window.sb || null; } catch (e) { return null; }
+    }
+    function callRpc(n, a) {
+      var c = client();
+      if (!c) return Promise.resolve({ data: null, error: { message: 'no client' } });
+      return Promise.resolve(c.rpc(n, a || {})).then(function (r) { return r || {}; }, function (e) { return { error: e }; });
+    }
+    function arDate(t) {
+      if (!t) return '';
+      try { return new Date(t).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }); } catch (e) { return ''; }
+    }
+    function handleOf(row) {
+      if (!row) return '';
+      var u = row.user ? String(row.user).trim().toLowerCase() : '';
+      if (u) return 'u:' + u;
+      var n = row.nick ? String(row.nick).trim() : '';
+      return n ? 'n:' + n : '';
+    }
+
+    /* ---------- البيانات ---------- */
+    function loadNames(cb) {
+      if (namesLoaded) { if (cb) cb(); return; }
+      namesLoaded = true;
+      callRpc('admin_acct_list').then(function (r) {
+        var d = r && r.data;
+        if (!Array.isArray(d)) { namesLoaded = false; return; }
+        allRows = d;
+        renderPay();
+        if (cb) cb();
+      }, function () { namesLoaded = false; });
+    }
+    function load(force) {
+      if (loading) return Promise.resolve();
+      if (loaded && !force) return Promise.resolve();
+      loading = true;
+      return callRpc('pay_list').then(function (r) {
+        loading = false;
+        var d = r && r.data;
+        if (!d || d.denied) { renderPay(); return; }     // الدالة لسه مش موجودة أو مش أدمن
+        map = {};
+        (Array.isArray(d) ? d : []).forEach(function (x) {
+          if (x && x.handle) map[String(x.handle).toLowerCase()] = { paid: !!x.paid, paid_at: x.paid_at || null };
+        });
+        loaded = true;
+        renderPay();
+      }, function () { loading = false; renderPay(); });
+    }
+
+    function toggle(handle, nick, btn) {
+      var now = !(map[handle] && map[handle].paid);
+      if (btn) btn.disabled = true;
+      return callRpc('pay_set', { p_handle: handle, p_paid: now, p_nick: nick }).then(function (r) {
+        if (btn) btn.disabled = false;
+        var d = r && r.data;
+        if (!d || d.denied || d.r !== 'ok') return;
+        map[handle] = { paid: now, paid_at: d.paid_at || (now ? new Date().toISOString() : null) };
+        renderPay();
+      }, function () { if (btn) btn.disabled = false; });
+    }
+
+    function summaryText() {
+      var rows = allRows || [];
+      var paid = 0, last = null;
+      rows.forEach(function (r) {
+        var st = map[handleOf(r)];
+        if (st && st.paid) { paid++; if (st.paid_at && (!last || st.paid_at > last)) last = st.paid_at; }
+      });
+      return 'مدفوع: ' + paid + ' — لسه: ' + (rows.length - paid) + (last ? ' — آخر دفعة: ' + arDate(last) : '');
+    }
+
+    /* ---------- القسم ---------- */
+    /* ستايل صغير: نفس شكل صفوف قائمة الحسابات + إخفاء باقي الكروت لما قسم المدفوعات مفتوح */
+    function addCss() {
+      if ($('g33Style')) return;
+      var st = document.createElement('style');
+      st.id = 'g33Style';
+      st.textContent = [
+        '#adminScreen[data-tab="pay"] > .card:not(#payCard){display:none!important}',
+        '#payCard .it{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;',
+        'background:rgba(255,255,255,.06);border:1px solid rgba(196,181,253,.22);margin-bottom:8px;color:#f5f3ff}',
+        '#payCard .it .av{flex:0 0 auto;width:38px;height:38px;border-radius:12px;',
+        'background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;display:flex;align-items:center;',
+        'justify-content:center;font-weight:800;font-size:1rem}',
+        '#payCard .it .nm{flex:1 1 auto;min-width:0}',
+        '#payCard .it .nm b{display:block;font-size:.95rem;line-height:1.5}',
+        '#payCard .it .nm small{display:block;font-size:.74rem;color:#c4b5fd;line-height:1.6}'
+      ].join('');
+      document.head.appendChild(st);
+    }
+
+    function ensureCard() {
+      var scr = $('adminScreen'); if (!scr) return null;
+      var card = $('payCard');
+      if (card) return card;
+      card = document.createElement('div');
+      card.className = 'card';
+      card.id = 'payCard';
+      card.setAttribute('data-grp', 'pay');
+      card.innerHTML = '<h3 class="sec">💰 المدفوعات</h3>' +
+        '<div class="sub" id="paySum" style="margin:0 2px 10px;font-size:.85rem;color:#fde68a"></div>' +
+        '<div id="payList"></div>';
+      var first = scr.querySelector('.card');
+      if (first && first.parentNode) first.parentNode.insertBefore(card, first);
+      else scr.appendChild(card);
+      return card;
+    }
+
+    function renderPay() {
+      addCss();
+      var card = ensureCard(); if (!card) return;
+      var sum = $('paySum');
+      if (sum) {
+        var s = allRows ? summaryText() : 'بحمّل...';
+        if (txt(sum) !== s) sum.textContent = s;
+      }
+      var L = $('payList'); if (!L || !allRows) return;
+      var sig = allRows.map(function (r) { var st = map[handleOf(r)]; return handleOf(r) + (st && st.paid ? '1' : '0'); }).join('|');
+      if (L.getAttribute('data-sig') === sig) return;
+      L.setAttribute('data-sig', sig);
+      L.textContent = '';
+      allRows.forEach(function (r) {
+        var handle = handleOf(r); if (!handle) return;
+        var st = map[handle] || { paid: false };
+        var it = document.createElement('div');
+        it.className = 'it';
+        it.setAttribute('data-g33row', handle);
+        var av = document.createElement('div'); av.className = 'av'; av.textContent = (r.nick || '?').trim().charAt(0);
+        var nm = document.createElement('div'); nm.className = 'nm';
+        var b = document.createElement('b'); b.textContent = r.nick || '—';
+        var u = document.createElement('small'); u.className = 'u'; u.textContent = r.user ? '@' + r.user : '—';
+        nm.appendChild(b); nm.appendChild(document.createTextNode(' ')); nm.appendChild(u);
+        if (st.paid && st.paid_at) {
+          var d = document.createElement('small');
+          d.setAttribute('style', 'display:block;margin-top:2px;color:#a7f3d0');
+          d.textContent = 'آخر دفعة: ' + arDate(st.paid_at);
+          nm.appendChild(d);
+        }
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'accTag ' + (st.paid ? 'ok' : 'no');
+        btn.setAttribute('style', BADGE_CSS);
+        btn.title = 'دوس لتبديل حالة الدفع';
+        btn.textContent = st.paid ? PAID : DUE;
+        btn.onclick = function (ev) { if (ev) { ev.preventDefault(); ev.stopPropagation(); } toggle(handle, r.nick || '', btn); };
+        it.appendChild(av); it.appendChild(nm); it.appendChild(btn);
+        L.appendChild(it);
+      });
+    }
+
+    /* ---------- التنقل ---------- */
+    function openPay() {
+      ensureCard();
+      var scr = $('adminScreen');
+      if (scr) {
+        scr.setAttribute('data-tab', 'pay');
+        var tabs = $('adminTabs');
+        if (tabs) [].forEach.call(tabs.children, function (x) { x.classList.toggle('on', x.getAttribute('data-t') === 'pay'); });
+        try { window.scrollTo(0, 0); } catch (e) {}
+      }
+      renderPay();
+      loadNames(function () { renderPay(); });
+      load(false);
+    }
+
+    function ensureNav() {
+      var tabs = $('adminTabs');
+      if (tabs && !tabs.querySelector('button[data-t="pay"]')) {
+        var b = document.createElement('button');
+        b.setAttribute('data-t', 'pay');
+        b.textContent = TAB_TXT;
+        b.onclick = function () { openPay(); };
+        tabs.appendChild(b);
+      }
+      var ls = document.querySelector('#admDr .ls');
+      if (ls && !ls.querySelector('[data-t="pay"]')) {
+        var gh = document.createElement('div'); gh.className = 'grp'; gh.textContent = 'الفلوس';
+        var it = document.createElement('button');
+        it.type = 'button'; it.className = 'it'; it.setAttribute('data-t', 'pay');
+        var ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = '💰';
+        var lb = document.createElement('span'); lb.className = 'lb'; lb.textContent = 'المدفوعات';
+        it.appendChild(ic); it.appendChild(lb);
+        it.onclick = function () {
+          openPay();
+          var bk = $('admBk'); if (bk && bk.onclick) bk.onclick({ target: bk });
+        };
+        var kids = [].slice.call(ls.children);
+        var at = -1, inGroup = false;
+        for (var i = 0; i < kids.length; i++) {
+          if (kids[i].classList.contains('grp')) {
+            if (inGroup) { at = i; break; }
+            inGroup = (txt(kids[i]) === 'الطلاب');
+          }
+          if (inGroup) at = i + 1;
+        }
+        if (at >= 0 && at <= kids.length) {
+          var ref = kids[at] || null;
+          ls.insertBefore(gh, ref);
+          ls.insertBefore(it, ref);
+        } else {
+          ls.appendChild(gh); ls.appendChild(it);
+        }
+      }
+    }
+
+    /* ---------- التشغيل ---------- */
+    var t = null;
+    function schedule() { clearTimeout(t); t = setTimeout(function () { try { ensureNav(); } catch (e) {} }, 150); }
+    try {
+      new MutationObserver(function () { if ($('adminScreen')) schedule(); })
+        .observe(document.documentElement, { childList: true, subtree: true });
+    } catch (e) {}
+
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      var scr = $('adminScreen');
+      if (scr && !scr.classList.contains('hidden')) {
+        ensureNav();
+        if ($('adminScreen').getAttribute('data-tab') === 'pay') { loadNames(); load(false); renderPay(); }
+      }
+      if (tries > 60) clearInterval(iv);
+    }, 500);
+  } catch (e) { /* أي خطأ: منعملش حاجة، اللوحة بتفضل زي ما هي */ }
+})();
