@@ -225,7 +225,7 @@
   "s": "English"
  }
 ];
-    var EXAM_AT = '';   /* ميعاد الامتحان — فاضي = لسه ما اتحددش. مثال: '2026-12-13T20:00:00+02:00' */
+    var EXAM_AT = '2026-12-12T18:30:00+02:00';   /* ميعاد الامتحان (توقيت القاهرة). فاضي = لسه ما اتحددش */
     var LS = window.localStorage, KEY = 'ttt_tanafus_v1';
     var AR = ['أ','ب','ج','د'];
     function $(id){ return document.getElementById(id); }
@@ -307,10 +307,21 @@
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'subj';
       b.innerHTML = '<div class="t">🎁 ' + esc(ex.title) + '</div>'
-        + '<div class="m">' + esc(ex.sub) + (started() ? '' : ' · الميعاد لسه مجاش') + '</div>'
+        + '<div class="m">' + esc(ex.sub) + '<span class="tanWhen">' + whenText() + '</span></div>'
         + '<div class="bar"><i style="width:0%"></i></div>';
       b.addEventListener('click', function(){ openExam(); });
       return b;
+    }
+
+    function whenText(){
+      if(started()) return '';
+      if(hasDate()) return ' · يبدأ بعد ' + left();
+      return ' · الميعاد لسه مجاش';
+    }
+
+    function refreshWhen(){
+      var els = document.querySelectorAll('.tanWhen');
+      for(var i = 0; i < els.length; i++){ els[i].textContent = whenText(); }
     }
 
     function mountTile(){
@@ -598,6 +609,7 @@
       subCheck(); setTimeout(subCheck, 1500); setTimeout(subCheck, 4000); setInterval(subCheck, 5 * 60 * 1000);
       bigLocks(); setTimeout(bigLocks, 800); setTimeout(bigLocks, 2000); setInterval(bigLocks, 1200);
       setInterval(mountTile, 1500);
+      setInterval(refreshWhen, 1000);
       try{
         var fq = document.getElementById('quizScreen');
         if(fq) new MutationObserver(function(){ bigLocks(); }).observe(fq, {childList: true, subtree: true});
