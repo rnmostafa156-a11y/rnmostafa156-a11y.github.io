@@ -340,7 +340,8 @@
       if(!grid || grid.querySelector('#tanSubj')) return true;
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'subj'; b.id = 'tanSubj';
-      b.innerHTML = '<div class="t">🔥 تنافس</div><div class="m">' + arNum(EXAMS.length) + ' امتحان · ٢٠ سؤال</div>'
+      b.innerHTML = '<div class="t">🔥 تنافس</div><div class="m">' + arNum(EXAMS.length) + ' امتحان · ٢٠ سؤال'
+        + '<span class="tanWhen">' + whenText() + '</span></div>'
         + '<div class="bar"><i style="width:0%"></i></div>';
       b.addEventListener('click', examsPage);
       grid.insertBefore(b, grid.firstChild);
@@ -505,7 +506,7 @@
         $('tanFoot').style.display = 'none';
         $('tanBody').innerHTML = hasDate()
           ? '<div id="tanWait"><div class="big">لسه الميعاد ما جاش</div><div class="s">تنافس يبدأ الساعة '
-            + arNum(new Date(startAt()).getHours()) + ':' + ('0' + new Date(startAt()).getMinutes()).slice(-2)
+            + arNum(new Date(startAt()).getHours()) + ':' + arNum(('0' + new Date(startAt()).getMinutes()).slice(-2))
             + '<br>استنى العد التنازلي في قسم الأسئلة.</div></div>'
           : '<div id="tanWait"><div class="big">لسه مفيش ميعاد</div><div class="s">الميعاد هيتعلن قريب<br>تابع التطبيق.</div></div>';
         return;
