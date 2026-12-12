@@ -235,6 +235,8 @@
     function hasDate(){ return !!EXAM_AT && !isNaN(new Date(EXAM_AT).getTime()); }
     function startAt(){ return new Date(EXAM_AT).getTime(); }
     function started(){ return hasDate() && Date.now() >= startAt(); }
+    var srv = { known: false, open: false };
+    function isOpen(){ return srv.known ? srv.open : started(); }
     function left(){ var d = startAt() - Date.now(); if(d < 0) d = 0; var h = Math.floor(d/3600000), m = Math.floor(d%3600000/60000), s = Math.floor(d%60000/1000);
       return (h>0 ? arNum(h)+' س ' : '') + arNum(m) + ' د ' + arNum(s) + ' ث'; }
 
@@ -501,13 +503,17 @@
       catch(e){ pr = Promise.resolve(null); }
       Promise.resolve(pr).then(function(r){
         var d = r && r.data;
+        if(d && d.opens_at){
+          srv.known = true;
+          srv.open = new Date(d.server_now || Date.now()).getTime() >= new Date(d.opens_at).getTime();
+        }
         if(d && d.done){ result({ score: d.score, total: d.total, at: d.at }); return; }
         afterCheck();
       }, function(){ afterCheck(); });
     }
 
     function afterCheck(){
-      if(!started()){
+      if(!isOpen()){
         $('tanFoot').style.display = 'none';
         $('tanBody').innerHTML = hasDate()
           ? '<div id="tanWait"><div class="big">لسه الميعاد ما جاش</div><div class="s">تنافس يبدأ الساعة '
