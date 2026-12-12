@@ -221,7 +221,7 @@
    "create",
    "give"
   ],
-  "a": 3,
+  "a": 0,
   "s": "English"
  }
 ];
@@ -482,10 +482,11 @@
       submitExam();
     }
 
+    var EXFIX = { 20: 'The fixed collocation is make a diagnosis: the physician makes a diagnosis after the tests. Do and create are not used with diagnosis, and give a diagnosis is not the standard medical collocation.' };
     function explain(arr, cb){
       var pr;
       try{ pr = sb.rpc('tanafus_explain', { p_answers: arr }); }catch(e){ pr = Promise.resolve(null); }
-      Promise.resolve(pr).then(function(r){ var d = r && r.data; cb(d && d.length ? d : []); },
+      Promise.resolve(pr).then(function(r){ var d = r && r.data; cb((d && d.length ? d : []).map(function(x){ return EXFIX[+x.n] ? { n: x.n, e: EXFIX[+x.n] } : x; })); },
         function(){ cb([]); });
     }
 
