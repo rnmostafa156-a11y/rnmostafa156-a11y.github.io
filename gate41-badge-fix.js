@@ -38,9 +38,9 @@
     if (!p) return;
     if (chatOpen()) {
       p.style.setProperty('top', '6px', 'important');
-      p.style.setProperty('right', '8px', 'important');
-      p.style.setProperty('left', 'auto', 'important');
-      p.style.setProperty('max-width', '98px', 'important');
+      p.style.setProperty('left', '56px', 'important');
+      p.style.setProperty('right', 'auto', 'important');
+      p.style.setProperty('max-width', '108px', 'important');
     } else {
       p.style.setProperty('top', '8px', 'important');
       p.style.setProperty('left', '44px', 'important');
