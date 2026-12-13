@@ -20,6 +20,8 @@
     var RETRIES = 1;          /* إعادة محاولة للقراءة بس */
     var CARD_AFTER = 12000;   /* بعد كام ملي ثانية نطلّع الكارت لو الشاشة فاضية */
     var RETRY_DELAY = 1500;
+    var RETRY_BUDGET = 12;    /* أقصى عدد إعادات لكل فتحة للتطبيق، عشان وقت العطل منضاعفش الحمل على السيرفر */
+    var retriesLeft = RETRY_BUDGET;
 
     var origFetch = window.fetch;
     if (!origFetch) return;
@@ -51,7 +53,8 @@
         if (timer) clearTimeout(timer);
         /* إعادة محاولة: قراءة بس، وفشل شبكة مش مهلة، ومفيش إلغاء من التطبيق */
         var abortedByApp = !!(external && external.aborted);
-        if (left > 0 && isRead && !timedOut && !abortedByApp) {
+        if (left > 0 && isRead && !timedOut && !abortedByApp && retriesLeft > 0) {
+          retriesLeft--;
           return new Promise(function (res) { setTimeout(res, RETRY_DELAY); })
             .then(function () { return attempt(input, init, left - 1, isRead); });
         }
