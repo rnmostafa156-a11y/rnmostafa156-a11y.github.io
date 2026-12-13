@@ -26,7 +26,12 @@
     var origFetch = window.fetch;
     if (!origFetch) return;
 
-    function isServer(url) { return String(url || '').indexOf(HOST) !== -1; }
+    /* المهلة على طلبات البيانات بس (rest). رفع الملفات (storage) بيفضل زي ما هو
+       عشان ملف كبير على نت بطيء ما يتقطعش في النص. */
+    function isServer(url) {
+      var u = String(url || '');
+      return u.indexOf(HOST) !== -1 && u.indexOf('/rest/v1/') !== -1;
+    }
 
     function attempt(input, init, left, isRead) {
       var ctrl = null, timer = null, timedOut = false;
