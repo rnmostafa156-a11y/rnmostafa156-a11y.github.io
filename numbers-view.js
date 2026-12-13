@@ -204,9 +204,10 @@
       });
     }
 
+    var BOARD_TTL = 10000;   /* بعد كل إجابة بنحدّث أرقام الكارت لو عدّى ١٠ ثواني، عشان الطالب يشوف نتيجته بسرعة */
     try {
       window.loadQuizBoard = function () {
-        var stale = (Date.now() - fetchedAt) > TTL;
+        var stale = (Date.now() - fetchedAt) > BOARD_TTL;
         if (MAP) {
           try { renderQuizBoard(); } catch (e) {}
           try { renderRank(); } catch (e) {}
