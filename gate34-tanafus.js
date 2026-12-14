@@ -494,7 +494,7 @@
       $('tanFoot').style.display = 'none';
       $('tanBody').innerHTML = '<div id="tanRes"><div class="lbl">درجتك في تنافس</div><div class="big">' + arNum(rec.score) + ' / ' + arNum(rec.total || QS.length) + '</div>'
         + '<div class="msg">' + (rec.score === (rec.total || QS.length)
-            ? '🎉 مبروك! حلّيت العشرين كلهم صح.<br>كلّم الأدمن على تلجرام <b>@mostafa152006</b> وابعتله صورة الشاشة دي + اسمك، وهتستلم هديتك 🎁'
+            ? '🎉 مبروك! حلّيت العشرين كلهم صح.<br>كلّم الأدمن على تلجرام <b>@togethertothetop12</b> وابعتله صورة الشاشة دي + اسمك، وهتستلم هديتك 🎁'
             : 'شكراً لمشاركتك في تنافس 🔥<br>محاولة واحدة لكل جهاز، والهدية لللي بيحل العشرين كلهم صح.') + '</div>'
         + ((wrong && wrong.length) ? '<div id="tanExpl">' + wrong.map(function(x){
             return '<div class="tnEx"><div class="tnExH">سؤال ' + arNum(x.n) + '</div><div class="tnExB">' + esc(x.e || '') + '</div></div>';
