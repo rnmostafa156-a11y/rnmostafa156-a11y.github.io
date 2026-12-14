@@ -25,6 +25,7 @@
     var FOOT   = 'كل اللي بينزل على التطبيق صنع بواسطة مصطفى ياسر.';
 
     var CARD = 'g45Card';
+    var SUBCARD = 'g45Sub';
     var HELP = 'helpScreen';
 
     function $(id) { return document.getElementById(id); }
@@ -35,7 +36,7 @@
       s.id = 'g45Style';
       s.textContent = [
         /* كارت gate26 القديم بيتخبى (الأرقام القديمة) من غير ما يتمسح */
-        '#' + HELP + '>.card:not(#' + CARD + '){display:none!important}',
+        '#' + HELP + '>.card:not(#' + CARD + '):not(#' + SUBCARD + '){display:none!important}',
         '#' + HELP + '{width:100%;max-width:480px;padding-bottom:96px}',
         '#' + CARD + '{margin-top:2px}',
         '#' + CARD + ' h3{margin:0 0 12px!important;font-size:1.05rem!important;line-height:1.8;text-align:center}',
@@ -64,6 +65,28 @@
         'html.xl ' + '#' + CARD + ' .g45line{color:#1e1b4b!important}',
         'html.xl ' + '#' + CARD + ' .g45warn{background:#fff1f2!important;border-color:#fda4af!important;color:#9f1239!important}',
         'html.xl ' + '#' + CARD + ' .g45foot{color:#5b21b6!important;border-color:#ddd6fe!important}',
+        '#' + SUBCARD + '{margin-top:2px;margin-bottom:12px}',
+        '#' + SUBCARD + ' .g45subhead{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 10px}',
+        '#' + SUBCARD + ' .g45ico{width:26px;height:26px;border-radius:9px;display:inline-flex;align-items:center;',
+        'justify-content:center;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1e1b4b;font-size:.95rem;',
+        'font-weight:900;line-height:1;box-shadow:0 4px 12px rgba(245,158,11,.35)}',
+        '#' + SUBCARD + ' .g45subhead h3{margin:0!important;font-size:1.05rem!important;text-align:center}',
+        '#' + SUBCARD + ' .g45price{text-align:center;margin:0 0 12px;line-height:1.15;color:#fde68a}',
+        '#' + SUBCARD + ' .g45amt{font-size:2.1rem;font-weight:900;letter-spacing:.5px;direction:ltr;unicode-bidi:isolate}',
+        '#' + SUBCARD + ' .g45cur{font-size:1rem;font-weight:800;margin:0 7px;opacity:.9}',
+        '#' + SUBCARD + ' .g45chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 14px}',
+        '#' + SUBCARD + ' .g45chip{display:inline-block;padding:6px 13px;border-radius:999px;font-size:.85rem;',
+        'font-weight:800;color:#fde68a;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.45)}',
+        '#' + SUBCARD + ' .g45steps{margin:0 0 14px;padding:0 18px 0 0;list-style:none;counter-reset:g45s}',
+        '#' + SUBCARD + ' .g45steps li{counter-increment:g45s;position:relative;padding:0 34px 10px 0;font-size:.95rem;line-height:1.8}',
+        '#' + SUBCARD + ' .g45steps li:before{content:counter(g45s);position:absolute;right:0;top:2px;width:24px;height:24px;',
+        'border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-size:.8rem;font-weight:800;',
+        'display:flex;align-items:center;justify-content:center}',
+        '#' + SUBCARD + ' .g45pay{display:block;width:100%!important;margin:0;padding:14px;border:0;border-radius:14px;',
+        'font-family:inherit;font-weight:800;font-size:1rem;color:#1e1b4b;cursor:pointer;',
+        'background:linear-gradient(135deg,#fbbf24,#f59e0b);box-shadow:0 6px 18px rgba(245,158,11,.4)}',
+        'html.xl ' + '#' + SUBCARD + ' .g45price{color:#92400e!important}',
+        'html.xl ' + '#' + SUBCARD + ' .g45chip{background:#fffbeb!important;border-color:#fcd34d!important;color:#92400e!important}',
         '@media (max-width:400px){',
         '#' + CARD + ' .g45val{font-size:.9rem}',
         '#' + CARD + ' .g45btn{min-width:78px;padding:10px 10px;font-size:.86rem}',
@@ -160,11 +183,100 @@
       card.appendChild(el('p', 'g45foot', FOOT));
 
       hs.appendChild(card);
+      buildSub(hs);
       return true;
     }
 
+    /* ===== بلوك الاشتراك: السعر والمدة والأرقام من lock_config وقت العرض ===== */
+    var subBuilt = false, subTries = 0;
+
+    function fillSub(cfg) {
+      if (!cfg) return;
+      var amt = $('g45Amt'), cur = $('g45Cur'), chips = $('g45Chips');
+      var hasPrice = !!cfg.price_egp;
+      if (amt) { amt.textContent = hasPrice ? String(cfg.price_egp) : ''; amt.style.display = hasPrice ? '' : 'none'; }
+      if (cur) cur.style.display = hasPrice ? '' : 'none';
+      if (chips) {
+        chips.textContent = '';
+        if (cfg.days) chips.appendChild(el('span', 'g45chip', cfg.days + ' يوم'));
+        chips.appendChild(el('span', 'g45chip', 'كل المواد والأسئلة'));
+      }
+    }
+
+    function loadSub() {
+      if (subBuilt || subTries >= 5) return;
+      var c = null;
+      try { if (typeof sb !== 'undefined' && sb && sb.rpc) c = sb; } catch (e) {}
+      if (!c) return;
+      subTries++;
+      try {
+        Promise.resolve(c.rpc('lock_config', {})).then(function (r) {
+          var cfg = r && r.data;
+          if (cfg && (cfg.price_egp || cfg.days)) { subBuilt = true; fillSub(cfg); }
+        }, function () {});
+      } catch (e) {}
+    }
+
+    function openLock() {
+      try {
+        if (typeof window.__lockOpen === 'function') { window.__lockOpen(); return; }
+      } catch (e) {}
+      var msg = $('g45SubMsg');
+      if (msg) { msg.style.display = ''; msg.textContent = 'افتح التطبيق من نفس الجهاز وجرّب تاني.'; }
+    }
+
+    function buildSub(hs) {
+      if ($(SUBCARD)) return;
+      var card = el('div', 'card');
+      card.id = SUBCARD;
+
+      var head = el('div', 'g45subhead');
+      head.appendChild(el('span', 'g45ico', '\u2605'));
+      head.appendChild(el('h3', 'sec', 'الاشتراك'));
+      card.appendChild(head);
+
+      var price = el('div', 'g45price');
+      var amt = el('span', 'g45amt', '');
+      amt.id = 'g45Amt';
+      var cur = el('span', 'g45cur', 'جنيه');
+      cur.id = 'g45Cur';
+      amt.style.display = 'none';
+      cur.style.display = 'none';
+      price.appendChild(amt);
+      price.appendChild(cur);
+      card.appendChild(price);
+
+      var chips = el('div', 'g45chips');
+      chips.id = 'g45Chips';
+      card.appendChild(chips);
+
+      var ol = el('ol', 'g45steps');
+      ol.appendChild(el('li', null, 'حوّل على محفظة الكاش (الرقم تحت)'));
+      ol.appendChild(el('li', null, 'ابعت سكرين التحويل على واتس أو تليجرام'));
+      ol.appendChild(el('li', null, 'تستلم كود التفعيل'));
+      card.appendChild(ol);
+
+      var btn = el('button', 'g45pay', 'فعّل رمزك');
+      btn.type = 'button';
+      btn.id = 'g45Pay';
+      btn.addEventListener('click', openLock);
+      card.appendChild(btn);
+
+      var msg = el('div', 'g45line');
+      msg.id = 'g45SubMsg';
+      msg.style.display = 'none';
+      msg.style.marginTop = '8px';
+      msg.style.textAlign = 'center';
+      card.appendChild(msg);
+
+      var contact = $(CARD);
+      if (contact && contact.parentNode === hs) hs.insertBefore(card, contact);
+      else hs.appendChild(card);
+      loadSub();
+    }
+
     function tick() {
-      try { css(); build(); } catch (e) {}
+      try { css(); build(); loadSub(); } catch (e) {}
     }
 
     tick();

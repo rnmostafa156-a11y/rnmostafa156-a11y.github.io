@@ -193,6 +193,7 @@ try{
     $('lockSub').onclick = subView;
     setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 220);
   }
+  window.__lockOpen = openSheet;   /* تصدير بس: عشان تاب المساعدة يقدر يفتح نفس الشاشة */
   function subView(){
     var o = $('lockSheet'); if(!o) return;
     var p = cfg.price_egp || 30, dd = cfg.days || 15;

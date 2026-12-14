@@ -33,7 +33,8 @@
         '#bottomNav button{flex:1 1 0!important;min-width:0!important;max-width:none!important;' +
           'font-size:.66rem!important;padding:6px 1px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
         '#bottomNav button .ic{width:21px!important;height:21px!important}',
-        '#bottomNav #' + BTN_ID + '{flex:1 1 0!important}',
+        '#bottomNav #' + BTN_ID + '{flex:1.15 1 0!important;font-size:.5rem!important;line-height:1.1!important;'
+          + 'letter-spacing:-.1px;white-space:normal!important;text-overflow:clip!important;overflow:visible!important}',
         '#' + HELP_ID + '{width:100%;max-width:480px;padding-bottom:90px}',
         '#' + HELP_ID + ' .g26row{display:flex;align-items:center;justify-content:space-between;gap:10px;' +
           'padding:12px 14px;margin-bottom:10px;border-radius:16px;background:rgba(255,255,255,.07);' +
@@ -110,7 +111,7 @@
       b.id = BTN_ID;
       b.type = 'button';
       b.innerHTML = ICON;
-      b.appendChild(document.createTextNode('المساعدة'));
+      b.appendChild(document.createTextNode('المساعدة والاشتراك'));
       b.onclick = function (ev) {
         if (ev && ev.preventDefault) ev.preventDefault();
         openHelp();
