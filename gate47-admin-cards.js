@@ -53,7 +53,17 @@
         '#adminScreen>.card{margin:0 0 12px!important;position:relative;z-index:1}',
         '#adminScreen>.card:last-child{margin-bottom:96px!important}',
         /* الكروت المخفية متاخدش مساحة */
-        '#adminScreen>.card[data-g47="off"]{display:none!important}'
+        '#adminScreen>.card[data-g47="off"]{display:none!important}',
+        /* #adminScreen مكتوب مرتين عن قصد: كارت الحسابات عنده قاعدة display:block!important
+           من gate18 بـidين، فمحتاجين نفس القوة عشان الإخفاء يكسب */
+        '#adminScreen#adminScreen[data-tab="camps"] .card[data-grp]:not([data-grp="camps"]),'+
+        '#adminScreen#adminScreen[data-tab="stats"] .card[data-grp]:not([data-grp="stats"]),'+
+        '#adminScreen#adminScreen[data-tab="quiz"] .card[data-grp]:not([data-grp="quiz"]),'+
+        '#adminScreen#adminScreen[data-tab="files"] .card[data-grp]:not([data-grp="files"]),'+
+        '#adminScreen#adminScreen[data-tab="notes"] .card[data-grp]:not([data-grp="notes"]),'+
+        '#adminScreen#adminScreen[data-tab="fb"] .card[data-grp]:not([data-grp="fb"]),'+
+        '#adminScreen#adminScreen[data-tab="acc"] .card[data-grp]:not([data-grp="acc"]),'+
+        '#adminScreen#adminScreen[data-tab="pay"] .card[data-grp]:not([data-grp="pay"]){display:none!important}'
       ].join('');
       document.head.appendChild(s);
     }
@@ -63,7 +73,7 @@
     function mark() {
       var scr = document.getElementById('adminScreen');
       if (!scr) return;
-      var kids = scr.children;
+      var kids = scr.querySelectorAll('.card');
       for (var i = 0; i < kids.length; i++) {
         var c = kids[i];
         if (!c.classList || !c.classList.contains('card')) continue;
