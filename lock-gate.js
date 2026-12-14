@@ -175,7 +175,6 @@ try{
       + '<div class="err" id="lockErr"></div>'
       + '<button class="b go" id="lockGo" type="button">فعّل الرمز</button>'
       + '<button class="b sub2" id="lockSub" type="button">اشترك الآن</button>'
-      + '<div class="foot">مسموح بجهازين للحساب</div>'
       + '</div>';
     var inp = $('lockCode');
     inp.oninput = function(){
