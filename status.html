@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حالة التطبيق — Together To The Top</title>
+<meta name="theme-color" content="#1b1245">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/IMG-20261128-WA0317.jpg">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  body{min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,#2b1f6b 0%,#150f38 45%,#0d0a26 100%);
+       color:#f5f3ff;display:flex;flex-direction:column;align-items:center;padding:22px 16px 34px}
+  .brand{display:flex;align-items:center;gap:10px;margin:4px 0 18px}
+  .brand img{width:46px;height:46px;border-radius:13px;border:2px solid #fbbf24;box-shadow:0 4px 14px rgba(251,191,36,.28)}
+  .brand h1{font-size:1.05rem;font-weight:800;letter-spacing:.2px}
+  .brand span{display:block;font-size:.72rem;color:#c4b5fd;font-weight:600;margin-top:2px}
+  .card{width:100%;max-width:440px;background:rgba(255,255,255,.06);border:1px solid rgba(196,181,253,.22);
+        border-radius:20px;padding:20px 18px;backdrop-filter:blur(6px);box-shadow:0 10px 30px rgba(0,0,0,.28)}
+  .pill{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 14px;border-radius:16px;
+        font-size:1.45rem;font-weight:900;letter-spacing:.3px;transition:background .3s,color .3s}
+  .dot{width:13px;height:13px;border-radius:50%;flex:none;box-shadow:0 0 0 4px rgba(255,255,255,.07)}
+  .ok{background:rgba(16,185,129,.16);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
+  .ok .dot{background:#34d399;animation:pulse 1.8s infinite}
+  .slow{background:rgba(251,191,36,.15);color:#fcd34d;border:1px solid rgba(251,191,36,.38)}
+  .slow .dot{background:#fbbf24;animation:pulse 1.8s infinite}
+  .down{background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.38)}
+  .down .dot{background:#ef4444;animation:pulse 1.8s infinite}
+  .wait{background:rgba(148,163,184,.14);color:#cbd5e1;border:1px solid rgba(148,163,184,.3)}
+  .wait .dot{background:#94a3b8}
+  @keyframes pulse{0%{opacity:1}50%{opacity:.35}100%{opacity:1}}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .box{background:rgba(255,255,255,.05);border:1px solid rgba(196,181,253,.16);border-radius:14px;padding:12px 10px;text-align:center}
+  .box b{display:block;font-size:1.3rem;color:#fde68a;font-variant-numeric:tabular-nums;direction:ltr}
+  .box small{display:block;margin-top:4px;font-size:.74rem;color:#c4b5fd;font-weight:700}
+  .note{margin-top:14px;font-size:.8rem;line-height:1.9;color:#c4b5fd;text-align:center}
+  .bar{display:flex;gap:6px;justify-content:center;margin-top:14px;min-height:26px;align-items:flex-end}
+  .bar i{width:14px;border-radius:5px 5px 2px 2px;background:#4c3f8f;display:block}
+  .bar i.ok{background:#34d399}.bar i.slow{background:#fbbf24}.bar i.down{background:#ef4444}
+  button{margin-top:16px;width:100%;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,#7c3aed,#6d28d9);
+         color:#fff;font-family:inherit;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(124,58,237,.35)}
+  button:active{transform:scale(.985)}
+  .foot{margin-top:16px;font-size:.7rem;color:#8b86b8;text-align:center;line-height:1.8}
+</style>
+</head>
+<body>
+  <div class="brand">
+    <img src="/IMG-20261128-WA0317.jpg" alt="">
+    <div>
+      <h1>Together To The Top</h1>
+      <span>صفحة حالة التطبيق</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="pill" class="pill wait"><span class="dot"></span><span id="pillTxt">بيفحص دلوقتي…</span></div>
+
+    <div class="grid">
+      <div class="box"><b id="ms">—</b><small>سرعة الرد</small></div>
+      <div class="box"><b id="at">—</b><small>آخر فحص</small></div>
+    </div>
+
+    <div class="bar" id="hist"></div>
+
+    <div class="note" id="note">الفحص بيتم تلقائيًا كل دقيقة.</div>
+
+    <button id="again" type="button">افحص دلوقتي</button>
+  </div>
+
+  <div class="foot">
+    الفحص بيقرا صف واحد بس من الداتابيز — أخف طلب ممكن.<br>
+    الصفحة دي بتقرا المفتاح العام للتطبيق، ومفيش فيها أي بيانات طلاب.
+  </div>
+
+<script>
+(function () {
+  'use strict';
+  var URL_BASE = 'https://efqvrnbetfctayswjgvq.supabase.co';
+  var KEY = 'sb_publishable_2J4LghMDsFriTXfM2hIq2g_V7us-m0p';
+  var CHECK = URL_BASE + '/rest/v1/members?select=nickname&limit=1';
+  var TIMEOUT_MS = 8000;   /* بعد كده نعتبرها واقعة */
+  var SLOW_MS = 2000;      /* ٢ ث = بطيء */
+  var DOWN_MS = 6000;      /* ٦ ث = واقع */
+  var hist = [];
+
+  function $(id) { return document.getElementById(id); }
+
+  function nowTime() {
+    try {
+      return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) {
+      var d = new Date();
+      return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    }
+  }
+
+  function paint(state, ms) {
+    var pill = $('pill');
+    pill.className = 'pill ' + state;
+    $('pillTxt').textContent = state === 'ok' ? 'شغال' : state === 'slow' ? 'بطيء' : state === 'down' ? 'واقع' : 'بيفحص دلوقتي…';
+    $('ms').textContent = (ms == null) ? '—' : (ms / 1000).toFixed(2) + ' ث';
+    $('at').textContent = nowTime();
+  }
+
+  function pushHist(state, ms) {
+    hist.push({ s: state, ms: ms });
+    if (hist.length > 12) hist.shift();
+    var box = $('hist');
+    box.textContent = '';
+    var max = 1;
+    hist.forEach(function (h) { if (h.ms && h.ms > max) max = h.ms; });
+    hist.forEach(function (h) {
+      var i = document.createElement('i');
+      i.className = h.s;
+      var pct = h.ms ? Math.max(12, Math.min(100, Math.round((h.ms / max) * 100))) : 100;
+      i.style.height = Math.round(6 + (pct / 100) * 20) + 'px';
+      i.title = h.s === 'down' ? 'واقع' : (h.ms / 1000).toFixed(2) + ' ث';
+      box.appendChild(i);
+    });
+  }
+
+  function note(txt) { $('note').textContent = txt; }
+
+  function check() {
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    paint('wait', null);
+    note('بيفحص دلوقتي…');
+
+    var ctrl = null, timer = null;
+    try { ctrl = new AbortController(); } catch (e) {}
+
+    var opts = {
+      method: 'GET',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Accept': 'application/json' },
+      cache: 'no-store'
+    };
+    if (ctrl) opts.signal = ctrl.signal;
+
+    var done = false;
+    function finish(state, ms, msg) {
+      if (done) return;
+      done = true;
+      if (timer) clearTimeout(timer);
+      paint(state, ms);
+      pushHist(state, ms);
+      note(msg);
+    }
+
+    timer = setTimeout(function () {
+      try { if (ctrl) ctrl.abort(); } catch (e) {}
+      finish('down', TIMEOUT_MS, 'مفيش رد من الداتابيز في ٨ ثواني. جرّب تاني بعد شوية.');
+    }, TIMEOUT_MS);
+
+    var p;
+    try {
+      p = fetch(CHECK, opts);
+    } catch (e) {
+      finish('down', TIMEOUT_MS, 'المتصفح مش قادر يبدأ الطلب.');
+      return;
+    }
+
+    p.then(function (r) {
+      var t1 = (window.performance && performance.now) ? performance.now() : Date.now();
+      var ms = Math.round(t1 - t0);
+      if (!r.ok) { finish('down', ms, 'السيرفر رد بكود ' + r.status + '.'); return; }
+      return r.text().then(function () {
+        var t2 = (window.performance && performance.now) ? performance.now() : Date.now();
+        ms = Math.round(t2 - t0);
+        if (ms >= DOWN_MS) finish('down', ms, 'الرد وصل بعد ' + (ms / 1000).toFixed(1) + ' ثانية — ده بطيء جدًا.');
+        else if (ms >= SLOW_MS) finish('slow', ms, 'الداتابيز بترد بس ببطء. لو الموضوع زاد عن كده قولّي.');
+        else finish('ok', ms, 'كل حاجة تمام. الفحص بيتكرر لوحده كل دقيقة.');
+      });
+    }).then(null, function (err) {
+      var t1 = (window.performance && performance.now) ? performance.now() : Date.now();
+      var ms = Math.round(t1 - t0);
+      var aborted = err && (err.name === 'AbortError');
+      finish('down', ms, aborted ? 'مفيش رد في ٨ ثواني — الداتابيز مش مستجيبة.' : 'الطلب فشل. يا إما الشبكة عندك، يا إما الداتابيز واقعة.');
+    });
+  }
+
+  $('again').addEventListener('click', check);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  check();
+  setInterval(function () { if (!document.hidden) check(); }, 60000);
+})();
+</script>
+</body>
+</html>
