@@ -395,8 +395,12 @@ async function showQuiz(){
   $('quizLessons').classList.add('hidden');
   $('quizSubjects').classList.remove('hidden');
   $('subjList').textContent = 'بحمّل...';
+  /* gate57: فهرس خفيف بدل البنك كله. لو أي حاجة فشلت، بنرجع للطريقة القديمة بالكامل. */
+  const lightP = (window.__quizLight ? window.__quizLight() : Promise.resolve(null))
+    .then(x => x || sb.from('quiz_questions').select('*').eq('published', true).order('created_at', { ascending: true }).limit(1000))
+    .catch(() => sb.from('quiz_questions').select('*').eq('published', true).order('created_at', { ascending: true }).limit(1000));
   const [r1, r2] = await Promise.all([
-    sb.from('quiz_questions').select('*').eq('published', true).order('created_at', { ascending: true }).limit(1000),
+    lightP,
     sb.from('quiz_answers').select('qid, correct').eq('nickname', nick).limit(5000)
   ]);
   quizAll = r1.data || [];
@@ -438,7 +442,20 @@ function renderSubjects(){
     box.appendChild(b);
   });
 }
-function startSubject(name){ renderLessons(name); }
+async function startSubject(name){
+  /* gate57: نجيب أسئلة المادة كاملة قبل ما نعرض دروسها. لو فشل، بنكمل بالفهرس اللي معانا. */
+  try {
+    if(window.__quizHydrate){
+      const rows = await window.__quizHydrate(name);
+      if(rows && rows.length){
+        const byId = {};
+        rows.forEach(q => { byId[q.id] = q; });
+        quizAll = quizAll.map(q => byId[q.id] || q);
+      }
+    }
+  } catch(e){}
+  renderLessons(name);
+}
 function subjIcon(name){
   const r = quizAll.filter(q => (q.subject || 'عام') === name && q.icon).pop();
   return r ? r.icon : '📘';
