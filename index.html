@@ -1,5 +1,4 @@
 <!doctype html>
-<!-- swtest-marker-1 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -274,5 +273,25 @@
 <div id="welcomeBox" onclick="this.remove()"><div class="wb"><img id="logoW" alt="" style="width:90px;height:90px;border-radius:20px;border:2px solid #fbbf24;margin-bottom:6px"><div class="wt">أهلاً بيك يا بطل 🌟</div><div>قبل ما تبدأ: صلّ على النبي ﷺ</div><div>ودعوة حلوة لمصطفى صاحب التطبيق 🤍</div><div>ويلا نوصل لفوق سوا، لحد القمة 🏆</div></div></div>
 <script>document.getElementById('logoW').src=document.getElementById('logoImg').src;setTimeout(function(){var w=document.getElementById('welcomeBox');if(w)w.remove();},5000);</script>
 <script src="ttt-bundle-c.js?v=1"></script>
+<script>
+/* كاش التطبيق (Service Worker). إيقافه: افتح  /?sw=off  مرة واحدة، أو امسح sw.js من الريبو. */
+(function(){try{
+  if(!('serviceWorker' in navigator))return;
+  var off=/(?:^|[?&])sw=off(?:&|$)/.test(location.search);
+  if(off){
+    navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))})
+      .then(function(){return caches.keys()}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))})
+      .then(function(){location.replace(location.pathname+(location.hash||''))}).catch(function(){});
+    return;
+  }
+  navigator.serviceWorker.getRegistrations().then(function(rs){
+    for(var i=0;i<rs.length;i++){
+      var w=rs[i].active||rs[i].waiting||rs[i].installing;
+      if(w&&/OneSignalSDKWorker/.test(w.scriptURL||''))return;
+    }
+    navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(function(){});
+  }).catch(function(){});
+}catch(e){}})();
+</script>
 </body>
    </html>
