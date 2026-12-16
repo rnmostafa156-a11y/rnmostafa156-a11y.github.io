@@ -274,16 +274,24 @@
 <script>document.getElementById('logoW').src=document.getElementById('logoImg').src;setTimeout(function(){var w=document.getElementById('welcomeBox');if(w)w.remove();},5000);</script>
 <script src="ttt-bundle-c.js?v=1"></script>
 <script>
-/* كاش التطبيق (Service Worker). إيقافه: افتح  /?sw=off  مرة واحدة، أو امسح sw.js من الريبو. */
+/* كاش التطبيق (Service Worker). إيقافه: افتح /?sw=off — إرجاعه: /?sw=on — أو امسح sw.js من الريبو. */
 (function(){try{
   if(!('serviceWorker' in navigator))return;
-  var off=/(?:^|[?&])sw=off(?:&|$)/.test(location.search);
+  var q=location.search||'';
+  var off=/(?:^|[?&])sw=off(?:&|$)/.test(q);
+  var on=/(?:^|[?&])sw=on(?:&|$)/.test(q);
   if(off){
-    navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))})
-      .then(function(){return caches.keys()}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))})
-      .then(function(){location.replace(location.pathname+(location.hash||''))}).catch(function(){});
+    try{localStorage.setItem('ttt_sw_off','1')}catch(e){}
+    navigator.serviceWorker.getRegistrations()
+      .then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))})
+      .then(function(){return caches.keys()})
+      .then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))})
+      .then(function(){location.replace(location.pathname+(location.hash||''))})
+      .catch(function(){});
     return;
   }
+  if(on){try{localStorage.removeItem('ttt_sw_off')}catch(e){}}
+  else{var killed=false;try{killed=localStorage.getItem('ttt_sw_off')==='1'}catch(e){}if(killed)return;}
   navigator.serviceWorker.getRegistrations().then(function(rs){
     for(var i=0;i<rs.length;i++){
       var w=rs[i].active||rs[i].waiting||rs[i].installing;
