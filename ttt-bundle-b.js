@@ -1471,7 +1471,10 @@ window.OneSignalDeferred=window.OneSignalDeferred||[];
 OneSignalDeferred.push(function(O){
 try{Promise.resolve(O.init({appId:APP_ID,notifyButton:{enable:false},serviceWorkerPath:'OneSignalSDKWorker.js'})).then(function(){OS=O;ready=true;paint();
 try{O.Notifications.addEventListener('permissionChange',paint)}catch(e){}}).catch(function(){})}catch(e){}});
-setTimeout(function(){try{var s=D.createElement('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.defer=true;D.head.appendChild(s)}catch(e){}},2500);
+var sdkLoaded=false;
+function loadSdk(){if(sdkLoaded)return;sdkLoaded=true;try{var s=D.createElement('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.defer=true;D.head.appendChild(s)}catch(e){}}
+/* المكتبة بتتحمّل بس لو الإشعارات مفعّلة فعلًا (أو لما الطالب يدوس «فعّل الإشعارات»). */
+try{if(('Notification' in window)&&Notification.permission==='granted')setTimeout(loadSdk,2500);}catch(e){}
 function state(){
 if(!('Notification' in window))return isIOS&&!standalone?'ios':'no';
 if(Notification.permission==='denied')return 'denied';
@@ -1484,7 +1487,9 @@ var s=state();
 if(s==='ios'){alert('على الآيفون: افتح الموقع في Safari، اضغط زر المشاركة، اختار "إضافة إلى الشاشة الرئيسية"، افتح التطبيق من الأيقونة، وبعدين اضغط فعّل الإشعارات.');return}
 if(s==='denied'){alert('الإشعارات مقفولة. افتح إعدادات المتصفح أو التطبيق وسمح بالإشعارات للموقع.');return}
 if(s==='on'||s==='no'){paint();return}
-try{if(ready&&OS){OS.Notifications.requestPermission().then(paint).catch(paint)}else{alert('استنى ثواني وجرّب تاني.')}}catch(e){}}
+loadSdk();var n=0;var iv=setInterval(function(){n++;
+if(ready&&OS){clearInterval(iv);try{OS.Notifications.requestPermission().then(paint).catch(paint)}catch(e){}return}
+if(n>20){clearInterval(iv);alert('استنى ثواني وجرّب تاني.')}},300);}
 function add(){var L=D.getElementById('xML');if(!L||D.getElementById('xOS'))return;
 var b=D.createElement('button');b.type='button';b.id='xOS';
 b.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>';
