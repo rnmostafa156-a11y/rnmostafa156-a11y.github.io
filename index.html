@@ -291,7 +291,7 @@
     return;
   }
   if(on){try{localStorage.removeItem('ttt_sw_off')}catch(e){}}
-  else{var killed=false;try{killed=localStorage.getItem('ttt_sw_off')==='1'}catch(e){}if(killed)return;}
+  else{var killed=false;try{killed=localStorage.getItem('ttt_sw_off')==='1'}catch(e){}if(killed){caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).catch(function(){});return;}}
   navigator.serviceWorker.getRegistrations().then(function(rs){
     for(var i=0;i<rs.length;i++){
       var w=rs[i].active||rs[i].waiting||rs[i].installing;
