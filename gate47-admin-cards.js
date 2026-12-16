@@ -116,7 +116,7 @@
   'use strict';
   if (window.__campNew) return;
   window.__campNew = 1;
-  var built = false, OLD = ['campNameIn', 'campDurIn', 'saveCampBtn'], oldHidden = false;
+  var built = false, OLD = ['campNameIn', 'campDurIn', 'saveCampBtn'], oldCard = null;
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -125,7 +125,7 @@
 
   function hideOld(on) {
     OLD.forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = on ? 'none' : ''; });
-    oldHidden = on;
+    if (oldCard) oldCard.style.display = on ? 'none' : '';
   }
 
   /* الحساب من المدخلات: نفس منطق schedule.js (وقت محلي، ولو النهاية قبل البداية يبقى بكرة) */
@@ -188,6 +188,7 @@
     var card = nm.closest ? nm.closest('.card') : null;
     if (!card) return;
     built = true;
+    oldCard = card;
     var wrap = document.createElement('div');
     wrap.id = 'ncCard';
     wrap.className = 'card';
