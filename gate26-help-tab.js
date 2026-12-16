@@ -9,10 +9,10 @@
     if (window.__gate26) return;
     window.__gate26 = 1;
 
-    var WA_NUM = '01507444627';
-    var WA_URL = 'https://wa.me/201507444627';
-    var TG_USER = '@togethertothetop12';
-    var TG_URL = 'https://t.me/togethertothetop12';
+    var WA_NUM = '01144462949';
+    var WA_URL = 'https://wa.me/201144462949';
+    var TG_USER = '@mostafa152006';
+    var TG_URL = 'https://t.me/mostafa152006';
 
     var HELP_ID = 'helpScreen';
     var BTN_ID = 'navHelp';
