@@ -1,0 +1,97 @@
+/* ttt-sw.js — كاش التطبيق (Service Worker)
+   الإصدار: 2026-12-17-1   ← أي تعديل في الملف ده لازم يغيّر الرقم ده
+   إيه اللي بيعمله:
+   • index.html: من الشبكة الأول (network-first) — أي تحديث بيوصل فورًا، والكاش بديل بس لو الشبكة فشلت.
+   • الملفات الثابتة (الحزم والصور والخطوط): من الكاش فورًا وفي نفس الوقت بيتحدّث في الخلفية (stale-while-revalidate).
+     مهم: أي تغيير في ملف من الحزم لازم يتغيّر رقم ?v بتاعه في index.html، وإلا المتصفح هيفضل يخدم النسخة القديمة.
+   • بيخزّن شل التطبيق كامل عند التثبيت، فالتطبيق بيفتح أوفلاين (الشكل والملفات)، والبيانات بتحتاج نت.
+   إيقافه: افتح  /?sw=off  مرة واحدة (بيمسح الكاش ويلغي التسجيل)، أو امسح الملف ده من الريبو.
+   مفيش أي كتابة في الداتابيز ولا أي حاجة من التطبيق بتتبعت من هنا. */
+
+const V = '2026-12-17-1';
+const CACHE = 'ttt-' + V;
+const SCOPE = self.registration.scope;
+const abs = p => new URL(p, SCOPE).href;
+const INDEX = abs('index.html');
+const SHELL = [
+  '',
+  'index.html',
+  'net-guard.js?v=1',
+  'ttt-bundle-a.js?v=1',
+  'app1.js?v=13',
+  'app2.js?v=14',
+  'ttt-bundle-b.js?v=1',
+  'ttt-bundle-c.js?v=1',
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'IMG-20261128-WA0317.jpg'
+].map(abs);
+
+self.addEventListener('install', e => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await Promise.all(SHELL.map(u =>
+      c.add(new Request(u, { cache: 'reload' })).catch(() => {})
+    ));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  let url;
+  try { url = new URL(req.url); } catch (_) { return; }
+  if (url.origin !== self.location.origin) return;   /* سوبابيز والخطوط: شبكة زي ما هي */
+
+  const isNav = req.mode === 'navigate' ||
+    ((req.headers.get('accept') || '').indexOf('text/html') > -1);
+
+  if (isNav) {
+    e.respondWith((async () => {
+      try {
+        const r = await fetch(req);
+        if (r && r.ok) {
+          const c = await caches.open(CACHE);
+          c.put(INDEX, r.clone());
+          return r;
+        }
+        const c = await caches.open(CACHE);
+        const hit = await c.match(INDEX) || await c.match(abs(''));
+        return hit || r;
+      } catch (_) {
+        const c = await caches.open(CACHE);
+        const hit = await c.match(INDEX) || await c.match(abs(''));
+        if (hit) return hit;
+        return new Response('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>Together To The Top</title><body style="background:#0f172a;color:#f1f5f9;font-family:system-ui;text-align:center;padding:40px">مفيش نت ومفيش نسخة متخزنة.<br>جرّب تاني لما الشبكة ترجع.</body></html>',
+          { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } });
+      }
+    })());
+    return;
+  }
+
+  /* ثابت: من الكاش فورًا + تحديث في الخلفية */
+  const cacheP = caches.open(CACHE);
+  const net = fetch(req).then(r => {
+    if (r && r.ok) cacheP.then(c => c.put(req, r.clone())).catch(() => {});
+    return r;
+  }).catch(() => null);
+  e.waitUntil(net);
+  e.respondWith((async () => {
+    const c = await cacheP;
+    const hit = await c.match(req);
+    if (hit) return hit;
+    const r = await net;
+    if (r) return r;
+    return new Response('', { status: 504, statusText: 'offline' });
+  })());
+});
