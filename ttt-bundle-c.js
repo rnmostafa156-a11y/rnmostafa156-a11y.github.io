@@ -4172,6 +4172,132 @@ try{
     window.__g47 = { mark: mark };
   } catch (e) {}
 })();
+
+/* ===== شاشة إنشاء المعسكر (١٧ ديسمبر ٢٠٢٦) =====
+   شاشة واحدة: اسم + تاريخ + من/إلى + زرار إنشاء + معاينة لشكل المعسكر عند الطالب.
+   • بتتبني أول مرة لوحة الأدمن تتفتح بس — مفيش أي طلب أو تحميل زيادة.
+   • نفس صف الداتابيز القديم بالظبط: { name, duration_minutes, starts_at }.
+   • شكل المعسكر عند الطالب ما اتغيرش: المعاينة جوه لوحة الأدمن بس.
+   • الكارت القديم (campNameIn/campDurIn) بيفضل موجود ومخفي، ويرجع يظهر لما تدوس «تعديل» على معسكر.
+   الرجوع: امسح البلوك ده من gate47-admin-cards.js وأعد بناء الحزمة. */
+(function () {
+  'use strict';
+  if (window.__campNew) return;
+  window.__campNew = 1;
+  var built = false, OLD = ['campNameIn', 'campDurIn', 'saveCampBtn'], oldHidden = false;
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function fmt(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function arNum(n) { return String(n).replace(/[0-9]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.charAt(+c); }); }
+
+  function hideOld(on) {
+    OLD.forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = on ? 'none' : ''; });
+    oldHidden = on;
+  }
+
+  /* الحساب من المدخلات: نفس منطق schedule.js (وقت محلي، ولو النهاية قبل البداية يبقى بكرة) */
+  function calc() {
+    var d = document.getElementById('ncDate'), f = document.getElementById('ncFrom'), t = document.getElementById('ncTo');
+    if (!d || !f || !t || !d.value || !f.value || !t.value) return null;
+    var start = new Date(d.value + 'T' + f.value + ':00');
+    var end = new Date(d.value + 'T' + t.value + ':00');
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) return null;
+    if (end <= start) end.setDate(end.getDate() + 1);
+    var dur = Math.round((end - start) / 60000);
+    return { start: start, end: end, dur: dur };
+  }
+
+  function paint() {
+    var box = document.getElementById('ncPrev');
+    if (!box) return;
+    var name = (document.getElementById('ncName').value || '').trim();
+    var c = calc();
+    var nm = name || 'اسم المعسكر';
+    var line = c ? ('يبدأ ' + c.start.toLocaleDateString('ar-EG') + ' الساعة ' + fmt(c.start) + ' · ينتهي ' + fmt(c.end) + ' · ' + arNum(c.dur) + ' دقيقة')
+                 : 'اختار التاريخ ووقت البداية والنهاية';
+    box.innerHTML =
+      '<div style="font-size:.8rem;opacity:.75;margin-bottom:6px">معاينة — كده الطالب هيشوفها</div>' +
+      '<div style="background:#1e293b;border-radius:16px;padding:16px;text-align:center">' +
+        '<div style="font-size:1.4rem;font-weight:800;margin-bottom:6px">' + nm.replace(/</g, '&lt;') + '</div>' +
+        '<div style="font-size:2rem;font-weight:800;color:#fbbf24;direction:ltr">--:--:--</div>' +
+        '<div class="sub" style="margin:6px 0 10px">' + line + '</div>' +
+        '<button class="join" type="button" disabled style="opacity:.55;cursor:default">ادخل المعسكر</button>' +
+      '</div>';
+  }
+
+  async function make() {
+    var name = (document.getElementById('ncName').value || '').trim();
+    var c = calc();
+    if (!name) { alert('اكتب اسم المعسكر'); return; }
+    if (!c) { alert('اختار التاريخ ووقت البداية والنهاية'); return; }
+    if (c.dur < 5 || c.dur > 1440) { alert('المدة لازم تكون بين ٥ دقايق و٢٤ ساعة'); return; }
+    var ok = confirm('المعسكر "' + name + '"\nيبدأ ' + c.start.toLocaleDateString('ar-EG') + ' الساعة ' + fmt(c.start) +
+      '\nينتهي ' + fmt(c.end) + ' (المدة ' + c.dur + ' دقيقة)\n\nأعمل المعسكر؟');
+    if (!ok) return;
+    var btn = document.getElementById('ncGo');
+    btn.disabled = true; btn.textContent = 'بيتعمل...';
+    try {
+      var r = await sb.from('camps').insert({ name: name, duration_minutes: c.dur, starts_at: c.start.toISOString() });
+      if (r && r.error) { alert('مشكلة: ' + r.error.message); return; }
+      document.getElementById('ncName').value = '';
+      document.getElementById('ncFrom').value = ''; document.getElementById('ncTo').value = '';
+      paint();
+      if (typeof loadAdminData === 'function') loadAdminData();
+      alert('المعسكر اتعمل ✅');
+    } catch (e) { alert('مشكلة: ' + (e && e.message ? e.message : e)); }
+    finally { btn.disabled = false; btn.textContent = 'إنشاء المعسكر'; }
+  }
+
+  function build() {
+    if (built) return;
+    var nm = document.getElementById('campNameIn');
+    if (!nm) return;
+    var card = nm.closest ? nm.closest('.card') : null;
+    if (!card) return;
+    built = true;
+    var wrap = document.createElement('div');
+    wrap.id = 'ncCard';
+    wrap.className = 'card';
+    wrap.innerHTML =
+      '<h3 class="sec">معسكر جديد</h3>' +
+      '<input id="ncName" maxlength="40" placeholder="اسم المعسكر (مثال: معسكر الباطنة)">' +
+      '<div style="font-size:.8rem;opacity:.75;margin:8px 0 4px">التاريخ — من — إلى</div>' +
+      '<div style="display:flex;gap:6px;direction:ltr">' +
+        '<input id="ncDate" type="date" style="flex:1.3">' +
+        '<input id="ncFrom" type="time" style="flex:1">' +
+        '<input id="ncTo" type="time" style="flex:1">' +
+      '</div>' +
+      '<button class="join" id="ncGo" type="button">إنشاء المعسكر</button>' +
+      '<div id="ncPrev"></div>';
+    card.parentNode.insertBefore(wrap, card);
+    hideOld(true);
+    document.getElementById('ncDate').value = today();
+    document.getElementById('ncGo').onclick = make;
+    ['ncName', 'ncDate', 'ncFrom', 'ncTo'].forEach(function (id) {
+      var e = document.getElementById(id);
+      if (e) { e.addEventListener('input', paint); e.addEventListener('change', paint); }
+    });
+    paint();
+    /* لو داس «تعديل» على معسكر قائم، الكارت القديم يرجع يظهر */
+    try {
+      var ed = window.editCamp;
+      if (typeof ed === 'function' && !window.__campEditWrap) {
+        window.__campEditWrap = 1;
+        window.editCamp = function () { hideOld(false); return ed.apply(this, arguments); };
+      }
+    } catch (e) {}
+  }
+
+  function tick() {
+    try {
+      var s = document.getElementById('adminScreen');
+      if (s && !s.classList.contains('hidden')) build();
+    } catch (e) {}
+  }
+  setInterval(tick, 700);
+  tick();
+})();
 ;
 /* gate48-locked-tap.js — الحساب المقفول: أي دوسة على حاجة مقفولة تودّيه لشيت الاشتراك، وعليها علامة قفل.
    الطريقة (بدون أي capture على window وبدون MutationObserver عشان مفيش احتمال تعليق):
