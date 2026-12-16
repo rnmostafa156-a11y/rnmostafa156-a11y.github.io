@@ -286,7 +286,7 @@
       .then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))})
       .then(function(){return caches.keys()})
       .then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))})
-      .then(function(){location.replace(location.pathname+(location.hash||''))})
+      .then(function(){location.replace(location.pathname+'?_k='+Date.now()+(location.hash||''))})
       .catch(function(){});
     return;
   }

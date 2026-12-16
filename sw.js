@@ -1,5 +1,5 @@
 /* ttt-sw.js — كاش التطبيق (Service Worker)
-   الإصدار: 2026-12-17-1   ← أي تعديل في الملف ده لازم يغيّر الرقم ده
+   الإصدار: 2026-12-17-2   ← أي تعديل في الملف ده لازم يغيّر الرقم ده
    إيه اللي بيعمله:
    • index.html: من الشبكة الأول (network-first) — أي تحديث بيوصل فورًا، والكاش بديل بس لو الشبكة فشلت.
    • الملفات الثابتة (الحزم والصور والخطوط): من الكاش فورًا وفي نفس الوقت بيتحدّث في الخلفية (stale-while-revalidate).
@@ -8,7 +8,7 @@
    إيقافه: افتح  /?sw=off  مرة واحدة (بيمسح الكاش ويلغي التسجيل)، أو امسح الملف ده من الريبو.
    مفيش أي كتابة في الداتابيز ولا أي حاجة من التطبيق بتتبعت من هنا. */
 
-const V = '2026-12-17-1';
+const V = '2026-12-17-2';
 const CACHE = 'ttt-' + V;
 const SCOPE = self.registration.scope;
 const abs = p => new URL(p, SCOPE).href;
@@ -59,7 +59,7 @@ self.addEventListener('fetch', e => {
   if (isNav) {
     e.respondWith((async () => {
       try {
-        const r = await fetch(req);
+        const r = await fetch(req, { cache: 'no-cache' });
         if (r && r.ok) {
           const c = await caches.open(CACHE);
           c.put(INDEX, r.clone());
