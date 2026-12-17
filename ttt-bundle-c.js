@@ -4480,15 +4480,13 @@ try{
 })();
 ;
 /* gate51-lock-failclosed.js — القفل يبقى «مقفول» لما السؤال يفشل، والمشترك ميتقفلش عليه.
-   المشكلة: lock-gate.js بيعتبر الجهاز «مش مقفول» لو نداء lock_status رجع خطأ (سطر 286)
-   أو رجع من غير حقل locked (سطر 288) — يعني أي طالب جديد بيدخل ببلاش لو النداء اتلخبط.
-   الحل هنا (ملف جديد، مفيش أي تعديل في lock-gate.js):
-   - بنسأل نفس الدالة بنفس الاسم والجهاز.
-   - رد صريح locked:true → بنفتح شيت الاشتراك.
-   - رد صريح locked:false → بنحفظ «مشترك» على الجهاز، ومفيش أي قفل.
-   - خطأ أو رد ناقص مرتين ورا بعض → بنعتبره مقفول (fail closed)، إلا لو آخر رد سليم
-     على الجهاز ده كان «مشترك» فنسيبه يشتغل عشان النت بيقطع.
-   للرجوع: امسح سطر السكربت بتاعه من index.html */
+   قاعدة g52: ممنوع أي حالة «مقفول للأبد».
+   - رد صريح locked:true → قفلة شرعية: بنفتح شيت الاشتراك ونسيبه.
+   - رد صريح locked:false → بنمسح ttt_lock_state وبنفتح الشاشات على طول.
+   - خطأ أو رد ناقص مرتين ورا بعض → بنعتبره مقفول، لكن بنفضل نعيد التحقق كل ~30 ثانية،
+     وعند فتح التطبيق تاني (focus/visibility)، وعند دوسة «جرّب تاني».
+   - لو شاشة القفل نفسها مش موجودة أو رمت خطأ → كارت «في مشكلة في الاتصال» بدل شاشة فاضية.
+   للرجوع: امسح بلوك gate51 من ttt-bundle-c.js */
 (function () {
   'use strict';
   try {
@@ -4496,7 +4494,7 @@ try{
     window.__gate51 = 1;
 
     var KEY = 'ttt_lock_state';        /* '0' = مشترك (آخر رد سليم)، '1' = مقفول */
-    var fails = 0, busy = false, stop = false, MAXFAIL = 2;
+    var fails = 0, busy = false, MAXFAIL = 2, lastTry = 0, wait = 3000;
 
     function hash16(s) {
       var h1 = 0x811c9dc5, h2 = 0x01000193;
@@ -4528,28 +4526,95 @@ try{
     }
     function lastKnown() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
     function remember(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
-    function client() {                       /* التطبيق بيعرّف sb كمتغير عام مش على window */
+    function client() {
       try { if (typeof sb !== 'undefined' && sb && typeof sb.rpc === 'function') return sb; } catch (e) {}
       try { if (window.sb && typeof window.sb.rpc === 'function') return window.sb; } catch (e) {}
       return null;
     }
     function dbg() { try { return (window.__lockDbg && window.__lockDbg()) || null; } catch (e) { return null; } }
-    function openGate() {
+
+    function retryCard() {
       try {
-        if (typeof window.__lockOpen === 'function') window.__lockOpen();
+        if (document.getElementById('g51Retry')) return;
+        var o = document.createElement('div');
+        o.id = 'g51Retry';
+        o.setAttribute('style', 'position:fixed;inset:0;z-index:2147483000;background:rgba(23,16,66,.97);display:flex;align-items:center;justify-content:center;padding:18px');
+        o.innerHTML = '<div style="max-width:340px;width:100%;background:#2b2065;border:1px solid rgba(196,181,253,.35);border-radius:20px;padding:22px 18px;text-align:center;color:#fff">'
+          + '<div style="font-size:1.7rem;line-height:1;margin-bottom:8px">\u26A0\uFE0F</div>'
+          + '<div style="font-weight:800;font-size:1.05rem;margin-bottom:6px">في مشكلة في الاتصال</div>'
+          + '<div style="font-size:.9rem;color:#c4b5fd;line-height:1.7;margin-bottom:14px">اتأكد من النت وجرّب تاني. بياناتك محفوظة.</div>'
+          + '<button id="g51RetryBtn" type="button" style="width:100%;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-weight:800;font-size:1rem">جرّب تاني</button>'
+          + '<div id="g51RetryMsg" style="font-size:.8rem;color:#fbbf24;margin-top:10px;min-height:18px"></div>'
+          + '</div>';
+        document.body.appendChild(o);
+        var b = document.getElementById('g51RetryBtn');
+        if (b) b.onclick = function () {
+          var m = document.getElementById('g51RetryMsg');
+          if (m) m.textContent = 'بنجرّب...';
+          forceCheck();
+          setTimeout(function () {
+            var mm = document.getElementById('g51RetryMsg');
+            if (mm && mm.textContent === 'بنجرّب...') mm.textContent = 'لسه مفيش نت — جرّب تاني بعد شوية';
+          }, 6000);
+        };
       } catch (e) {}
     }
-
-    function check() {
-      if (busy || stop) return;
+    function clearRetry() {
+      try { var o = document.getElementById('g51Retry'); if (o && o.parentNode) o.parentNode.removeChild(o); } catch (e) {}
+    }
+    function sheetVisible() {
+      try {
+        var s = document.getElementById('lockSheet');
+        if (!s) return false;
+        var cs = getComputedStyle(s);
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && s.offsetHeight > 0;
+      } catch (e) { return false; }
+    }
+    function blocked() {
+      return !!document.getElementById('g51Retry') || sheetVisible();
+    }
+    function openGate() {
+      var ok = false;
+      try { if (typeof window.__lockOpen === 'function') { window.__lockOpen(); ok = true; } } catch (e) { ok = false; }
+      if (!ok) { retryCard(); return false; }
+      setTimeout(function () { try { if (!sheetVisible()) retryCard(); } catch (e) {} }, 500);
+      return true;
+    }
+    function unlock() {
+      remember('0');
+      var was = blocked();
+      clearRetry();
+      try { sessionStorage.removeItem('g51_opened'); } catch (e) {}
+      if (!was) return;
+      try {
+        if (!sessionStorage.getItem('g51_opened')) {
+          sessionStorage.setItem('g51_opened', '1');
+          location.reload();
+          return;
+        }
+      } catch (e) {}
+      try { var s = document.getElementById('lockSheet'); if (s && s.parentNode) s.parentNode.removeChild(s); } catch (e) {}
+      try { if (typeof window.showMain === 'function') window.showMain(); } catch (e) {}
+    }
+    function bad() {
+      fails++;
+      wait = 30000;
+      if (fails < MAXFAIL) return;
+      if (lastKnown() === '0') return;
+      openGate();
+    }
+    function check(force) {
+      if (busy) return;
+      var now = Date.now();
+      if (!force && now - lastTry < wait) return;
+      lastTry = now;
       var d = dbg();
-      if (!d || d.admin) return;                    /* القفل مش شغال أو ده أدمن: منلمسش */
-      if (d.locked) { fails = 0; remember('1'); stop = true; return; }   /* التطبيق قافل: تمام */
+      if (!d || d.admin) return;
       var nick = '';
       try { nick = localStorage.getItem('ttt_nick') || ''; } catch (e) {}
-      if (!nick) return;                            /* لسه مكتبش اسمه: شاشة الاسم هي اللي بتقفل */
+      if (!nick) return;
       var c = client();
-      if (!c) return;                              /* لسه مفيش اتصال: نستنى الدورة الجاية */
+      if (!c) return;
       busy = true;
       var done = function () { busy = false; };
       try {
@@ -4559,23 +4624,20 @@ try{
             if (r && r.error) { bad(); done(); return; }
             if (!x || typeof x.locked === 'undefined') { bad(); done(); return; }
             fails = 0;
-            if (x.locked === true) { remember('1'); openGate(); stop = true; }
-            else { remember('0'); stop = true; }     /* مشترك: منقفلش عليه */
+            if (x.locked === true) { remember('1'); wait = 30000; openGate(); }
+            else { wait = 3000; unlock(); }
             done();
           }, function () { bad(); done(); });
       } catch (e) { bad(); done(); }
     }
-    function bad() {
-      fails++;
-      if (fails < MAXFAIL) return;
-      if (lastKnown() === '0') return;               /* آخر رد سليم: مشترك → نسيبه يشتغل */
-      openGate();                                    /* مقفول أو مش معروف: نقفل */
-      stop = true;
-    }
+    function forceCheck() { check(true); }
 
-    setTimeout(check, 3500);
-    setInterval(check, 3000);
-    window.__g51 = { check: check, last: lastKnown, fails: function () { return fails; } };
+    setTimeout(function () { check(true); }, 3500);
+    setInterval(function () { check(false); }, 3000);
+    try { document.addEventListener('visibilitychange', function () { if (!document.hidden) forceCheck(); }); } catch (e) {}
+    try { window.addEventListener('focus', function () { forceCheck(); }); } catch (e) {}
+    try { window.addEventListener('online', function () { forceCheck(); }); } catch (e) {}
+    window.__g51 = { check: forceCheck, last: lastKnown, fails: function () { return fails; }, wait: function () { return wait; } };
   } catch (e) {}
 })();
 ;
