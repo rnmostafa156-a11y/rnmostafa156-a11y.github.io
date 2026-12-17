@@ -8215,6 +8215,7 @@ try{
     var res = mk('div');
     var form = mk('div');
     box.appendChild(q); box.appendChild(res); box.appendChild(form);
+    box.appendChild(mk('div', 'hint', 'اختار الطالب، وبعدين عدّل اليوزر و/أو اكتب باسورد جديد — ينفع واحد منهم أو الاتنين.'));
     var render = function () {
       res.textContent = ''; form.textContent = ''; picked = null;
       var t = String(q.value || '').trim().toLowerCase();
@@ -8234,23 +8235,55 @@ try{
     };
     function showForm(a) {
       form.textContent = '';
+      var cur = String(a.user || '').trim().toLowerCase();
       form.appendChild(mk('div', 'sub2', 'اليوزر الحالي: ' + (a.user ? '@' + a.user : 'مفيش')));
       var inp = mk('input'); inp.value = a.user || ''; inp.style.cssText = F; inp.style.marginTop = '8px'; inp.dir = 'ltr';
-      inp.placeholder = 'اليوزر الجديد';
-      var b = mk('button', null, 'حفظ اليوزر'); b.type = 'button'; b.style.cssText = BIG;
+      inp.placeholder = 'اليوزر';
+      var pin = mk('input'); pin.type = 'text'; pin.value = ''; pin.dir = 'ltr';
+      pin.autocomplete = 'off'; pin.spellcheck = false;
+      pin.placeholder = 'باسورد جديد (اختياري — سيبه فاضي لو مش هتغيّره)';
+      pin.style.cssText = F; pin.style.marginTop = '8px';
+      var b = mk('button', null, 'حفظ'); b.type = 'button'; b.style.cssText = BIG;
       var out = mk('div');
       b.onclick = function () {
         var u = (inp.value || '').trim().toLowerCase();
+        var pw = pin.value || '';
+        var userChanged = (u !== cur);
         out.textContent = '';
-        if (!USER_RE.test(u)) { out.appendChild(mk('div', 'bad2', 'اليوزر: حروف إنجليزي وأرقام و _ و . من ٣ لـ٢٠')); return; }
+        if (userChanged && !USER_RE.test(u)) { out.appendChild(mk('div', 'bad2', 'اليوزر: حروف إنجليزي وأرقام و _ و . من ٣ لـ٢٠')); return; }
+        if (pw && pw.length < 6) { out.appendChild(mk('div', 'bad2', 'الباسورد لازم ٦ حروف على الأقل — أو سيبه فاضي')); return; }
+        if (!userChanged && !pw) { out.appendChild(mk('div', 'bad2', 'مفيش حاجة اتغيّرت.')); return; }
         b.disabled = true; b.textContent = 'بيحفظ...';
-        rpc('admin_acct_set_username', { n: a.nick, u: u }).then(function (d) {
-          b.disabled = false; b.textContent = 'حفظ اليوزر';
-          if (d === 'ok') { out.appendChild(mk('div', 'ok2', 'اتحفظ ✅ الطالب يدخل باليوزر الجديد')); acctsAt = 0; load(); }
-          else out.appendChild(mk('div', 'bad2', d === 'user_taken' ? 'اليوزر ده مستخدم لحساب تاني' : 'ما اتحفظش، جرّب تاني'));
+        var step1 = userChanged ? rpc('admin_acct_set_username', { n: a.nick, u: u }) : Promise.resolve('ok');
+        step1.then(function (d1) {
+          if (d1 !== 'ok') {
+            b.disabled = false; b.textContent = 'حفظ';
+            out.appendChild(mk('div', 'bad2', d1 === 'user_taken' ? 'اليوزر ده مستخدم لحساب تاني' : 'اليوزر ما اتحفظش، جرّب تاني'));
+            return;
+          }
+          if (!pw) {
+            b.disabled = false; b.textContent = 'حفظ';
+            out.appendChild(mk('div', 'ok2', 'اتحفظ اليوزر ✅ الطالب يدخل باليوزر الجديد'));
+            note('✅ اتغيّر يوزر «' + a.nick + '» — @' + u);
+            acctsAt = 0; load();
+            return;
+          }
+          b.textContent = 'بيحفظ الباسورد...';
+          rpc('admin_acct_set_pass', { n: a.nick, p_pass: pw }).then(function (d2) {
+            b.disabled = false; b.textContent = 'حفظ';
+            pin.value = '';
+            if (d2 === 'ok') {
+              out.appendChild(mk('div', 'ok2', (userChanged ? 'اتحفظ اليوزر والباسورد ✅' : 'اتحفظ الباسورد ✅') + ' الطالب يدخل بيهم على طول'));
+              note('✅ اتظبط «' + a.nick + '» — انسخ اليوزر والباسورد من الصندوق فوق');
+              showCreds(u, pw);
+            } else {
+              out.appendChild(mk('div', 'bad2', (userChanged ? 'اليوزر اتحفظ، لكن الباسورد ' : 'الباسورد ') + 'ما اتحفظش (' + (d2 || 'مشكلة اتصال') + ') — جرّب تاني'));
+            }
+            acctsAt = 0; load();
+          });
         });
       };
-      form.appendChild(inp); form.appendChild(b); form.appendChild(out);
+      form.appendChild(inp); form.appendChild(pin); form.appendChild(b); form.appendChild(out);
     }
     q.oninput = render;
   }
@@ -8262,7 +8295,7 @@ try{
     var s = sheet();
     var c = mk('div', 'card'); c.id = 'unamesCard';
     c.appendChild(mk('h3', 'sec', 'اليوزرات'));
-    c.appendChild(mk('div', 'lead', 'من هنا تعمل يوزر لطالب (وباسورد لو حبيت)، أو تصفّر باسورد حد نسيه.'));
+    c.appendChild(mk('div', 'lead', 'من هنا تعمل يوزر لطالب، أو تحط/تغيّر يوزر وباسورد لحد، أو تصفّر باسورد حد نسيه.'));
     var nt = mk('div'); nt.id = 'unNote'; c.appendChild(nt);
 
     var cb = mk('div'); cb.id = 'unCreds'; c.appendChild(cb);
