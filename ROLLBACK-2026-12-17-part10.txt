@@ -1,0 +1,14 @@
+رجوع — إصلاح شكل كروت الأدمن + مطابقة الجهاز — ١٧ ديسمبر ٢٠٢٦
+
+اللي اتنشر:
+1) gate58 + gate59 اتحدثوا جوه ttt-bundle-c.js (ستايل مباشر على الحقول عشان يتغلب على قواعد
+   input/button{width:100%} العامة، مطابقة الطلب بالجهاز، بحث في قايمة الحسابات، وعدّ
+   «حسابات بدون يوزر» بقى من جدول members مش من كل الأسماء).
+2) index.html: ?v=10 بقى v=11
+3) sw.js: V = '2026-12-17-12' بقى '2026-12-17-13'
+4) الداتابيز: عمود جديد pass_requests.device (text) — إضافة بس.
+
+الرجوع:
+- git revert <الكوميت> أو git checkout <الكوميت السابق> -- ttt-bundle-c.js index.html sw.js
+- الداتابيز: alter table public.pass_requests drop column if exists device;
+  (الكارت بيشتغل من غير العمود عادي — فيه fallback.)
