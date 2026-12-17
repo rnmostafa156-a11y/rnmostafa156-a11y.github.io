@@ -4629,16 +4629,9 @@ try{
 
     /* ===== الردود ===== */
     function verified(locked) {
-      if (locked) {
-        remember('1');
-        hideCard();
-        var d = dbg();
-        if (d && !d.locked && !sheetOpen()) {
-          try { if (typeof window.__lockOpen === 'function') window.__lockOpen(); } catch (e) {}
-        }
-        return;
-      }
-      remember('0');
+      /* القفل الشرعي (badges + شيت الاشتراك عند الدوس) مسؤولية lock-gate نفسها.
+         gate51 مابيفتحش شيت من نفسه — عشان ما يفاجئش طالب لسه مشتركش بشيت أول ما يدخل. */
+      remember(locked ? '1' : '0');
       hideCard();
     }
     function bad() {
