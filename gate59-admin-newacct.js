@@ -1,0 +1,319 @@
+/* gate59-admin-newacct.js — «+ حساب جديد» في لوحة الأدمن (نسخة تجربة، مش منشورة)
+   الأدمن بيعمل حساب لطالب مش مسجل: اسم + يوزر + باسورد (توليد أو كتابة).
+   الحساب بيتعمل بنفس قواعد التسجيل ونفس الهاش (crypt/gen_salt) و must_change = true
+   عن طريق دالة السيرفر admin_acct_create (شوف admin_acct_create.sql) — مش insert خام.
+   ملف جديد مستقل، مفيش تعديل على أي ملف أساسي، والشغل ما يبدأش غير لما لوحة الأدمن تتفتح.
+   • وضع التجربة: window.__NAC_DEMO = 1 → الدالة بتتنفذ في المتصفح (localStorage) بدل الداتابيز.
+   للرجوع: امسح سطر <script src="gate59-admin-newacct.js?v=1"></script> من index.html */
+(function () {
+  'use strict';
+  if (window.__nac) return;
+  window.__nac = 1;
+
+  var DEMO = !!window.__NAC_DEMO;
+  var LSKEY = 'ttt_nac_demo';
+  var USER_RE = /^[a-z0-9_.]{3,20}$/;
+  var made = [];              /* الحسابات اللي اتعملت في الجلسة دي */
+
+  function $(id) { return document.getElementById(id); }
+  function mk(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+
+  var MSG = {
+    ok: 'تم إنشاء الحساب ✅',
+    bad_nick: 'الاسم لازم من ٢ لـ٣٠ حرف',
+    bad_user: 'اليوزر: حروف إنجليزي صغيرة وأرقام و _ و . بس، من ٣ لـ٢٠',
+    bad_pass: 'الباسورد لازم من ٦ لـ٦٤ حرف',
+    user_taken: 'اليوزر ده مستخدم، اختار غيره',
+    nick_has_account: 'الاسم ده عنده حساب بالفعل',
+    limit: 'وصلت لحد ٣٠ حساب في اليوم، جرّب بكرة',
+    denied: 'مرفوض: لازم تكون داخل بحساب الأدمن'
+  };
+
+  /* ===== كلمة سر مقترحة ===== */
+  function genPass() {
+    var a = 'abcdefghjkmnpqrstuvwxyz23456789';
+    var b = new Uint8Array(10), s = '';
+    try { crypto.getRandomValues(b); } catch (e) { for (var i = 0; i < 10; i++) b[i] = Math.floor(Math.random() * 256); }
+    for (var j = 0; j < 10; j++) s += a.charAt(b[j] % a.length);
+    return s;
+  }
+
+  /* ===== الديمو: نفس منطق الدالة على السيرفر ===== */
+  function demoCreate(nick, user, pass) {
+    var nn = String(nick || '').trim(), k = String(user || '').trim().toLowerCase();
+    var db = [];
+    try { db = JSON.parse(localStorage.getItem(LSKEY) || '[]'); } catch (e) {}
+    if (nn.length < 2 || nn.length > 30) return 'bad_nick';
+    if (!USER_RE.test(k)) return 'bad_user';
+    if (!pass || pass.length < 6 || pass.length > 64) return 'bad_pass';
+    if (db.some(function (r) { return r.user === k; })) return 'user_taken';
+    if (db.some(function (r) { return r.nick === nn; })) return 'nick_has_account';
+    if (db.length >= 30) return 'limit';
+    db.push({ nick: nn, user: k, pass: pass, must_change: true });
+    try { localStorage.setItem(LSKEY, JSON.stringify(db)); } catch (e) {}
+    return 'ok';
+  }
+
+  function create(nick, user, pass) {
+    if (DEMO) return Promise.resolve(demoCreate(nick, user, pass));
+    if (typeof sb === 'undefined' || !sb) return Promise.resolve('denied');
+    return Promise.resolve(sb.rpc('admin_acct_create', { p_nick: nick, p_user: user, p_pass: pass }))
+      .then(function (r) { return (r && r.data) || 'err'; }, function () { return 'err'; });
+  }
+
+  /* ===== اقتراح يوزر من الاسم ===== */
+  var AR = {ا:'a',أ:'a',إ:'a',آ:'a',ب:'b',ت:'t',ث:'th',ج:'j',ح:'h',خ:'kh',د:'d',ذ:'th',ر:'r',ز:'z',
+            س:'s',ش:'sh',ص:'s',ض:'d',ط:'t',ظ:'z',ع:'a',غ:'gh',ف:'f',ق:'q',ك:'k',ل:'l',م:'m',ن:'n',
+            ه:'h',و:'w',ي:'y',ى:'a',ة:'a',ء:'',ئ:'y',ؤ:'w',ﻻ:'la'};
+
+  function slug(name) {
+    var t = String(name || '').trim().toLowerCase(), out = '', i, ch;
+    for (i = 0; i < t.length; i++) {
+      ch = t.charAt(i);
+      if (AR[ch] != null) out += AR[ch];
+      else if (/[a-z0-9_.]/.test(ch)) out += ch;
+      else if (/\s|-/.test(ch)) out += '_';
+    }
+    out = out.replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 16);
+    if (out.length < 3) out = (out + 'user').slice(0, 16);
+    return out;
+  }
+
+  function suggest(name, taken) {
+    var base = slug(name), cand = base, i = 1;
+    while (taken[cand] && i < 200) { cand = (base.slice(0, 16) + i); i++; }
+    return cand;
+  }
+
+  /* ===== الشكل ===== */
+  function css() {
+    if ($('nacCss')) return;
+    var s = mk('style'); s.id = 'nacCss';
+    s.textContent = [
+      '#nacCard label{display:block;font-size:.8rem;color:#fde68a;font-weight:800;margin:10px 2px 4px}',
+      '#nacCard input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(196,181,253,.4);',
+      'background:#1e1b4b;color:#fff;font-size:.95rem;text-align:right;font-family:inherit;margin:0}',
+      '#nacCard .row{display:flex;gap:6px;align-items:stretch}',
+      '#nacCard .row input{flex:1}',
+      '#nacCard .row button{flex:0 0 auto;margin:0;padding:0 12px;border:0;border-radius:12px;',
+      'background:rgba(148,163,184,.28);color:#f1f5f9;font-family:inherit;font-size:.8rem;font-weight:800;cursor:pointer}',
+      '#nacCard .hint{font-size:.72rem;color:#c4b5fd;margin:4px 2px 0;line-height:1.6}',
+      '#nacCard .go{width:100%;margin:14px 0 0;padding:12px;border:0;border-radius:13px;font-family:inherit;',
+      'font-size:.98rem;font-weight:800;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;cursor:pointer}',
+      '#nacCard .go[disabled]{opacity:.55}',
+      '#nacMsg{min-height:18px;margin-top:8px;font-size:.85rem;text-align:center;color:#a7f3d0}',
+      '#nacMsg.err{color:#fca5a5}',
+      '#nacMade .m{background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);border-radius:12px;',
+      'padding:9px 11px;margin-top:8px;font-size:.84rem;color:#d1fae5}',
+      '#nacMade .m b{color:#fff}',
+      '#nacMade .m .p{display:inline-block;direction:ltr;font-family:ui-monospace,monospace;color:#fde68a;margin:0 4px}',
+      '#nacMade .m button{margin:6px 0 0;padding:6px 10px;border:0;border-radius:9px;background:rgba(255,255,255,.15);',
+      'color:#fff;font-family:inherit;font-size:.76rem;font-weight:800;cursor:pointer;width:auto;display:inline-block}',
+      '#nunCard .nu{background:rgba(255,255,255,.06);border:1px solid rgba(196,181,253,.22);border-radius:14px;',
+      'padding:10px 11px;margin-bottom:8px}',
+      '#nunCard .nu .nm{font-weight:800;color:#fff;font-size:.94rem;margin-bottom:7px}',
+      '#nunCard .nu .rw{display:flex;gap:6px}',
+      '#nunCard .nu input{flex:1;padding:9px 10px;border-radius:11px;border:1px solid rgba(196,181,253,.4);',
+      'background:#1e1b4b;color:#fff;font-size:.88rem;direction:ltr;text-align:left;font-family:inherit;margin:0}',
+      '#nunCard .nu button{flex:0 0 auto;margin:0;padding:0 12px;border:0;border-radius:11px;font-family:inherit;',
+      'font-size:.8rem;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff}',
+      '#nunCard .nu button[disabled]{opacity:.55}',
+      '#nunCard .nu .r{font-size:.78rem;margin-top:6px;color:#a7f3d0}',
+      '#nunCard .nu .r.err{color:#fca5a5}',
+      '#nunCard .nu .r b{color:#fde68a;direction:ltr;display:inline-block;font-family:ui-monospace,monospace}',
+      '#nunCard .cnt{font-size:.82rem;color:#c4b5fd;margin-bottom:8px}',
+      '#nunCard .empty{color:#c4b5fd;font-size:.86rem;padding:6px 2px}'
+    ].join('');
+    document.head.appendChild(s);
+  }
+
+  function copyTxt(t, b) {
+    var done = function () { if (b) { var o = b.textContent; b.textContent = 'اتنسخ ✅'; setTimeout(function () { b.textContent = o; }, 1200); } };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(done, function () { fb(); }); return; }
+    } catch (e) {}
+    fb();
+    function fb() {
+      try {
+        var x = document.createElement('textarea'); x.value = t;
+        x.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+        document.body.appendChild(x); x.select(); document.execCommand('copy'); x.remove(); done();
+      } catch (e) {}
+    }
+  }
+
+  function showMade(r) {
+    var box = $('nacMade'); if (!box) return;
+    var m = mk('div', 'm');
+    m.appendChild(mk('div', null, 'اتعمل حساب لـ ' + r.nick));
+    var line = mk('div');
+    line.appendChild(mk('span', null, 'اليوزر: '));
+    line.appendChild(mk('b', null, r.user));
+    line.appendChild(mk('span', null, ' · الباسورد: '));
+    line.appendChild(mk('span', 'p', r.pass));
+    m.appendChild(line);
+    m.appendChild(mk('div', null, 'اديه للطالب، وأول دخول هيتطلب يغيّره.'));
+    var cb = mk('button', null, 'انسخ الكل'); cb.type = 'button';
+    cb.onclick = function () { copyTxt('اليوزر: ' + r.user + '\nالباسورد: ' + r.pass, cb); };
+    m.appendChild(cb);
+    box.insertBefore(m, box.firstChild);
+  }
+
+  function submit() {
+    var n = $('nacNick'), u = $('nacUser'), p = $('nacPass'), go = $('nacGo'), msg = $('nacMsg');
+    if (!n || !u || !p || !go || !msg) return;
+    var nick = (n.value || '').trim();
+    var user = (u.value || '').trim().toLowerCase();
+    var pass = (p.value || '');
+    msg.className = '';
+    if (nick.length < 2 || nick.length > 30) { msg.className = 'err'; msg.textContent = MSG.bad_nick; return; }
+    if (!USER_RE.test(user)) { msg.className = 'err'; msg.textContent = MSG.bad_user; return; }
+    if (pass.length < 6 || pass.length > 64) { msg.className = 'err'; msg.textContent = MSG.bad_pass; return; }
+    go.disabled = true; go.textContent = 'بيعمل الحساب...';
+    create(nick, user, pass).then(function (r) {
+      if (r === 'ok') {
+        msg.className = '';
+        msg.textContent = MSG.ok;
+        showMade({ nick: nick, user: user, pass: pass });
+        made.push({ nick: nick, user: user });
+        n.value = ''; u.value = ''; p.value = genPass();
+        if (typeof sb !== 'undefined' && sb && !DEMO) { try { sb.rpc('admin_acct_list', {}); } catch (e) {} }
+      } else {
+        msg.className = 'err';
+        msg.textContent = MSG[r] || ('ما اتعملش: ' + r);
+      }
+    }).then(function () { go.disabled = false; go.textContent = 'إنشاء الحساب'; });
+  }
+
+  function build() {
+    if ($('nacCard')) return;
+    var acc = $('accCard');
+    if (!acc || !acc.parentNode) return;
+    var c = mk('div', 'card'); c.id = 'nacCard'; c.setAttribute('data-grp', 'acc');
+    c.appendChild(mk('h3', 'sec', '➕ حساب جديد لطالب'));
+    var l1 = mk('label', null, 'اسم الطالب'); l1.setAttribute('for', 'nacNick'); c.appendChild(l1);
+    var i1 = mk('input'); i1.id = 'nacNick'; i1.maxLength = 30; i1.placeholder = 'مثال: محمد منصور'; c.appendChild(i1);
+    var l2 = mk('label', null, 'اليوزر (إنجليزي)'); l2.setAttribute('for', 'nacUser'); c.appendChild(l2);
+    var i2 = mk('input'); i2.id = 'nacUser'; i2.maxLength = 20; i2.placeholder = 'mohamed_1'; i2.dir = 'ltr'; c.appendChild(i2);
+    var hint = mk('div', 'hint', 'حروف إنجليزي صغيرة وأرقام و _ و . بس، من ٣ لـ٢٠ حرف، وبدون مسافات.');
+    c.appendChild(hint);
+    var l3 = mk('label', null, 'الباسورد'); l3.setAttribute('for', 'nacPass'); c.appendChild(l3);
+    var row = mk('div', 'row');
+    var i3 = mk('input'); i3.id = 'nacPass'; i3.maxLength = 64; i3.dir = 'ltr';
+    i3.value = genPass();
+    var gb = mk('button', null, '🎲 جديد'); gb.type = 'button';
+    gb.onclick = function () { i3.value = genPass(); };
+    row.appendChild(i3); row.appendChild(gb); c.appendChild(row);
+    c.appendChild(mk('div', 'hint', 'أول دخول هيطلب من الطالب يغيّر الباسورد ده.'));
+    var go = mk('button', 'go', 'إنشاء الحساب'); go.id = 'nacGo'; go.type = 'button';
+    go.onclick = submit;
+    c.appendChild(go);
+    var msg = mk('div'); msg.id = 'nacMsg'; c.appendChild(msg);
+    var list = mk('div'); list.id = 'nacMade'; c.appendChild(list);
+    acc.parentNode.insertBefore(c, acc);
+  }
+
+  /* ===== كارت «حسابات بدون يوزر» ===== */
+  var nunRows = null, nunAt = 0;
+
+  function loadNoUser() {
+    if (DEMO) {
+      var db = [];
+      try { db = JSON.parse(localStorage.getItem(LSKEY + '_members') || '[]'); } catch (e) {}
+      return Promise.resolve(db.map(function (n) { return { nick: n, user: null }; }));
+    }
+    if (typeof sb === 'undefined' || !sb) return Promise.resolve([]);
+    return Promise.resolve(sb.rpc('admin_acct_list', {})).then(function (r) {
+      var d = r && r.data;
+      var all = (Array.isArray(d) ? d : (d && Array.isArray(d.rows) ? d.rows : [])) || [];
+      return all.filter(function (x) { return !x.user; });
+    }, function () { return []; });
+  }
+
+  function paintNoUser() {
+    var card = $('nunCard'); if (!card) return;
+    var box = $('nunList'); if (!box) return;
+    box.textContent = '';
+    var rows = nunRows || [];
+    var cnt = $('nunCnt');
+    if (cnt) cnt.textContent = rows.length ? ('عندهم ' + rows.length + ' حساب بدون يوزر') : 'كله عنده يوزر ✅';
+    if (!rows.length) { box.appendChild(mk('div', 'empty', 'مفيش حسابات بدون يوزر دلوقتي.')); return; }
+    var taken = {};
+    rows.forEach(function (r) { if (r.user) taken[String(r.user).toLowerCase()] = 1; });
+    rows.forEach(function (r) {
+      var it = mk('div', 'nu');
+      it.appendChild(mk('div', 'nm', String(r.nick || '')));
+      var rw = mk('div', 'rw');
+      var inp = mk('input'); inp.maxLength = 20; inp.dir = 'ltr';
+      inp.value = suggest(r.nick, taken);
+      taken[inp.value] = 1;
+      var b = mk('button', null, 'حفظ'); b.type = 'button';
+      rw.appendChild(inp); rw.appendChild(b);
+      it.appendChild(rw);
+      var res = mk('div', 'r'); it.appendChild(res);
+      b.onclick = function () {
+        var u = (inp.value || '').trim().toLowerCase();
+        res.className = 'r';
+        if (!USER_RE.test(u)) { res.className = 'r err'; res.textContent = MSG.bad_user; return; }
+        b.disabled = true; b.textContent = '...';
+        var pass = genPass();
+        create(String(r.nick), u, pass).then(function (out) {
+          if (out === 'ok') {
+            res.textContent = 'اتعمل ✅ الباسورد المؤقت: ';
+            var pb = mk('b', null, pass); res.appendChild(pb);
+            var cb = mk('button', null, 'نسخ'); cb.type = 'button';
+            cb.style.cssText = 'margin:0 6px;padding:3px 8px;border:0;border-radius:8px;background:rgba(255,255,255,.15);color:#fff;font-size:.74rem;font-weight:800;cursor:pointer';
+            cb.onclick = function () { copyTxt(pass, cb); };
+            res.appendChild(cb);
+            it.style.opacity = '.75';
+            b.textContent = 'اتعمل';
+          } else {
+            res.className = 'r err';
+            res.textContent = MSG[out] || ('ما اتعملش: ' + out);
+            b.disabled = false; b.textContent = 'حفظ';
+          }
+        });
+      };
+      box.appendChild(it);
+    });
+  }
+
+  function buildNoUser() {
+    if ($('nunCard')) return;
+    var acc = $('accCard');
+    if (!acc || !acc.parentNode) return;
+    var c = mk('div', 'card'); c.id = 'nunCard'; c.setAttribute('data-grp', 'acc');
+    c.appendChild(mk('h3', 'sec', '👤 حسابات بدون يوزر'));
+    var cnt = mk('div', 'cnt'); cnt.id = 'nunCnt'; cnt.textContent = 'بحمّل...'; c.appendChild(cnt);
+    var box = mk('div'); box.id = 'nunList'; c.appendChild(box);
+    var rf = mk('button', null, 'تحديث'); rf.type = 'button';
+    rf.onclick = function () { nunAt = 0; refreshNoUser(); };
+    c.appendChild(rf);
+    acc.parentNode.insertBefore(c, acc);
+    refreshNoUser();
+  }
+
+  function refreshNoUser() {
+    if (nunRows && Date.now() - nunAt < 15000) return;
+    nunAt = Date.now();
+    loadNoUser().then(function (rows) { nunRows = rows || []; paintNoUser(); }, function () { nunRows = []; paintNoUser(); });
+  }
+
+  function tick() {
+    try {
+      var s = $('adminScreen');
+      if (!s || s.classList.contains('hidden')) return;
+      css();
+      build();
+      buildNoUser();
+      if (nunRows && Date.now() - nunAt > 15000) refreshNoUser();
+      /* الكارت يختفي وقت فتح ملف حساب */
+      var prof = $('accProf');
+      var inProfile = !!(prof && prof.style.display !== 'none' && (prof.textContent || '').trim() !== '');
+      [$('nacCard'), $('nunCard')].forEach(function (card) { if (card) card.style.display = inProfile ? 'none' : ''; });
+    } catch (e) {}
+  }
+  setInterval(tick, 1000);
+  tick();
+  window.__nacApi = { create: create, genPass: genPass, made: function () { return made; }, demo: DEMO };
+})();
