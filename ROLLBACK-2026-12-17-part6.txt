@@ -1,0 +1,19 @@
+رجوع — «نسيت كلمة السر» (gate58) — ١٧ ديسمبر ٢٠٢٦
+
+اللي اتنشر:
+1) gate58-forgot-pass.js اتحط في آخر ttt-bundle-c.js
+   (البلوك اللي بادئ بـ /* gate58-forgot-pass.js — «نسيت كلمة السر» )
+2) index.html: ttt-bundle-c.js?v=5 بقى v=6
+3) sw.js: V = '2026-12-17-7' بقى '2026-12-17-8'
+4) جدول جديد pass_requests (إضافة بس، مفيش أي تعديل على جدول موجود)
+
+الرجوع:
+- من ttt-bundle-c.js: امسح من السطر
+  "/* gate58-forgot-pass.js — «نسيت كلمة السر» (نسخة تجربة، مش منشورة)"
+  لآخر "})();" قبل علامة ; الأخيرة في آخر الملف.
+- index.html: رجّع ?v=5
+- sw.js: رجّع V = '2026-12-17-7'
+- الداتابيز: الجدول pass_requests مالوش أي أثر على الجداول الموجودة. لو عايز تشيله:
+  drop table if exists public.pass_requests;
+  (الطلبات اللي فيه بتتمسح معاه — مفيش حاجة تانية بتعتمد عليه.)
+- git: git revert <الكوميت> أو git checkout <الكوميت السابق> -- ttt-bundle-c.js index.html sw.js
