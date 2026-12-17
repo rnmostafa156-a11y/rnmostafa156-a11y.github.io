@@ -6913,7 +6913,7 @@ try{
     var ov = mk('div'); ov.id = 'fpOv';
     var bx = mk('div', 'bx');
     bx.appendChild(mk('h3', null, 'نسيت كلمة السر'));
-    bx.appendChild(mk('p', null, 'اكتب اسمك أو اليوزر، والطلب هيوصل للأدمن وهو يبعتلك باسورد مؤقت.'));
+    bx.appendChild(mk('p', null, 'اكتب اسمك أو اليوزر، والطلب هيوصل للأدمن وهو هيبعتلك يوزر وباسورد تدخل بيهم على طول.'));
     var lab = mk('label', null, 'اسمك أو اليوزر'); lab.setAttribute('for', 'fpName');
     bx.appendChild(lab);
     var inp = mk('input'); inp.id = 'fpName'; inp.maxLength = 40; inp.placeholder = 'مثال: ahmed_1';
@@ -7048,6 +7048,7 @@ try{
       var ops = mk('div', 'ops');
       ops.style.cssText = 'display:flex!important;gap:8px!important;margin-top:8px!important';
       var rb = mk('button', 'r', 'باسورد مؤقت جديد'); rb.type = 'button';
+      rb.style.display = 'none';   /* g53: الباسورد المؤقت اتشال — الباسورد النهائي من قسم اليوزرات */
       var db = mk('button', 'd', 'تم'); db.type = 'button';
       rb.style.cssText = 'flex:1 1 0!important;width:auto!important;margin:0!important;padding:9px!important;border:0!important;' +
         'border-radius:11px!important;background:linear-gradient(135deg,#8b5cf6,#6d28d9)!important;color:#fff!important;' +
@@ -7845,8 +7846,9 @@ try{
    الباسورد وقت الإنشاء (اختياري): لو الأدمن كتبه، الحساب بيتعمل باليوزر وبعديه فورًا
    admin_acct_set_pass بنفس الباسورد → الطالب يدخل بيه على طول. لو سابه فاضي، الحساب
    بيفضل باليوزر لوحده زي الأول. الباسورد مبيتعرضش تاني بعد الحفظ ومبيتسجلش في أي لوج.
-   بيستخدم الدوال الموجودة بس (admin_acct_list / admin_acct_reset / admin_acct_set_username /
+   بيستخدم الدوال الموجودة بس (admin_acct_list / admin_acct_set_username /
    admin_acct_create / admin_acct_set_pass) — مفيش أي تغيير في الداتابيز.
+   g53: الباسورد المؤقت اتشال خالص — الباسورد النهائي بس (must_change بيبقى false لوحده).
    للأدمن بس: لو الحساب مش أدمن، مفيش عنصر ولا قسم خالص.
    وضع تجربة: window.__UN_DEMO = 1.
    للرجوع: امسح البلوك ده من ttt-bundle-c.js */
@@ -7891,7 +7893,6 @@ try{
     db.members = db.members || ['محمد منصور', 'سارة عبدالله', 'مريم احمد', 'عبد الرحمن'];
     var out = null;
     if (name === 'admin_acct_list') out = db.accounts.map(function (x) { return { nick: x.nick, user: x.user }; });
-    if (name === 'admin_acct_reset') out = 'ok:Tmp1234';
     if (name === 'admin_acct_set_username') { var k = String(a.u || '').toLowerCase();
       if (!USER_RE.test(k)) out = 'bad_user';
       else if (db.accounts.some(function (x) { return x.user === k && x.nick !== a.n; })) out = 'user_taken';
@@ -8081,6 +8082,47 @@ try{
     b.appendChild(mk('div', 'cw', 'الباسورد مش هيتعرض تاني — لو قفلت الصندوق هتضطر تحطه من جديد.'));
   }
 
+  /* ===== حفظ يوزر و/أو باسورد نهائي لحساب =====
+     مشترك بين بلوك الطلبات وبلوك «غيّر يوزر حد».
+     • admin_acct_set_pass بتخلي must_change = false لوحدها → الطالب يدخل على طول
+       (مفيش باسورد مؤقت ومفيش إجبار على تغييره).
+     • اليوزر لو اتغيّر بيتحفظ الأول، والباسورد بعده. */
+  function saveCreds(m, u, pw, out, btn, after) {
+    var cur = String(m.user || '').trim().toLowerCase();
+    var userChanged = (u !== cur);
+    if (userChanged && !USER_RE.test(u)) { out.appendChild(mk('div', 'bad2', 'اليوزر: حروف إنجليزي وأرقام و _ و . من ٣ لـ٢٠')); return; }
+    if (pw && pw.length < 6) { out.appendChild(mk('div', 'bad2', 'الباسورد لازم ٦ حروف على الأقل — أو سيبه فاضي')); return; }
+    if (!userChanged && !pw) { out.appendChild(mk('div', 'bad2', 'اكتب يوزر جديد و/أو باسورد.')); return; }
+    btn.disabled = true; btn.textContent = 'بيحفظ...';
+    var step1 = userChanged ? rpc('admin_acct_set_username', { n: m.nick, u: u }) : Promise.resolve('ok');
+    step1.then(function (d1) {
+      if (d1 !== 'ok') {
+        btn.disabled = false; btn.textContent = 'حفظ';
+        out.appendChild(mk('div', 'bad2', d1 === 'user_taken' ? 'اليوزر ده مستخدم لحساب تاني' : 'اليوزر ما اتحفظش، جرّب تاني'));
+        return;
+      }
+      if (!pw) {
+        btn.disabled = false; btn.textContent = 'حفظ';
+        out.appendChild(mk('div', 'ok2', 'اتحفظ اليوزر ✅ الطالب يدخل باليوزر الجديد'));
+        note('✅ اتغيّر يوزر «' + m.nick + '» — @' + u);
+        acctsAt = 0; load(); if (after) after();
+        return;
+      }
+      btn.textContent = 'بيحفظ الباسورد...';
+      rpc('admin_acct_set_pass', { n: m.nick, p_pass: pw }).then(function (d2) {
+        btn.disabled = false; btn.textContent = 'حفظ';
+        if (d2 === 'ok') {
+          out.appendChild(mk('div', 'ok2', (userChanged ? 'اتحفظ اليوزر والباسورد ✅' : 'اتحفظ الباسورد ✅') + ' الطالب يدخل بيهم على طول'));
+          note('✅ اتظبط «' + m.nick + '» — انسخ اليوزر والباسورد من الصندوق فوق');
+          showCreds(u, pw);
+        } else {
+          out.appendChild(mk('div', 'bad2', (userChanged ? 'اليوزر اتحفظ، لكن الباسورد ' : 'الباسورد ') + 'ما اتحفظش (' + (d2 || 'مشكلة اتصال') + ') — جرّب تاني'));
+        }
+        acctsAt = 0; load(); if (after) after();
+      });
+    });
+  }
+
   /* ===== ١) طلبات الاسترجاع ===== */
   function paintReqs() {
     var box = $('unReqs'); if (!box) return;
@@ -8105,36 +8147,40 @@ try{
           .forEach(function (a) { var o = mk('option', null, (a.nick || '') + (a.user ? ' · @' + a.user : '')); o.value = String(a.user || a.nick || ''); pick.appendChild(o); });
       }
       it.appendChild(msg);
+      var form = mk('div');
+      it.appendChild(form);
+      if (pick) it.appendChild(pick);
+
+      function renderForm() {
+        form.textContent = '';
+        if (!m) return;
+        var inp = mk('input'); inp.value = m.user || ''; inp.dir = 'ltr'; inp.placeholder = 'اليوزر';
+        inp.style.cssText = F; inp.style.marginTop = '8px';
+        var pin = mk('input'); pin.type = 'text'; pin.value = ''; pin.dir = 'ltr';
+        pin.autocomplete = 'off'; pin.spellcheck = false;
+        pin.placeholder = 'باسورد نهائي (اختياري — سيبه فاضي لو عايز يوزر بس)';
+        pin.style.cssText = F; pin.style.marginTop = '8px';
+        var b = mk('button', null, 'حفظ اليوزر والباسورد'); b.type = 'button'; b.style.cssText = BIG;
+        var out = mk('div');
+        b.onclick = function () {
+          out.textContent = '';
+          saveCreds(m, (inp.value || '').trim().toLowerCase(), pin.value || '', out, b, function () {
+            pin.value = '';
+            /* الطلب خلص لوحده بعد ما اليوزر/الباسورد اتحفظوا — مفيش زرار «تم» */
+            markDone(r).then(function () { reqsAt = 0; load(); });
+          });
+        };
+        form.appendChild(inp); form.appendChild(pin); form.appendChild(b); form.appendChild(out);
+      }
       if (pick) {
-        it.appendChild(pick);
         pick.onchange = function () {
           m = null;
           for (var i = 0; i < (accts || []).length; i++) if (String(accts[i].user || accts[i].nick || '') === pick.value) { m = accts[i]; break; }
-          if (m) { msg.className = 'ok2'; msg.textContent = 'الحساب: ' + (m.nick || '') + (m.user ? ' · @' + m.user : ''); b1.disabled = false; b1.style.opacity = '1'; }
+          if (m) { msg.className = 'ok2'; msg.textContent = 'الحساب: ' + (m.nick || '') + (m.user ? ' · @' + m.user : ''); }
+          renderForm();
         };
       }
-      var b1 = mk('button', null, 'باسورد مؤقت'); b1.type = 'button'; b1.style.cssText = BIG;
-      if (!m) { b1.disabled = true; b1.style.opacity = '.5'; }
-      var out = mk('div');
-      b1.onclick = function () {
-        if (!m) return;
-        b1.disabled = true; b1.textContent = 'بيتعمل...';
-        rpc('admin_acct_reset', { n: m.nick }).then(function (d) {
-          b1.disabled = false; b1.textContent = 'باسورد مؤقت';
-          out.textContent = '';
-          if (typeof d === 'string' && d.indexOf('ok:') === 0) {
-            var p = mk('div', 'ok2', 'الباسورد المؤقت: ' + d.slice(3));
-            var cb = mk('button', null, 'انسخه'); cb.type = 'button'; cb.style.cssText = SOFT;
-            cb.onclick = function () { try { navigator.clipboard.writeText(d.slice(3)); cb.textContent = 'اتنسخ ✅'; } catch (e) {} };
-            out.appendChild(p); out.appendChild(cb);
-          } else {
-            out.appendChild(mk('div', 'bad2', 'ما اتعملش — جرّب تاني.'));
-          }
-        });
-      };
-      var b2 = mk('button', null, 'تم'); b2.type = 'button'; b2.style.cssText = SOFT;
-      b2.onclick = function () { b2.disabled = true; markDone(r).then(load); };
-      it.appendChild(b1); it.appendChild(b2); it.appendChild(out);
+      renderForm();
       box.appendChild(it);
     });
   }
@@ -8228,53 +8274,18 @@ try{
     };
     function showForm(a) {
       form.textContent = '';
-      var cur = String(a.user || '').trim().toLowerCase();
       form.appendChild(mk('div', 'sub2', 'اليوزر الحالي: ' + (a.user ? '@' + a.user : 'مفيش')));
       var inp = mk('input'); inp.value = a.user || ''; inp.style.cssText = F; inp.style.marginTop = '8px'; inp.dir = 'ltr';
       inp.placeholder = 'اليوزر';
       var pin = mk('input'); pin.type = 'text'; pin.value = ''; pin.dir = 'ltr';
       pin.autocomplete = 'off'; pin.spellcheck = false;
-      pin.placeholder = 'باسورد جديد (اختياري — سيبه فاضي لو مش هتغيّره)';
+      pin.placeholder = 'باسورد نهائي (اختياري — سيبه فاضي لو مش هتغيّره)';
       pin.style.cssText = F; pin.style.marginTop = '8px';
       var b = mk('button', null, 'حفظ'); b.type = 'button'; b.style.cssText = BIG;
       var out = mk('div');
       b.onclick = function () {
-        var u = (inp.value || '').trim().toLowerCase();
-        var pw = pin.value || '';
-        var userChanged = (u !== cur);
         out.textContent = '';
-        if (userChanged && !USER_RE.test(u)) { out.appendChild(mk('div', 'bad2', 'اليوزر: حروف إنجليزي وأرقام و _ و . من ٣ لـ٢٠')); return; }
-        if (pw && pw.length < 6) { out.appendChild(mk('div', 'bad2', 'الباسورد لازم ٦ حروف على الأقل — أو سيبه فاضي')); return; }
-        if (!userChanged && !pw) { out.appendChild(mk('div', 'bad2', 'مفيش حاجة اتغيّرت.')); return; }
-        b.disabled = true; b.textContent = 'بيحفظ...';
-        var step1 = userChanged ? rpc('admin_acct_set_username', { n: a.nick, u: u }) : Promise.resolve('ok');
-        step1.then(function (d1) {
-          if (d1 !== 'ok') {
-            b.disabled = false; b.textContent = 'حفظ';
-            out.appendChild(mk('div', 'bad2', d1 === 'user_taken' ? 'اليوزر ده مستخدم لحساب تاني' : 'اليوزر ما اتحفظش، جرّب تاني'));
-            return;
-          }
-          if (!pw) {
-            b.disabled = false; b.textContent = 'حفظ';
-            out.appendChild(mk('div', 'ok2', 'اتحفظ اليوزر ✅ الطالب يدخل باليوزر الجديد'));
-            note('✅ اتغيّر يوزر «' + a.nick + '» — @' + u);
-            acctsAt = 0; load();
-            return;
-          }
-          b.textContent = 'بيحفظ الباسورد...';
-          rpc('admin_acct_set_pass', { n: a.nick, p_pass: pw }).then(function (d2) {
-            b.disabled = false; b.textContent = 'حفظ';
-            pin.value = '';
-            if (d2 === 'ok') {
-              out.appendChild(mk('div', 'ok2', (userChanged ? 'اتحفظ اليوزر والباسورد ✅' : 'اتحفظ الباسورد ✅') + ' الطالب يدخل بيهم على طول'));
-              note('✅ اتظبط «' + a.nick + '» — انسخ اليوزر والباسورد من الصندوق فوق');
-              showCreds(u, pw);
-            } else {
-              out.appendChild(mk('div', 'bad2', (userChanged ? 'اليوزر اتحفظ، لكن الباسورد ' : 'الباسورد ') + 'ما اتحفظش (' + (d2 || 'مشكلة اتصال') + ') — جرّب تاني'));
-            }
-            acctsAt = 0; load();
-          });
-        });
+        saveCreds(a, (inp.value || '').trim().toLowerCase(), pin.value || '', out, b, function () { pin.value = ''; });
       };
       form.appendChild(inp); form.appendChild(pin); form.appendChild(b); form.appendChild(out);
     }
@@ -8288,7 +8299,7 @@ try{
     var s = sheet();
     var c = mk('div', 'card'); c.id = 'unamesCard';
     c.appendChild(mk('h3', 'sec', 'اليوزرات'));
-    c.appendChild(mk('div', 'lead', 'من هنا تعمل يوزر لطالب، أو تحط/تغيّر يوزر وباسورد لحد، أو تصفّر باسورد حد نسيه.'));
+    c.appendChild(mk('div', 'lead', 'من هنا تعمل يوزر لطالب، أو تحطله يوزر وباسورد نهائي — والطالب يدخل بيهم على طول.'));
     var nt = mk('div'); nt.id = 'unNote'; c.appendChild(nt);
 
     var cb = mk('div'); cb.id = 'unCreds'; c.appendChild(cb);
