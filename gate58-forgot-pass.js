@@ -98,7 +98,9 @@
       '#fpCard .ops .d{background:rgba(148,163,184,.28);color:#f1f5f9}',
       '#fpCard .tmp{margin-top:8px;font-size:.84rem;color:#fde68a;word-break:break-all}',
       '#fpCard .tmp b{display:inline-block;margin:0 4px;color:#fff;font-family:ui-monospace,monospace;font-size:1rem}',
-      '#fpCard .empty{color:#c4b5fd;font-size:.86rem;padding:6px 2px}'
+      '#fpCard .empty{color:#c4b5fd;font-size:.86rem;padding:6px 2px}',
+      '#fpCard .mt{font-size:.78rem;color:#a7f3d0;margin:0 0 8px}',
+      '#fpCard .mt.bad{color:#fca5a5}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -152,6 +154,37 @@
     go.parentNode.insertBefore(b, go.nextSibling);
   }
 
+  /* ===== مطابقة الطلب بالحساب الحقيقي ===== */
+  var accts = null, acctsAt = 0, acctsBusy = false;
+
+  function loadAccts() {
+    if (accts && Date.now() - acctsAt < 60000) return Promise.resolve(accts);
+    if (acctsBusy) return Promise.resolve(accts || []);
+    if (typeof sb === 'undefined' || !sb) return Promise.resolve([]);
+    acctsBusy = true;
+    return Promise.resolve(sb.rpc('admin_acct_list', {})).then(function (r) {
+      var d = r && r.data;
+      accts = (Array.isArray(d) ? d : (d && Array.isArray(d.rows) ? d.rows : [])) || [];
+      acctsAt = Date.now();
+      return accts;
+    }, function () { return accts || []; }).then(function (a) { acctsBusy = false; return a; });
+  }
+
+  function findAcct(who) {
+    var t = String(who || '').trim().toLowerCase();
+    if (!t || !accts) return null;
+    var i, a;
+    for (i = 0; i < accts.length; i++) {           /* اليوزر الأول (أدق حاجة) */
+      a = accts[i];
+      if (String(a.user || '').trim().toLowerCase() === t) return a;
+    }
+    for (i = 0; i < accts.length; i++) {           /* بعد كده الاسم الظاهر */
+      a = accts[i];
+      if (String(a.nick || '').trim().toLowerCase() === t) return a;
+    }
+    return null;
+  }
+
   /* ===== كارت الأدمن ===== */
   var rows = [], lastLoad = 0, loading = false;
 
@@ -164,24 +197,34 @@
       var it = mk('div', 'fpIt');
       it.appendChild(mk('div', 'nm', String(r.who || '')));
       it.appendChild(mk('div', 'dt', fmt(r.created_at || r.at)));
+      var m = findAcct(r.who);
+      var info = mk('div', 'mt');
+      if (m) info.textContent = 'الحساب: ' + (m.nick || '') + (m.user ? ' · @' + m.user : '');
+      else info.textContent = 'الحساب مش موجود، راجع الاسم';
+      if (!m) info.className = 'mt bad';
+      it.appendChild(info);
       var ops = mk('div', 'ops');
       var rb = mk('button', 'r', 'باسورد مؤقت جديد'); rb.type = 'button';
       var db = mk('button', 'd', 'تم'); db.type = 'button';
+      if (!m) { rb.disabled = true; rb.style.opacity = '.5'; rb.style.cursor = 'not-allowed'; }
       ops.appendChild(rb); ops.appendChild(db);
       it.appendChild(ops);
       var tmp = mk('div', 'tmp'); it.appendChild(tmp);
       rb.onclick = function () {
-        if (typeof sb === 'undefined' || !sb) return;
+        if (!m || typeof sb === 'undefined' || !sb) return;
         rb.disabled = true; rb.textContent = 'بيتعمل...';
-        Promise.resolve(sb.rpc('admin_acct_reset', { n: r.who })).then(function (res) {
+        tmp.className = 'tmp';
+        Promise.resolve(sb.rpc('admin_acct_reset', { n: m.nick })).then(function (res) {
           var d = res && res.data;
           if (typeof d === 'string' && d.indexOf('ok:') === 0) {
             tmp.textContent = 'الباسورد المؤقت (بيظهر مرة واحدة): ' + d.slice(3);
             done(r).then(refresh);
+          } else if (typeof d === 'string' && d) {
+            tmp.textContent = 'ما اتعملش: ' + d;
           } else {
-            tmp.textContent = 'ما اتعملش: ' + (d || 'مش معروف');
+            tmp.textContent = 'ما اتعملش — جرّب تحديث الكارت وجرّب تاني.';
           }
-        }, function () { tmp.textContent = 'حصلت مشكلة، جرّب تاني.'; })
+        }, function () { tmp.textContent = 'حصلت مشكلة في الاتصال، جرّب تاني.'; })
         .then(function () { rb.disabled = false; rb.textContent = 'باسورد مؤقت جديد'; });
       };
       db.onclick = function () { db.disabled = true; done(r).then(refresh); };
@@ -192,8 +235,10 @@
   function refresh() {
     if (loading) return;
     loading = true; lastLoad = Date.now();
-    list().then(function (a) { rows = a || []; paintCard(); }, function () {})
-      .then(function () { loading = false; });
+    Promise.all([list(), loadAccts()]).then(function (res) {
+      rows = res[0] || [];
+      paintCard();
+    }, function () {}).then(function () { loading = false; });
   }
 
   function card() {
@@ -206,9 +251,15 @@
       var rf = mk('button', null, 'تحديث'); rf.type = 'button';
       rf.onclick = refresh; c.appendChild(rf);
       var acc = $('accCard');
-      if (acc && acc.parentNode) acc.parentNode.insertBefore(c, acc.nextSibling); else scr.appendChild(c);
+      if (acc && acc.parentNode) acc.parentNode.insertBefore(c, acc); else scr.appendChild(c);
       refresh();
-    } else if (Date.now() - lastLoad > 15000) refresh();
+    } else {
+      if (Date.now() - lastLoad > 15000) refresh();
+    }
+    /* لوحة الحسابات بتفتح ملف حساب، الكارت يختفي عشان ميتلخبطش مع الملف */
+    var prof = $('accProf');
+    var inProfile = !!(prof && prof.style.display !== 'none' && (prof.textContent || '').trim() !== '');
+    $('fpCard').style.display = inProfile ? 'none' : '';
   }
 
   function tick() {
