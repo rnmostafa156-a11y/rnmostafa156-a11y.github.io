@@ -8135,52 +8135,33 @@ try{
       it.appendChild(mk('div', 'nm', dev || String(r.who || '')));
       it.appendChild(mk('div', 'sub2', 'طلب استرجاع · ' + fmt(r.created_at || r.at)));
       var m = findAcct(dev) || findAcct(r.who);
-      var msg = mk('div', 'ok2');
-      var pick = null;
-      if (m) msg.textContent = 'الحساب: ' + (m.nick || '') + (m.user ? ' · @' + m.user : '');
-      else {
-        msg.className = 'bad2';
-        msg.textContent = 'مش عارفين الحساب — اختار من القايمة:';
-        pick = mk('select'); pick.style.cssText = F; pick.style.marginTop = '8px';
-        var o0 = mk('option', null, 'اختار الحساب'); o0.value = ''; pick.appendChild(o0);
-        (accts || []).slice().sort(function (a, b) { return String(a.nick || '').localeCompare(String(b.nick || ''), 'ar'); })
-          .forEach(function (a) { var o = mk('option', null, (a.nick || '') + (a.user ? ' · @' + a.user : '')); o.value = String(a.user || a.nick || ''); pick.appendChild(o); });
+      /* g54: مفيش اختيار حساب يدوي هنا خالص — عشان محدش يدّي باسورد حساب طالب لطالب تاني بالغلط.
+         لو الحساب مش متطابق، الطلب بيظهر بالاسم والتاريخ بس + إحالة على «غيّر يوزر حد». */
+      if (!m) {
+        it.appendChild(mk('div', 'bad2', 'مش عارفين الحساب من الاسم المكتوب.'));
+        it.appendChild(mk('div', 'hint', 'دوّر على الطالب في «غيّر يوزر حد» تحت، وحطله اليوزر والباسورد من هناك.'));
+        box.appendChild(it);
+        return;
       }
-      it.appendChild(msg);
+      it.appendChild(mk('div', 'ok2', 'الحساب: ' + (m.nick || '') + (m.user ? ' · @' + m.user : '')));
       var form = mk('div');
       it.appendChild(form);
-      if (pick) it.appendChild(pick);
-
-      function renderForm() {
-        form.textContent = '';
-        if (!m) return;
-        var inp = mk('input'); inp.value = m.user || ''; inp.dir = 'ltr'; inp.placeholder = 'اليوزر';
-        inp.style.cssText = F; inp.style.marginTop = '8px';
-        var pin = mk('input'); pin.type = 'text'; pin.value = ''; pin.dir = 'ltr';
-        pin.autocomplete = 'off'; pin.spellcheck = false;
-        pin.placeholder = 'باسورد نهائي (اختياري — سيبه فاضي لو عايز يوزر بس)';
-        pin.style.cssText = F; pin.style.marginTop = '8px';
-        var b = mk('button', null, 'حفظ اليوزر والباسورد'); b.type = 'button'; b.style.cssText = BIG;
-        var out = mk('div');
-        b.onclick = function () {
-          out.textContent = '';
-          saveCreds(m, (inp.value || '').trim().toLowerCase(), pin.value || '', out, b, function () {
-            pin.value = '';
-            /* الطلب خلص لوحده بعد ما اليوزر/الباسورد اتحفظوا — مفيش زرار «تم» */
-            markDone(r).then(function () { reqsAt = 0; load(); });
-          });
-        };
-        form.appendChild(inp); form.appendChild(pin); form.appendChild(b); form.appendChild(out);
-      }
-      if (pick) {
-        pick.onchange = function () {
-          m = null;
-          for (var i = 0; i < (accts || []).length; i++) if (String(accts[i].user || accts[i].nick || '') === pick.value) { m = accts[i]; break; }
-          if (m) { msg.className = 'ok2'; msg.textContent = 'الحساب: ' + (m.nick || '') + (m.user ? ' · @' + m.user : ''); }
-          renderForm();
-        };
-      }
-      renderForm();
+      var inp = mk('input'); inp.value = m.user || ''; inp.dir = 'ltr'; inp.placeholder = 'اليوزر';
+      inp.style.cssText = F; inp.style.marginTop = '8px';
+      var pin = mk('input'); pin.type = 'text'; pin.value = ''; pin.dir = 'ltr';
+      pin.autocomplete = 'off'; pin.spellcheck = false;
+      pin.placeholder = 'باسورد نهائي (اختياري — سيبه فاضي لو عايز يوزر بس)';
+      pin.style.cssText = F; pin.style.marginTop = '8px';
+      var b = mk('button', null, 'حفظ اليوزر والباسورد'); b.type = 'button'; b.style.cssText = BIG;
+      var out = mk('div');
+      b.onclick = function () {
+        out.textContent = '';
+        saveCreds(m, (inp.value || '').trim().toLowerCase(), pin.value || '', out, b, function () {
+          pin.value = '';
+          markDone(r).then(function () { reqsAt = 0; load(); });
+        });
+      };
+      form.appendChild(inp); form.appendChild(pin); form.appendChild(b); form.appendChild(out);
       box.appendChild(it);
     });
   }
