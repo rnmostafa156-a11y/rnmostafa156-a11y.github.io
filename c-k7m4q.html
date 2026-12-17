@@ -1,0 +1,70 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة الإدارة</title>
+<style>
+  :root{--bg1:#241b5e;--bg2:#3b1d8f;--gold:#fde68a;--violet:#c4b5fd}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px;
+       background:linear-gradient(160deg,var(--bg1),var(--bg2));font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#f5f3ff}
+  .box{width:100%;max-width:400px;background:rgba(30,41,59,.72);border:1px solid rgba(251,191,36,.18);
+       border-radius:22px;padding:22px 18px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+  h1{margin:0 0 4px;font-size:1.15rem;color:var(--gold);text-align:center}
+  .sub{margin:0 0 18px;font-size:.82rem;color:var(--violet);text-align:center;line-height:1.7}
+  label{display:block;font-size:.8rem;font-weight:800;color:var(--gold);margin:12px 2px 6px}
+  input{width:100%;padding:13px;border-radius:14px;border:1px solid rgba(196,181,253,.4);
+        background:#1e1b4b;color:#fff;font-size:1rem;font-family:inherit}
+  input#u{text-align:left;direction:ltr}
+  button{width:100%;margin-top:16px;padding:15px;border:0;border-radius:15px;font-family:inherit;
+         font-size:1.05rem;font-weight:800;color:#fff;cursor:pointer;
+         background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+  button[disabled]{opacity:.55}
+  .msg{min-height:20px;margin-top:12px;font-size:.86rem;text-align:center;color:#a7f3d0}
+  .msg.err{color:#fca5a5}
+</style>
+</head>
+<body>
+<form class="box" id="f" autocomplete="off">
+  <h1>لوحة الإدارة</h1>
+  <p class="sub">الدخول للأدمن بس — بنفس بيانات دخولك للأدمن في التطبيق.</p>
+  <label for="u">إيميل الأدمن</label>
+  <input id="u" type="email" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com">
+  <label for="p">كلمة السر</label>
+  <input id="p" type="password">
+  <button id="go" type="submit">دخول</button>
+  <div class="msg" id="m"></div>
+</form>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+  var URLB = 'https://efqvrnbetfctayswjgvq.supabase.co';
+  var ANON = 'sb_publishable_2J4LghMDsFriTXfM2hIq2g_V7us-m0p';
+  var ADMIN = 'mostfayasserali@gmail.com';
+  var m = document.getElementById('m'), go = document.getElementById('go');
+  function say(t, err){ m.className = 'msg' + (err ? ' err' : ''); m.textContent = t; }
+  document.getElementById('f').onsubmit = function(e){
+    e.preventDefault();
+    var u = (document.getElementById('u').value || '').trim().toLowerCase();
+    var p = document.getElementById('p').value || '';
+    if (!u || !p) return say('اكتب الإيميل وكلمة السر', true);
+    if (u !== ADMIN) return say('الإيميل ده مش إيميل الأدمن', true);
+    go.disabled = true; say('بيدخل...');
+    var sb = supabase.createClient(URLB, ANON);
+    sb.auth.signInWithPassword({ email: u, password: p }).then(function(r){
+      if (r && r.error) {
+        go.disabled = false;
+        var msg = String(r.error.message || '');
+        if (/rate|too many/i.test(msg)) return say('محاولات كتير — استنى شوية', true);
+        return say('كلمة السر غلط', true);
+      }
+      say('تمام ✅ بندخّلك...');
+      location.href = '/?admin=1';
+    }, function(){ go.disabled = false; say('حصلت مشكلة في الاتصال', true); });
+  };
+})();
+</script>
+</body>
+</html>
