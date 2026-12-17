@@ -8029,6 +8029,7 @@ try{
     s.classList.add(OPEN);
     document.documentElement.style.overflow = 'hidden';
     s.scrollTop = 0;
+    reqsAt = Date.now();          /* g55: مفيش re-render تاني أول ما القسم يتفتح */
     load();
   }
   function closeSheet() {
@@ -8322,6 +8323,24 @@ try{
     return true;
   }
 
+  /* g55: ممنوع نعيد رسم القسم وهو بيتكتب فيه — أي re-render بيشيل الخانة، الفوكس بيروح،
+     والكيبورد بيتقفل والشاشة تنط. بنسأل: فيه خانة عليها فوكس أو فيها نص مكتوب؟ */
+  function editing() {
+    try {
+      var card = $('unamesCard');
+      if (!card) return false;
+      var a = document.activeElement;
+      if (a && a !== document.body && card.contains(a) &&
+          (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return true;
+      var ins = card.querySelectorAll('input,textarea,select');
+      for (var i = 0; i < ins.length; i++) {
+        var el = ins[i];
+        if (el.value && !(el.type === 'search' && el.value.length < 2)) return true;
+      }
+      return false;
+    } catch (e) { return true; }
+  }
+
   function load() {
     return Promise.all([loadAccts(), loadReqs()]).then(function (r) {
       reqs = r[1] || [];
@@ -8343,7 +8362,9 @@ try{
       addItem();
       build();
       var now = Date.now();
-      if (!accts || now - acctsAt > 30000 || !reqs || now - reqsAt > 30000) { reqsAt = now; load(); }
+      if (!accts || now - acctsAt > 30000 || !reqs || now - reqsAt > 30000) {
+        if (!editing()) { reqsAt = now; load(); }   /* g55: لو فيه كتابة، بلاش */
+      }
     } catch (e) {}
   }
   setInterval(tick, 1000);
