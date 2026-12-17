@@ -4480,23 +4480,29 @@ try{
 })();
 ;
 /* gate51-lock-failclosed.js — القفل يبقى «مقفول» لما السؤال يفشل، والمشترك ميتقفلش عليه.
-   المشكلة: lock-gate.js بيعتبر الجهاز «مش مقفول» لو نداء lock_status رجع خطأ (سطر 286)
-   أو رجع من غير حقل locked (سطر 288) — يعني أي طالب جديد بيدخل ببلاش لو النداء اتلخبط.
-   الحل هنا (ملف جديد، مفيش أي تعديل في lock-gate.js):
-   - بنسأل نفس الدالة بنفس الاسم والجهاز.
-   - رد صريح locked:true → بنفتح شيت الاشتراك.
-   - رد صريح locked:false → بنحفظ «مشترك» على الجهاز، ومفيش أي قفل.
-   - خطأ أو رد ناقص مرتين ورا بعض → بنعتبره مقفول (fail closed)، إلا لو آخر رد سليم
-     على الجهاز ده كان «مشترك» فنسيبه يشتغل عشان النت بيقطع.
-   للرجوع: امسح سطر السكربت بتاعه من index.html */
+   قاعدة g52 (١٧ ديسمبر ٢٠٢٦): ممنوع أي حالة «مقفول للأبد».
+   العطل اللي حصل فعلًا: lock-gate.js بيعتبر الجهاز «مش مقفول» لو نداء lock_status رجع خطأ،
+   وgate51 القديم كان بيفتح شيت الاشتراك ويكتب ttt_lock_state=1 ويتوقف عن السؤال للأبد،
+   فالتطبيق يقفل على الطالب حتى بعد ما النت يرجع.
+   الحل:
+   • رد صريح locked:false → العلامة تتشال، الكارت بيختفي، والشاشات بترجع لوحدها.
+   • رد صريح locked:true  → قفلة شرعية: شيت الاشتراك (نفس سلوك lock-gate).
+   • فشل أو رد ناقص مرتين ورا بعض → كارت «في مشكلة في الاتصال» + زرار «جرّب تاني»
+     (مفيش قفل دائم، ومفيش رسالة «اشترك» كدبة، ومفيش علامة محفوظة على الجهاز).
+   • إعادة التحقق: بسرعة وهو بيفشل (~٣٠ ثانية)، وكل ٥ دقايق وهو سليم، وعند فتح التطبيق
+     تاني (visibilitychange/focus)، والرجوع أونلاين، ودوسة الزرار.
+   • أي رد سليم بيمسح العلامة القديمة، فمفيش علامة بتفضل من جلسة سابقة.
+   ملف مدمج في الحزمة، مفيش طلبات جديدة في الحالة الطبيعية.
+   للرجوع: امسح البلوك ده من ttt-bundle-c.js */
 (function () {
   'use strict';
   try {
     if (window.__gate51) return;
     window.__gate51 = 1;
 
-    var KEY = 'ttt_lock_state';        /* '0' = مشترك (آخر رد سليم)، '1' = مقفول */
-    var fails = 0, busy = false, stop = false, MAXFAIL = 2;
+    var KEY = 'ttt_lock_state';        /* '0' = آخر رد سليم: مشترك · '1' = آخر رد سليم: مقفول */
+    var FAST = 30000, SLOW = 300000, QUICK = 3000, MAXFAIL = 2;
+    var fails = 0, busy = false, lastTry = 0, wait = QUICK, booted = false;
 
     function hash16(s) {
       var h1 = 0x811c9dc5, h2 = 0x01000193;
@@ -4527,55 +4533,165 @@ try{
       return k;
     }
     function lastKnown() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-    function remember(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
-    function client() {                       /* التطبيق بيعرّف sb كمتغير عام مش على window */
+    function remember(v) { try { if (v == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) {} }
+    function nickNow() { try { return localStorage.getItem('ttt_nick') || ''; } catch (e) { return ''; } }
+    function client() {
       try { if (typeof sb !== 'undefined' && sb && typeof sb.rpc === 'function') return sb; } catch (e) {}
       try { if (window.sb && typeof window.sb.rpc === 'function') return window.sb; } catch (e) {}
       return null;
     }
     function dbg() { try { return (window.__lockDbg && window.__lockDbg()) || null; } catch (e) { return null; } }
-    function openGate() {
+    function sheetOpen() {
       try {
-        if (typeof window.__lockOpen === 'function') window.__lockOpen();
-      } catch (e) {}
+        var s = document.getElementById('lockSheet');
+        if (!s) return false;
+        var cs = getComputedStyle(s);
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && s.offsetHeight > 0;
+      } catch (e) { return false; }
     }
 
-    function check() {
-      if (busy || stop) return;
+    var SCREENS = ['nameScreen', 'campScreen', 'emptyScreen', 'loginScreen', 'adminScreen', 'quizScreen', 'honorScreen'];
+    function appOnScreen() {
+      try {
+        for (var i = 0; i < SCREENS.length; i++) {
+          var el = document.getElementById(SCREENS[i]);
+          if (el && !el.classList.contains('hidden') && el.getClientRects().length) return true;
+        }
+        return false;
+      } catch (e) { return true; }
+    }
+
+    /* ===== الكارت ===== */
+    function css() {
+      if (document.getElementById('g51Css')) return;
+      var s = document.createElement('style');
+      s.id = 'g51Css';
+      s.textContent = [
+        '#g51Card{position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;',
+        'padding:18px;background:rgba(2,6,23,.97);direction:rtl;font-family:system-ui,sans-serif}',
+        '#g51Card .bx{width:100%;max-width:360px;text-align:center}',
+        '#g51Card .ic{width:62px;height:62px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;',
+        'justify-content:center;background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.4);',
+        'font-size:1.9rem;line-height:1;overflow:hidden}',
+        '#g51Card .tt{font-size:1.15rem;font-weight:800;color:#fbbf24;margin:10px 0 8px}',
+        '#g51Card .ms{color:#cbd5e1;font-size:.95rem;line-height:1.85;margin:0 0 6px}',
+        '#g51Card .au{color:#94a3b8;font-size:.8rem;line-height:1.7;margin:0 0 14px}',
+        '#g51Card .go{display:block;width:100%;margin:0;padding:14px;border:0;border-radius:14px;',
+        'background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#0f172a;font-family:inherit;',
+        'font-size:1.05rem;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3)}',
+        '#g51Card .go:disabled{opacity:.65}',
+        '#g51Card .rl{display:block;width:100%;margin:8px 0 0;padding:11px;border:1px solid rgba(148,163,184,.35);',
+        'border-radius:14px;background:rgba(51,65,85,.55);color:#e2e8f0;font-family:inherit;',
+        'font-size:.9rem;font-weight:700;cursor:pointer}',
+        'html.xl #g51Card{background:rgba(245,243,255,.96)}',
+        'html.xl #g51Card .ms{color:#3b0764}',
+        'html.xl #g51Card .au{color:#6d28d9}'
+      ].join('');
+      (document.head || document.documentElement).appendChild(s);
+    }
+
+    function cardEl() { return document.getElementById('g51Card'); }
+
+    function build() {
+      var o = document.createElement('div');
+      o.id = 'g51Card';
+      o.innerHTML = '<div class="bx">'
+        + '<div class="ic">\u26A0\uFE0F</div>'
+        + '<div class="tt">في مشكلة في الاتصال</div>'
+        + '<div class="ms" id="g51Msg">اتأكد من النت وجرّب تاني. بياناتك محفوظة ومفيش حاجة اتلخبطت في حسابك.</div>'
+        + '<div class="au" id="g51Auto">بنحاول نوصل للسيرفر تاني لوحدنا.. أول ما الشبكة ترجع التطبيق هيفتح لوحده.</div>'
+        + '<button class="go" id="g51Btn" type="button">جرّب تاني</button>'
+        + '<button class="rl" id="g51Reload" type="button">تحديث الصفحة</button>'
+        + '</div>';
+      document.body.appendChild(o);
+      var b = document.getElementById('g51Btn');
+      if (b) b.onclick = function () {
+        if (b.disabled) return;
+        b.disabled = true;
+        var m = document.getElementById('g51Msg');
+        if (m) m.textContent = 'بنجرّب نوصل...';
+        if (!client()) { try { location.reload(); } catch (e) {} return; }
+        setTimeout(function () { try { b.disabled = false; } catch (e) {} }, 6000);
+        check(true);
+      };
+      var r = document.getElementById('g51Reload');
+      if (r) r.onclick = function () { try { location.reload(); } catch (e) {} };
+      return o;
+    }
+    function showCard() {
+      css();
+      if (!cardEl()) build();
+    }
+    function hideCard() {
+      var o = cardEl();
+      if (o && o.parentNode) o.parentNode.removeChild(o);
+    }
+
+    /* ===== الردود ===== */
+    function verified(locked) {
+      if (locked) {
+        remember('1');
+        hideCard();
+        var d = dbg();
+        if (d && !d.locked && !sheetOpen()) {
+          try { if (typeof window.__lockOpen === 'function') window.__lockOpen(); } catch (e) {}
+        }
+        return;
+      }
+      remember('0');
+      hideCard();
+    }
+    function bad() {
+      fails++;
+      if (fails < MAXFAIL) { wait = QUICK; return; }
+      wait = FAST;
+      if (lastKnown() === '0') return;      /* آخر رد سليم على الجهاز ده: مشترك → منقفلش عليه بسبب نت */
+      showCard();
+    }
+
+    function check(force) {
+      if (busy) return;
+      var now = Date.now();
+      if (!force && (now - lastTry) < wait) return;
       var d = dbg();
-      if (!d || d.admin) return;                    /* القفل مش شغال أو ده أدمن: منلمسش */
-      if (d.locked) { fails = 0; remember('1'); stop = true; return; }   /* التطبيق قافل: تمام */
-      var nick = '';
-      try { nick = localStorage.getItem('ttt_nick') || ''; } catch (e) {}
-      if (!nick) return;                            /* لسه مكتبش اسمه: شاشة الاسم هي اللي بتقفل */
+      if (!d || d.admin) return;            /* القفل مش شغال أو ده أدمن: منلمسش */
+      var nick = nickNow();
+      if (!nick) { hideCard(); return; }    /* لسه مكتبش اسمه: شاشة الاسم هي اللي بتتعامل */
       var c = client();
-      if (!c) return;                              /* لسه مفيش اتصال: نستنى الدورة الجاية */
+      if (!c) { lastTry = now; bad(); return; }
+      lastTry = now;
       busy = true;
       var done = function () { busy = false; };
       try {
+        /* في حالة الفشل نمسح كاش النداء (٤٥ ثانية) عشان نشوف الوضع الحقيقي */
+        if (wait === FAST) { try { if (window.__gate55 && window.__gate55.clear) window.__gate55.clear(); } catch (e) {} }
         Promise.resolve(c.rpc('lock_status', { p_nick: nick, p_tok: devTok(), p_fp: devFp() }))
           .then(function (r) {
             var x = r && r.data;
-            if (r && r.error) { bad(); done(); return; }
-            if (!x || typeof x.locked === 'undefined') { bad(); done(); return; }
+            if (!r || r.error || !x || typeof x.locked === 'undefined') { bad(); done(); return; }
             fails = 0;
-            if (x.locked === true) { remember('1'); openGate(); stop = true; }
-            else { remember('0'); stop = true; }     /* مشترك: منقفلش عليه */
+            if (x.locked === true) { wait = FAST; verified(true); }
+            else { wait = SLOW; verified(false); }
             done();
           }, function () { bad(); done(); });
       } catch (e) { bad(); done(); }
     }
-    function bad() {
-      fails++;
-      if (fails < MAXFAIL) return;
-      if (lastKnown() === '0') return;               /* آخر رد سليم: مشترك → نسيبه يشتغل */
-      openGate();                                    /* مقفول أو مش معروف: نقفل */
-      stop = true;
-    }
 
-    setTimeout(check, 3500);
-    setInterval(check, 3000);
-    window.__g51 = { check: check, last: lastKnown, fails: function () { return fails; } };
+    function forceCheck() { check(true); }
+
+    function start() {
+      if (booted) return;
+      booted = true;
+      setTimeout(function () { check(true); }, 3500);
+      setInterval(function () { check(false); }, 3000);
+      try { document.addEventListener('visibilitychange', function () { if (!document.hidden) forceCheck(); }); } catch (e) {}
+      try { window.addEventListener('focus', forceCheck); } catch (e) {}
+      try { window.addEventListener('online', function () { forceCheck(); if (cardEl() && !client()) { try { location.reload(); } catch (e) {} } }); } catch (e) {}
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+
+    window.__g51 = { check: forceCheck, last: lastKnown, fails: function () { return fails; }, wait: function () { return wait; } };
   } catch (e) {}
 })();
 ;
@@ -7728,14 +7844,19 @@ try{
 })();
 
 ;
-/* gate62-unames.js — قسم «اليوزرات» المستقل في لوحة الأدمن (نسخة تجربة)
-   فصلنا كل حاجات اليوزر/الباسورد من قسم «الحسابات» في تاب جديد اسمه «اليوزرات»،
-   وفيه تلات حاجات بس، كل واحدة بخطوة واحدة:
-     ١) طلبات استرجاع كلمة السر  ٢) طلبة ملهمش يوزر  ٣) غيّر يوزر حد
-   ملف جديد مستقل. بيستخدم نفس الدوال الموجودة (admin_acct_list / admin_acct_reset /
-   admin_acct_set_username / admin_acct_create) ومفيش أي تغيير على الملفات الأساسية.
+/* gate62-unames.js — قسم «اليوزرات» في لوحة الأدمن (نسخة تجربة) — g52 ١٧ ديسمبر ٢٠٢٦
+   المدخل بقى من زرار «المزيد» (⋯) جوه لوحة الأدمن، مش تاب جديد في شريط التابات:
+   عنصر «👤 اليوزرات» تحت «الحسابات»، بيفتح شاشة القسم بزرار «رجوع للوحة».
+   القسم فيه تلات حاجات بس، كل واحدة بخطوة واحدة:
+     ١) طلبات استرجاع كلمة السر  ٢) طلبة ملهمش يوزر (يوزر + باسورد اختياري)  ٣) غيّر يوزر حد
+   الباسورد وقت الإنشاء (اختياري): لو الأدمن كتبه، الحساب بيتعمل باليوزر وبعديه فورًا
+   admin_acct_set_pass بنفس الباسورد → الطالب يدخل بيه على طول. لو سابه فاضي، الحساب
+   بيفضل باليوزر لوحده زي الأول. الباسورد مبيتعرضش تاني بعد الحفظ ومبيتسجلش في أي لوج.
+   بيستخدم الدوال الموجودة بس (admin_acct_list / admin_acct_reset / admin_acct_set_username /
+   admin_acct_create / admin_acct_set_pass) — مفيش أي تغيير في الداتابيز.
+   للأدمن بس: لو الحساب مش أدمن، مفيش عنصر ولا قسم خالص.
    وضع تجربة: window.__UN_DEMO = 1.
-   للرجوع: امسح سطر <script src="gate62-unames.js?v=1"></script> من index.html */
+   للرجوع: امسح البلوك ده من ttt-bundle-c.js */
 (function () {
   'use strict';
   if (window.__un) return;
@@ -7743,6 +7864,7 @@ try{
 
   var DEMO = !!window.__UN_DEMO;
   var USER_RE = /^[a-z0-9_.]{3,20}$/;
+  var SHEET = 'unSheet', OPEN = 'unOn';
   var accts = null, acctsAt = 0;
   var reqs = null, reqsAt = 0;
   var picked = null;             /* الحساب المختار في «غيّر يوزر حد» */
@@ -7754,6 +7876,11 @@ try{
     var d = new Date(t); if (isNaN(d.getTime())) return '';
     function p(n) { return ('0' + n).slice(-2); }
     return arNum(p(d.getDate()) + '/' + p(d.getMonth() + 1));
+  }
+  /* الأدمن بس: نفس اللي التطبيق بيعتمد عليه في إظهار اللوحة */
+  function adminOn() {
+    try { if (typeof isAdmin !== 'undefined' && isAdmin) return true; } catch (e) {}
+    return false;
   }
 
   /* ===== الدوال ===== */
@@ -7780,6 +7907,7 @@ try{
       if (!USER_RE.test(u)) out = 'bad_user';
       else if (db.accounts.some(function (x) { return x.user === u; })) out = 'user_taken';
       else { db.accounts.push({ nick: a.p_nick, user: u }); out = 'ok'; } }
+    if (name === 'admin_acct_set_pass') out = 'ok';
     localStorage.setItem('ttt_un_demo', JSON.stringify(db));
     return out;
   }
@@ -7833,13 +7961,6 @@ try{
     return c;
   }
 
-  function genPass() {
-    var a = 'abcdefghjkmnpqrstuvwxyz23456789', b = new Uint8Array(10), s = '';
-    try { crypto.getRandomValues(b); } catch (e) { for (var i = 0; i < 10; i++) b[i] = Math.floor(Math.random() * 256); }
-    for (var j = 0; j < 10; j++) s += a.charAt(b[j] % a.length);
-    return s;
-  }
-
   /* ===== الشكل ===== */
   var F = 'display:block!important;width:100%!important;box-sizing:border-box!important;padding:12px!important;' +
           'border-radius:14px!important;border:1px solid rgba(196,181,253,.4)!important;background:#1e1b4b!important;' +
@@ -7855,7 +7976,15 @@ try{
     if ($('unCss2')) return;
     var s = mk('style'); s.id = 'unCss2';
     s.textContent = [
-      '#unamesCard{position:relative!important;z-index:1!important;margin-top:10px!important}',
+      /* شاشة القسم (نفس أسلوب شاشات ⋯) */
+      '#' + SHEET + '{display:none;position:fixed;inset:0;z-index:132;background:#1b1245;overflow-y:auto;',
+      'padding:14px 14px calc(24px + env(safe-area-inset-bottom));direction:rtl;font-family:inherit}',
+      '#' + SHEET + '.' + OPEN + '{display:block}',
+      '#' + SHEET + ' .unback{position:sticky;top:0;z-index:2;display:block;width:100%;padding:11px;margin:0 0 10px;',
+      'border:0;border-radius:13px;background:rgba(148,163,184,.22);color:#f1f5f9;font-family:inherit;',
+      'font-size:.95rem;font-weight:800;cursor:pointer}',
+      '#admDr .it.unNew .ic{background:rgba(251,191,36,.18)}',
+      '#unamesCard{position:relative!important;z-index:1!important;margin-top:4px!important}',
       '#unamesCard h3.sec{position:static!important;display:block!important;margin:0 0 4px!important;font-size:1.1rem!important}',
       '#unamesCard .lead{font-size:.82rem!important;color:#c4b5fd!important;margin:0 0 14px!important;line-height:1.7!important;text-align:right!important}',
       '#unamesCard .blk{border:1px solid rgba(196,181,253,.22)!important;border-radius:16px!important;padding:12px!important;margin:0 0 14px!important;background:rgba(255,255,255,.05)!important}',
@@ -7866,13 +7995,97 @@ try{
       '#unamesCard .ok2{font-size:.84rem!important;color:#a7f3d0!important;margin:8px 0 0!important;text-align:right!important}',
       '#unamesCard .bad2{font-size:.84rem!important;color:#fca5a5!important;margin:8px 0 0!important;text-align:right!important}',
       '#unamesCard .none{font-size:.86rem!important;color:#c4b5fd!important;padding:4px 0!important}',
+      '#unamesCard .hint{font-size:.76rem!important;color:#a78bfa!important;margin:6px 2px 0!important;text-align:right!important;line-height:1.6!important}',
       '#unamesCard .res{display:block!important;width:100%!important;margin:8px 0 0!important;padding:11px!important;border:0!important;' +
         'border-radius:12px!important;background:rgba(139,92,246,.22)!important;color:#fff!important;font-family:inherit!important;' +
         'font-size:.9rem!important;font-weight:800!important;text-align:right!important;cursor:pointer!important}',
+      '#unNote{display:none;margin:0 0 12px!important;padding:11px 12px!important;border-radius:14px!important;',
+      'background:rgba(16,185,129,.16)!important;border:1px solid rgba(16,185,129,.45)!important;',
+      'color:#a7f3d0!important;font-size:.88rem!important;font-weight:800!important;text-align:right!important;line-height:1.7!important}',
+      /* صندوق «آخر حساب اتعمل» */
+      '#unCreds{display:none;margin:0 0 14px!important;padding:12px!important;border-radius:16px!important;',
+      'background:rgba(16,185,129,.14)!important;border:1px solid rgba(16,185,129,.45)!important}',
+      '#unCreds .ch{font-size:.9rem!important;font-weight:800!important;color:#a7f3d0!important;text-align:right!important;margin:0 0 8px!important}',
+      '#unCreds .cu{font-size:.95rem!important;color:#fff!important;direction:ltr!important;text-align:left!important;',
+      'font-family:ui-monospace,Menlo,monospace!important;background:rgba(0,0,0,.28)!important;border-radius:10px!important;',
+      'padding:9px 11px!important;margin:0 0 6px!important;word-break:break-all!important}',
+      '#unCreds .cw{font-size:.76rem!important;color:#c4b5fd!important;text-align:right!important;margin:6px 0 0!important;line-height:1.6!important}',
       /* نخفي الكروت القديمة من قسم الحسابات */
       '#fpCard,#nacCard,#nunCard,#unBox{display:none!important}'
     ].join('');
     document.head.appendChild(s);
+  }
+
+  /* ===== شاشة القسم ===== */
+  function sheet() {
+    var s = $(SHEET);
+    if (s) return s;
+    s = mk('div'); s.id = SHEET;
+    var back = mk('button', 'unback', '⬅️ رجوع للوحة');
+    back.type = 'button';
+    back.onclick = closeSheet;
+    s.appendChild(back);
+    document.body.appendChild(s);
+    return s;
+  }
+  function openSheet() {
+    css();
+    build();
+    var s = sheet();
+    s.classList.add(OPEN);
+    document.documentElement.style.overflow = 'hidden';
+    s.scrollTop = 0;
+    load();
+  }
+  function closeSheet() {
+    var s = $(SHEET);
+    if (s) s.classList.remove(OPEN);
+    document.documentElement.style.overflow = '';
+    dropCreds();
+  }
+
+  /* ===== صندوق بيانات آخر حساب (بيتعرض مرة واحدة وقت الإنشاء) ===== */
+  function dropCreds() {
+    var b = $('unCreds');
+    if (!b) return;
+    b.textContent = '';
+    b.style.display = 'none';
+  }
+  var noteT = null;
+  function note(txt) {
+    var b = $('unNote');
+    if (!b) return;
+    b.textContent = txt;
+    b.style.display = 'block';
+    if (noteT) clearTimeout(noteT);
+    noteT = setTimeout(function () { try { b.style.display = 'none'; b.textContent = ''; } catch (e) {} }, 9000);
+  }
+  function showCreds(user, pass) {
+    var b = $('unCreds');
+    if (!b) return;
+    b.textContent = '';
+    b.style.display = 'block';
+    b.appendChild(mk('div', 'ch', '✅ الحساب جاهز — انسخ اليوزر والباسورد دلوقتي'));
+    b.appendChild(mk('div', 'cu', 'اليوزر: ' + user));
+    b.appendChild(mk('div', 'cu', 'الباسورد: ' + pass));
+    var cb = mk('button', null, 'انسخ اليوزر والباسورد'); cb.type = 'button'; cb.style.cssText = BIG;
+    var txt = 'اليوزر: ' + user + '\nالباسورد: ' + pass;
+    cb.onclick = function () {
+      var done = function () { cb.textContent = 'اتنسخ ✅'; setTimeout(function () { cb.textContent = 'انسخ اليوزر والباسورد'; }, 1400); };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, done); return; }
+      } catch (e) {}
+      try {
+        var t = mk('textarea'); t.value = txt;
+        t.style.cssText = 'position:fixed;top:-1000px;left:0;opacity:0';
+        document.body.appendChild(t); t.select(); document.execCommand('copy');
+        document.body.removeChild(t); done();
+      } catch (e) {}
+    };
+    var cl = mk('button', null, 'خلاص، شفته'); cl.type = 'button'; cl.style.cssText = SOFT;
+    cl.onclick = dropCreds;
+    b.appendChild(cb); b.appendChild(cl);
+    b.appendChild(mk('div', 'cw', 'الباسورد مش هيتعرض تاني — لو قفلت الصندوق هتضطر تحطه من جديد.'));
   }
 
   /* ===== ١) طلبات الاسترجاع ===== */
@@ -7946,46 +8159,52 @@ try{
       it.appendChild(mk('div', 'nm', String(a.nick || '')));
       var inp = mk('input'); inp.value = suggest(a.nick, taken); taken[inp.value] = 1;
       inp.style.cssText = F; inp.style.marginTop = '8px'; inp.dir = 'ltr';
+      inp.placeholder = 'اليوزر';
+      var pin = mk('input'); pin.type = 'text'; pin.value = ''; pin.dir = 'ltr';
+      pin.autocomplete = 'off'; pin.spellcheck = false;
+      pin.placeholder = 'باسورد (اختياري — سيبه فاضي لو عايز يوزر بس)';
+      pin.style.cssText = F; pin.style.marginTop = '8px';
       var b = mk('button', null, 'حفظ'); b.type = 'button'; b.style.cssText = BIG;
-      var bp = mk('button', null, 'حط باسورد (اختياري)'); bp.type = 'button'; bp.style.cssText = SOFT;
       var out = mk('div');
       b.onclick = function () {
         var u = (inp.value || '').trim().toLowerCase();
+        var pw = pin.value || '';
         out.textContent = '';
         if (!USER_RE.test(u)) { out.appendChild(mk('div', 'bad2', 'اليوزر: حروف إنجليزي وأرقام و _ و . من ٣ لـ٢٠')); return; }
+        if (pw && pw.length < 6) { out.appendChild(mk('div', 'bad2', 'الباسورد لازم ٦ حروف على الأقل — أو سيبه فاضي')); return; }
         b.disabled = true; b.textContent = 'بيحفظ...';
         rpc('admin_acct_create', { p_nick: a.nick, p_user: u, p_pass: '' }).then(function (d) {
-          b.disabled = false; b.textContent = 'حفظ';
-          if (d === 'ok') {
-            out.appendChild(mk('div', 'ok2', 'اتضاف اليوزر ✅ الطالب يدخل بيه على طول.'));
-            acctsAt = 0; load();
-          } else {
-            out.appendChild(mk('div', 'bad2', d === 'user_taken' ? 'اليوزر ده مستخدم' : d === 'nick_has_account' ? 'الاسم ده عنده حساب' : 'ما اتحفظش، جرّب تاني'));
+          if (d !== 'ok') {
+            b.disabled = false; b.textContent = 'حفظ';
+            out.appendChild(mk('div', 'bad2', d === 'user_taken' ? 'اليوزر ده مستخدم' : d === 'nick_has_account' ? 'الاسم ده عنده حساب' : d === 'denied' ? 'مش مسموح — سجّل دخول الأدمن' : 'ما اتحفظش، جرّب تاني'));
+            return;
           }
+          if (!pw) {
+            b.disabled = false; b.textContent = 'حفظ';
+            out.appendChild(mk('div', 'ok2', 'اتضاف اليوزر ✅ الطالب يدخل بيه على طول.'));
+            note('✅ اتعمل يوزر لـ«' + a.nick + '» — @' + u + ' (يدخل باليوزر لوحده)');
+            acctsAt = 0; load();
+            return;
+          }
+          b.textContent = 'بيحفظ الباسورد...';
+          rpc('admin_acct_set_pass', { n: a.nick, p_pass: pw }).then(function (d2) {
+            b.disabled = false; b.textContent = 'حفظ';
+            pin.value = '';
+            if (d2 === 'ok') {
+              out.appendChild(mk('div', 'ok2', 'اتعمل الحساب باليوزر والباسورد ✅ الطالب يدخل بيهم على طول.'));
+              note('✅ اتعمل الحساب باليوزر والباسورد لـ«' + a.nick + '» — انسخهم من الصندوق فوق');
+              showCreds(u, pw);
+            } else {
+              out.appendChild(mk('div', 'bad2', 'اتعمل اليوزر بس الباسورد ما اتحفظش (' + (d2 || 'مشكلة اتصال') + ') — جرّب تحطه من «غيّر يوزر حد» أو تاني.'));
+            }
+            acctsAt = 0; load();
+          });
         });
       };
-      /* اختياري: باسورد للحساب ده */
-      var pw = null;
-      bp.onclick = function () {
-        if (pw) { pw.remove(); pw = null; return; }
-        pw = mk('input'); pw.placeholder = 'اكتب باسورد (٦ حروف على الأقل)'; pw.style.cssText = F; pw.style.marginTop = '8px'; pw.dir = 'ltr';
-        var sv = mk('button', null, 'احفظ الباسورد'); sv.type = 'button'; sv.style.cssText = SOFT;
-        sv.onclick = function () {
-          var p = pw.value || '';
-          out.textContent = '';
-          if (p.length < 6) { out.appendChild(mk('div', 'bad2', 'الباسورد لازم ٦ حروف على الأقل')); return; }
-          sv.disabled = true;
-          rpc('admin_acct_set_pass', { n: a.nick, p: p }).then(function (d) {
-            sv.disabled = false;
-            if (d === 'ok') { out.appendChild(mk('div', 'ok2', 'اتحفظ الباسورد ✅')); pw.remove(); pw = null; acctsAt = 0; load(); }
-            else out.appendChild(mk('div', 'bad2', d === 'noacct' ? 'اعمل اليوزر الأول' : 'ما اتحفظش، جرّب تاني'));
-          });
-        };
-        it.insertBefore(pw, out); it.insertBefore(sv, out);
-      };
-      it.appendChild(inp); it.appendChild(b); it.appendChild(bp); it.appendChild(out);
+      it.appendChild(inp); it.appendChild(pin); it.appendChild(b); it.appendChild(out);
       box.appendChild(it);
     });
+    box.appendChild(mk('div', 'hint', 'لو سيبت الباسورد فاضي: الطالب يدخل باليوزر لوحده. لو كتبته: يدخل باليوزر والباسورد، وبيتعرض هنا مرة واحدة بس بعد الحفظ.'));
   }
 
   /* ===== ٣) غيّر يوزر حد ===== */
@@ -7996,6 +8215,7 @@ try{
     var res = mk('div');
     var form = mk('div');
     box.appendChild(q); box.appendChild(res); box.appendChild(form);
+    box.appendChild(mk('div', 'hint', 'اختار الطالب، وبعدين عدّل اليوزر و/أو اكتب باسورد جديد — ينفع واحد منهم أو الاتنين.'));
     var render = function () {
       res.textContent = ''; form.textContent = ''; picked = null;
       var t = String(q.value || '').trim().toLowerCase();
@@ -8015,47 +8235,70 @@ try{
     };
     function showForm(a) {
       form.textContent = '';
+      var cur = String(a.user || '').trim().toLowerCase();
       form.appendChild(mk('div', 'sub2', 'اليوزر الحالي: ' + (a.user ? '@' + a.user : 'مفيش')));
       var inp = mk('input'); inp.value = a.user || ''; inp.style.cssText = F; inp.style.marginTop = '8px'; inp.dir = 'ltr';
-      inp.placeholder = 'اليوزر الجديد';
-      var b = mk('button', null, 'حفظ اليوزر'); b.type = 'button'; b.style.cssText = BIG;
+      inp.placeholder = 'اليوزر';
+      var pin = mk('input'); pin.type = 'text'; pin.value = ''; pin.dir = 'ltr';
+      pin.autocomplete = 'off'; pin.spellcheck = false;
+      pin.placeholder = 'باسورد جديد (اختياري — سيبه فاضي لو مش هتغيّره)';
+      pin.style.cssText = F; pin.style.marginTop = '8px';
+      var b = mk('button', null, 'حفظ'); b.type = 'button'; b.style.cssText = BIG;
       var out = mk('div');
       b.onclick = function () {
         var u = (inp.value || '').trim().toLowerCase();
+        var pw = pin.value || '';
+        var userChanged = (u !== cur);
         out.textContent = '';
-        if (!USER_RE.test(u)) { out.appendChild(mk('div', 'bad2', 'اليوزر: حروف إنجليزي وأرقام و _ و . من ٣ لـ٢٠')); return; }
+        if (userChanged && !USER_RE.test(u)) { out.appendChild(mk('div', 'bad2', 'اليوزر: حروف إنجليزي وأرقام و _ و . من ٣ لـ٢٠')); return; }
+        if (pw && pw.length < 6) { out.appendChild(mk('div', 'bad2', 'الباسورد لازم ٦ حروف على الأقل — أو سيبه فاضي')); return; }
+        if (!userChanged && !pw) { out.appendChild(mk('div', 'bad2', 'مفيش حاجة اتغيّرت.')); return; }
         b.disabled = true; b.textContent = 'بيحفظ...';
-        rpc('admin_acct_set_username', { n: a.nick, u: u }).then(function (d) {
-          b.disabled = false; b.textContent = 'حفظ اليوزر';
-          if (d === 'ok') { out.appendChild(mk('div', 'ok2', 'اتحفظ ✅ الطالب يدخل باليوزر الجديد')); acctsAt = 0; load(); }
-          else out.appendChild(mk('div', 'bad2', d === 'user_taken' ? 'اليوزر ده مستخدم لحساب تاني' : 'ما اتحفظش، جرّب تاني'));
+        var step1 = userChanged ? rpc('admin_acct_set_username', { n: a.nick, u: u }) : Promise.resolve('ok');
+        step1.then(function (d1) {
+          if (d1 !== 'ok') {
+            b.disabled = false; b.textContent = 'حفظ';
+            out.appendChild(mk('div', 'bad2', d1 === 'user_taken' ? 'اليوزر ده مستخدم لحساب تاني' : 'اليوزر ما اتحفظش، جرّب تاني'));
+            return;
+          }
+          if (!pw) {
+            b.disabled = false; b.textContent = 'حفظ';
+            out.appendChild(mk('div', 'ok2', 'اتحفظ اليوزر ✅ الطالب يدخل باليوزر الجديد'));
+            note('✅ اتغيّر يوزر «' + a.nick + '» — @' + u);
+            acctsAt = 0; load();
+            return;
+          }
+          b.textContent = 'بيحفظ الباسورد...';
+          rpc('admin_acct_set_pass', { n: a.nick, p_pass: pw }).then(function (d2) {
+            b.disabled = false; b.textContent = 'حفظ';
+            pin.value = '';
+            if (d2 === 'ok') {
+              out.appendChild(mk('div', 'ok2', (userChanged ? 'اتحفظ اليوزر والباسورد ✅' : 'اتحفظ الباسورد ✅') + ' الطالب يدخل بيهم على طول'));
+              note('✅ اتظبط «' + a.nick + '» — انسخ اليوزر والباسورد من الصندوق فوق');
+              showCreds(u, pw);
+            } else {
+              out.appendChild(mk('div', 'bad2', (userChanged ? 'اليوزر اتحفظ، لكن الباسورد ' : 'الباسورد ') + 'ما اتحفظش (' + (d2 || 'مشكلة اتصال') + ') — جرّب تاني'));
+            }
+            acctsAt = 0; load();
+          });
         });
       };
-      form.appendChild(inp); form.appendChild(b); form.appendChild(out);
+      form.appendChild(inp); form.appendChild(pin); form.appendChild(b); form.appendChild(out);
     }
     q.oninput = render;
   }
 
-  /* ===== التاب والكارت ===== */
-  function addTab() {
-    var tabs = $('adminTabs');
-    if (!tabs || tabs.querySelector('[data-t="unames"]')) return;
-    var b = mk('button', null, 'اليوزرات'); b.setAttribute('data-t', 'unames');
-    b.onclick = function () {
-      var s = $('adminScreen'); if (s) s.setAttribute('data-tab', 'unames');
-      [].forEach.call(tabs.children, function (x) { x.classList.toggle('on', x === b); });
-      try { window.scrollTo(0, 0); } catch (e) {}
-    };
-    tabs.appendChild(b);
-  }
-
+  /* ===== الكارت + عنصر ⋯ ===== */
   function build() {
     if ($('unamesCard')) return;
-    var scr = $('adminScreen'); if (!scr) return;
     css();
-    var c = mk('div', 'card'); c.id = 'unamesCard'; c.setAttribute('data-grp', 'unames');
+    var s = sheet();
+    var c = mk('div', 'card'); c.id = 'unamesCard';
     c.appendChild(mk('h3', 'sec', 'اليوزرات'));
-    c.appendChild(mk('div', 'lead', 'من هنا تعمل يوزر لطالب، أو تصفّر باسورد حد نسيه.'));
+    c.appendChild(mk('div', 'lead', 'من هنا تعمل يوزر لطالب، أو تحط/تغيّر يوزر وباسورد لحد، أو تصفّر باسورد حد نسيه.'));
+    var nt = mk('div'); nt.id = 'unNote'; c.appendChild(nt);
+
+    var cb = mk('div'); cb.id = 'unCreds'; c.appendChild(cb);
 
     var b1 = mk('div', 'blk');
     b1.appendChild(mk('h4', null, 'طلبات استرجاع كلمة السر'));
@@ -8072,7 +8315,26 @@ try{
     var r3 = mk('div'); r3.id = 'unChange'; b3.appendChild(r3);
     c.appendChild(b3);
 
-    scr.insertBefore(c, scr.firstChild);
+    s.appendChild(c);
+  }
+
+  function addItem() {
+    var list = document.querySelector('#admDr .ls');
+    if (!list) return false;
+    if ($('unItem')) return true;
+    var anchor = list.querySelector('.it[data-t="acc"]');
+    if (!anchor) return false;
+    var it = mk('button', 'it unNew');
+    it.type = 'button'; it.id = 'unItem';
+    it.appendChild(mk('span', 'ic', '👤'));
+    it.appendChild(mk('span', 'lb', 'اليوزرات'));
+    it.onclick = function () {
+      var dr = $('admDr'); if (dr) dr.classList.remove('on');
+      var bk = $('admBk'); if (bk) bk.classList.remove('on');
+      openSheet();
+    };
+    list.insertBefore(it, anchor.nextSibling);
+    return true;
   }
 
   function load() {
@@ -8084,10 +8346,16 @@ try{
 
   function tick() {
     try {
+      if (!adminOn()) {                       /* مش أدمن: مفيش عنصر ولا قسم خالص */
+        var it = $('unItem'); if (it && it.parentNode) it.parentNode.removeChild(it);
+        var sh = $(SHEET); if (sh && sh.parentNode) { sh.parentNode.removeChild(sh); }
+        var c = $('unamesCard'); if (c && c.parentNode) c.parentNode.removeChild(c);
+        return;
+      }
       var s = $('adminScreen');
       if (!s || s.classList.contains('hidden')) return;
       css();
-      addTab();
+      addItem();
       build();
       var now = Date.now();
       if (!accts || now - acctsAt > 30000 || !reqs || now - reqsAt > 30000) { reqsAt = now; load(); }
@@ -8095,7 +8363,7 @@ try{
   }
   setInterval(tick, 1000);
   tick();
-  window.__unApi = { load: load, accts: function () { return accts; } };
+  window.__unApi = { load: load, accts: function () { return accts; }, open: openSheet, close: closeSheet };
 })();
 
 

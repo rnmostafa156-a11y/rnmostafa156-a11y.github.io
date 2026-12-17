@@ -8,7 +8,7 @@
    إيقافه: افتح  /?sw=off  مرة واحدة (بيمسح الكاش ويلغي التسجيل)، أو امسح الملف ده من الريبو.
    مفيش أي كتابة في الداتابيز ولا أي حاجة من التطبيق بتتبعت من هنا. */
 
-const V = '2026-12-17-16';
+const V = '2026-12-17-17';
 const CACHE = 'ttt-' + V;
 const SCOPE = self.registration.scope;
 const abs = p => new URL(p, SCOPE).href;
@@ -21,7 +21,7 @@ const SHELL = [
   'app1.js?v=13',
   'app2.js?v=14',
   'ttt-bundle-b.js?v=2',
-  'ttt-bundle-c.js?v=4',
+  'ttt-bundle-c.js?v=13',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
