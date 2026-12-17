@@ -138,6 +138,9 @@
     font-size:.8rem;font-weight:700;text-align:center;padding:8px 34px;line-height:1.6}
   #verBar button{position:absolute;left:8px;top:6px;width:22px;height:22px;margin:0;padding:0;border-radius:50%;
     border:0;background:rgba(255,255,255,.22);color:#fff;font-size:.85rem;line-height:22px;cursor:pointer}
+
+  /* منع أي طبقة من التطبيق (إعلان/قفل الاشتراك/نوافذ) تغطي صفحة الأدمن */
+  body #annOverlay,body #lockSheet,body #xPP,body #xTM,body #xMP,body #xUP,body #xQD,body #xVM,body #xChat,body #welcomeBox{display:none!important}
 </style>
 </head>
 <body>
@@ -447,7 +450,7 @@
       var b=document.querySelector('#adminScreen button.ghost[onclick="showMain()"]');
       if(b){ b.style.display='none'; }
     }catch(e){}
-    verCheck();
+    verCheck(); setInterval(only, 2500);
     group(); applyTab();
     setTimeout(function(){group();applyTab();}, 600); setTimeout(function(){group();applyTab();}, 1500);
     setTimeout(function(){group();applyTab();}, 2800); setTimeout(function(){group();applyTab();}, 4000);
