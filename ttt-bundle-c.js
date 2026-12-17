@@ -6782,7 +6782,9 @@ try{
       '#fpCard .tmp b{display:inline-block;margin:0 4px;color:#fff;font-family:ui-monospace,monospace;font-size:1rem}',
       '#fpCard .empty{color:#c4b5fd;font-size:.86rem;padding:6px 2px}',
       '#fpCard .mt{font-size:.78rem;color:#a7f3d0;margin:0 0 8px}',
-      '#fpCard .mt.bad{color:#fca5a5}'
+      '#fpCard .mt.bad{color:#fca5a5}',
+      '#fpCard .pk{width:100%;margin:0 0 8px;padding:9px 10px;border-radius:11px;border:1px solid rgba(196,181,253,.4);',
+      'background:#1e1b4b;color:#fff;font-family:inherit;font-size:.82rem;text-align:right}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -6881,14 +6883,39 @@ try{
       it.appendChild(mk('div', 'dt', fmt(r.created_at || r.at)));
       var m = findAcct(r.who);
       var info = mk('div', 'mt');
-      if (m) info.textContent = 'الحساب: ' + (m.nick || '') + (m.user ? ' · @' + m.user : '');
-      else info.textContent = 'الحساب مش موجود، راجع الاسم';
-      if (!m) info.className = 'mt bad';
+      function showInfo(a) {
+        if (a) { info.className = 'mt'; info.textContent = 'الحساب: ' + (a.nick || '') + (a.user ? ' · @' + a.user : ''); }
+        else { info.className = 'mt bad'; info.textContent = 'الحساب مش موجود بالاسم ده — اختار الحساب الصح من القايمة.'; }
+      }
+      showInfo(m);
       it.appendChild(info);
+      /* لو الاسم اللي كتبه الطالب مش مطابق: الأدمن يختار الحساب من قايمة الحسابات */
+      var pick = null;
+      if (!m && accts && accts.length) {
+        pick = mk('select', 'pk');
+        var o0 = mk('option', null, 'اختار الحساب الصح'); o0.value = '';
+        pick.appendChild(o0);
+        accts.slice().sort(function (a, b) { return String(a.nick || '').localeCompare(String(b.nick || ''), 'ar'); })
+          .forEach(function (a) {
+            var o = mk('option', null, (a.nick || '') + (a.user ? ' · @' + a.user : ''));
+            o.value = String(a.user || a.nick || '');
+            pick.appendChild(o);
+          });
+        it.appendChild(pick);
+      }
       var ops = mk('div', 'ops');
       var rb = mk('button', 'r', 'باسورد مؤقت جديد'); rb.type = 'button';
       var db = mk('button', 'd', 'تم'); db.type = 'button';
       if (!m) { rb.disabled = true; rb.style.opacity = '.5'; rb.style.cursor = 'not-allowed'; }
+      if (pick) pick.onchange = function () {
+        var v = pick.value;
+        m = null;
+        if (v) { for (var i = 0; i < accts.length; i++) { if (String(accts[i].user || accts[i].nick || '') === v) { m = accts[i]; break; } } }
+        showInfo(m);
+        rb.disabled = !m;
+        rb.style.opacity = m ? '' : '.5';
+        rb.style.cursor = m ? '' : 'not-allowed';
+      };
       ops.appendChild(rb); ops.appendChild(db);
       it.appendChild(ops);
       var tmp = mk('div', 'tmp'); it.appendChild(tmp);
