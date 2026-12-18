@@ -315,7 +315,24 @@ try{
       + '</div>';
     $('lockDone').onclick = function(){ closeSheet(); };
     try{ if(TEST) sessionStorage.setItem('ttt_lt_ok', '1'); }catch(e){}
-    setTimeout(function(){ try{ location.reload(); }catch(e){} }, 2600);
+    /* فورًا ومن غير تحديث الصفحة: الحالة بقت مشترك → نشيل الأقفال ونحدّث الشارات
+       واللي على الشاشة. الكاش بيتمسح من gate64 مع رد lock_activate. */
+    try{
+      state = { locked: false, days_left: d.days_left || 0, expires_at: d.expires_at || null };
+      setLocked(false);
+      showPill(d.days_left || 0);
+      if(typeof window.__tttSubBadgeCheck === 'function'){ try{ window.__tttSubBadgeCheck(); }catch(e){} }
+      refresh(true);
+      redrawCurrent();
+    }catch(e){}
+  }
+  /* إعادة تحميل الشاشة اللي الطالب واقف عليها بعد التفعيل */
+  function redrawCurrent(){
+    try{
+      var q = $('quizScreen'), h = $('honorScreen');
+      if(q && !q.classList.contains('hidden') && typeof window.showQuiz === 'function'){ window.showQuiz(); return; }
+      if(h && !h.classList.contains('hidden') && typeof window.loadHonor === 'function'){ window.loadHonor(); return; }
+    }catch(e){}
   }
 
   // ===== الحالة =====

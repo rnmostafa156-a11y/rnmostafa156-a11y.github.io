@@ -302,6 +302,12 @@
             if (c && c.text) {
               c.text().then(function (txt) {
                 var ent = { t: Date.now(), s: r.status || 200, b: txt, p: 0 };
+                /* تفعيل ناجح: الحالة بقت مشترك على طول، فالمحتوى الجاي بيتكاش تحت lk=sub */
+                if (t.kind === 'rpc' && t.name === 'lock_activate') {
+                  var a = null;
+                  try { a = JSON.parse(txt); } catch (e) { a = null; }
+                  if (a && a.r === 'ok' && lockClass !== 'sub') { lockClass = 'sub'; dropPaidWith('|lk=free'); }
+                }
                 if (t.kind === 'rpc' && PAID[t.name]) {
                   var d = null;
                   try { d = JSON.parse(txt); } catch (e) { d = null; }
@@ -334,7 +340,7 @@
       acct_signup: ['acct_status', 'acct_check_username'],
       acct_set: ['acct_status', 'acct_check_username'],
       acct_change_pass: ['acct_status'],
-      lock_activate: ['lock_status', 'acct_status', 'content_quiz_v1', 'content_files_v1'],
+      lock_activate: null,   /* تفعيل الاشتراك: بنفضّي كل حاجة (شوف onWrite) */
       lock_admin_new: ['lock_status', 'lock_config'],
       lock_admin_revoke: ['lock_status', 'lock_config'],
       lock_admin_extend: ['lock_status'],
@@ -384,6 +390,7 @@
       if (t.kind === 'rpc') {
         if (RPC_TTL[t.name] || READ_ONLY[t.name]) return;
         if (WRITE_QUIET[t.name]) return;
+        if (t.name === 'lock_activate') { clearAll(); return; }   /* التفعيل: كل حاجة تتقرا من جديد */
         if (WRITE_DROP[t.name]) { dropKeys(WRITE_DROP[t.name]); return; }
         clearAll();
         return;
