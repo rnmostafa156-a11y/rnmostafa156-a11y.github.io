@@ -7,14 +7,18 @@
    ٢) كاش قصير للبيانات اللي مش بتتغير كل ثانية — في الذاكرة وفي localStorage،
       فأي فتحة تانية خلال المدة بتلاقي الداتا جاهزة فورًا من غير طلب:
         محتوى الأسئلة والملازم ٥ دقايق · لوحة الشرف/ترتيب الأسئلة/الأعضاء/دقايق المعسكر ٥ دقايق
-        إعدادات القفل ١٠ دقايق · حالة القفل دقيقتين · حالة الحساب ٥ دقايق
+        إعدادات القفل ١٠ دقايق · حالة الحساب ٥ دقايق
         الشات ٢٠ ثانية · الإعلانات/إشعار التحديث/لوحة الأدمن/التعليقات دقيقتين · المعسكر ٦٠ ثانية
    ٣) حدود أصغر للقراءات الكبيرة اللي مش محتاجة (chat_reactions ٣٠٠٠ → ٨٠٠ ...).
    ٤) أي عملية كتابة (إرسال رسالة، إجابة، تفعيل كود، تسجيل، ربط جهاز، تعديل أدمن) بتفضّي
       اللي اتأثر بيها فورًا، فأول قراءة بعدها بتيجى من الداتابيز زي الأول.
-   ٥) لما حالة الاشتراك ترجع «مقفول»، كاش المحتوى بيتفضّى، فالمحتوى المدفوع مبيتفتحش من الكاش.
+   ٥) حالة الاشتراك (lock_status) مالهاش كاش خالص: كل مرة بتتسأل الداتابيز، فالقرار
+      اللي بيفتح/يقفل المحتوى دايمًا طازة. الطلب ده رخيص (قراءة صغيرة).
+   ٦) المحتوى المدفوع (الأسئلة والملازم): مفتاح الكاش مربوط بحالة القفل، يعني رد اتكاش
+      وقت الحساب مقفول مش بيتقدّم لحساب مشترك أبدًا، والعكس. ولما الحالة تتحول لمشترك
+      بنمسح أي محتوى متكاش من الحالة المقفولة، والمحتوى بتيجى جديد من الداتابيز.
    ملف جديد مستقل، مفيش تعديل على أي ملف قديم.
-   الرجوع: امسح سطر <script src="gate64-load.js?v=1"></script> من index.html. مفيش أي أثر تاني. */
+   الرجوع: امسح سطر <script src="gate64-load.js?v=2"></script> من index.html. مفيش أي أثر تاني. */
 (function () {
   'use strict';
   try {
@@ -33,8 +37,8 @@
       free_catalog_v1: 10 * MIN,      /* كتالوج المجاني */
       free_samples_v1: 10 * MIN,      /* نماذج المجاني */
       acct_check_username: 5 * MIN,   /* هل اليوزر متاح */
-      acct_status: 5 * MIN,           /* نبضة الحساب (كانت كل فتحة) */
-      lock_status: 2 * MIN            /* حالة الاشتراك: قصيرة عن قصد */
+      acct_status: 5 * MIN            /* نبضة الحساب (كانت كل فتحة) */
+      /* lock_status مش هنا عن قصد: مالهاش كاش خالص (شوف lockFetch تحت) */
     };
 
     /* جداول بتتقرأ بس (GET) */
@@ -67,6 +71,11 @@
     var MAX_TOTAL = 2500 * 1024;
     var MAX_ENTRIES = 40;
 
+    /* ---------- القفل ---------- */
+    var LOCK_RPC = 'lock_status';    /* حالة الاشتراك: بدون كاش */
+    var PAID = { content_quiz_v1: 1, content_files_v1: 1 };   /* المحتوى المدفوع: مفتاحه مربوط بحالة القفل */
+    var lockClass = 'unk';           /* sub = مشترك · free = مقفول · unk = لسه ما عرفناش في الفتحة دي */
+
     var mem = {};        /* key -> {t: ms, s: status, b: text} */
     var inflight = {};   /* key -> promise */
 
@@ -92,13 +101,13 @@
       try {
         var o = JSON.parse(raw);
         if (!o || typeof o.t !== 'number' || typeof o.b !== 'string') return null;
-        return { t: o.t, s: o.s || 200, b: o.b };
+        return { t: o.t, s: o.s || 200, b: o.b, p: o.p || 0 };
       } catch (e) { return null; }
     }
 
     function persist(key, ent) {
       if (ent.b.length > MAX_ENTRY) return;
-      var payload = JSON.stringify({ t: ent.t, s: ent.s, b: ent.b });
+      var payload = JSON.stringify({ t: ent.t, s: ent.s, b: ent.b, p: ent.p || 0 });
       if (!lsSet(PFX + key, payload)) {
         /* المساحة اتملت؟ نفضّي كاشنا واحنا نحاول تاني مرة واحدة */
         clearAll();
@@ -181,9 +190,74 @@
       return (method === 'GET' || method === 'HEAD') ? (TABLE_TTL[t.name] || 0) : 0;
     }
 
+    /* مفتاح الكاش: المحتوى المدفوع بيزيد عليه حالة القفل */
+    function cacheKey(method, url, body, t) {
+      var k = method + '|' + url + '|' + (body || '');
+      if (t && t.kind === 'rpc' && PAID[t.name]) k += '|lk=' + lockClass;
+      return k;
+    }
+
+    function isPaidKey(k) {
+      return !!k && (k.indexOf('content_quiz_v1') > -1 || k.indexOf('content_files_v1') > -1);
+    }
+
+    /* مسح المحتوى المدفوع المتكاش اللي مفتاحه فيه الوسم ده (lk=free / lk=unk) */
+    function dropPaidWith(tag) {
+      var k;
+      for (k in mem) {
+        if (!mem.hasOwnProperty(k)) continue;
+        if (isPaidKey(k) && k.indexOf(tag) > -1) delete mem[k];
+      }
+      var keys = g64Keys();
+      for (var i = 0; i < keys.length; i++) {
+        if (isPaidKey(keys[i]) && keys[i].indexOf(tag) > -1) lsDel(keys[i]);
+      }
+    }
+
+    /* حالة الاشتراك اتغيّرت؟
+       → لمشترك: أي محتوى متكاش وقت القفل (lk=free) بيتشال، والمحتوى تيجي جديدة.
+       → لمقفول: أي محتوى اتكاش واحنا لسه مش عارفين الحالة (lk=unk) بيتشال احتياطًا،
+         عشان مايتقدّمش لحساب بقى مقفول. */
+    function noteLock(txt) {
+      var d = null;
+      try { d = JSON.parse(txt); } catch (e) { return; }
+      if (!d || typeof d !== 'object') return;
+      var isLocked = (d.locked === true || d.is_locked === true);
+      var isOpen = (d.locked === false || d.is_locked === false);
+      if (!isLocked && !isOpen) return;           /* شكل مش معروف: منغيّرش الحالة */
+      var cls = isOpen ? 'sub' : 'free';
+      if (cls === lockClass) return;
+      lockClass = cls;
+      dropPaidWith(cls === 'sub' ? '|lk=free' : '|lk=unk');
+    }
+
     /* ---------- الهوك على fetch ---------- */
     var orig = window.fetch;
     if (typeof orig !== 'function') return;
+
+    function cloneResp(r) {
+      try { return (r && r.clone) ? r.clone() : r; } catch (e) { return r; }
+    }
+
+    /* حالة القفل: من غير كاش — الرد بيتقرأ ويتحدّث بيه الوضع، وبيتسلّم للتطبيق زي ما هو */
+    function lockFetch(input, init, req) {
+      var key = 'LOCK|' + (req.body || '');
+      if (inflight[key]) return inflight[key].then(cloneResp);
+      var pr = orig.call(window, input, init).then(function (r) {
+        delete inflight[key];
+        try {
+          if (r && r.ok && r.clone) {
+            var c = r.clone();
+            if (c && c.text) {
+              c.text().then(function (txt) { try { noteLock(txt); } catch (e) {} }, function () {});
+            }
+          }
+        } catch (e) {}
+        return r;
+      }, function (e) { delete inflight[key]; throw e; });
+      inflight[key] = pr;
+      return pr.then(cloneResp);
+    }
 
     window.fetch = function (input, init) {
       var req = null;
@@ -191,6 +265,10 @@
       if (!req) return orig.apply(window, arguments);
 
       var t = target(req.url);
+
+      /* ٥) حالة الاشتراك: مفيش كاش خالص */
+      if (t && t.kind === 'rpc' && t.name === LOCK_RPC) return lockFetch(input, init, req);
+
       var ttl = ttlFor(t, req.method);
 
       if (!ttl) {
@@ -203,13 +281,15 @@
 
       var url = clampLimit(req.url, t);
       if (url !== req.url && typeof input === 'string') input = url;
-      var key = req.method + '|' + url + '|' + (req.body || '');
+      var key = cacheKey(req.method, url, req.body, t);
 
       var hit = mem[key];
       if (!hit) {
         var p = readPersisted(key);
         if (p) { mem[key] = p; hit = p; }
       }
+      /* شبكة أمان: رد مقفول مايتقدّمش لحساب مشترك مهما كان المفتاح */
+      if (hit && t.kind === 'rpc' && PAID[t.name] && hit.p && lockClass === 'sub') hit = null;
       if (fresh(hit, ttl)) return Promise.resolve(mkResp(hit.b, hit.s));
 
       if (inflight[key]) return inflight[key];
@@ -221,9 +301,20 @@
             var c = r.clone();
             if (c && c.text) {
               c.text().then(function (txt) {
-                var ent = { t: Date.now(), s: r.status || 200, b: txt };
+                var ent = { t: Date.now(), s: r.status || 200, b: txt, p: 0 };
+                if (t.kind === 'rpc' && PAID[t.name]) {
+                  var d = null;
+                  try { d = JSON.parse(txt); } catch (e) { d = null; }
+                  if (d && d.locked === true) {
+                    /* رد مقفول واحنا لسه مش عارفين الحالة: مايتكاشش أصلًا */
+                    if (lockClass === 'unk') { try { afterRead(t, txt); } catch (e) {} return; }
+                    ent.p = 1;
+                  }
+                }
                 mem[key] = ent;
-                persist(key, ent);
+                /* مفتاح lk=unk معناه إننا لسه ما عرفناش الحالة: يفضل في الذاكرة بس
+                   (مايتخزنش على الجهاز) عشان مايتقدّمش لفتحة تانية بحالة اتغيرت */
+                if (!(t.kind === 'rpc' && PAID[t.name] && lockClass === 'unk')) persist(key, ent);
                 try { afterRead(t, txt); } catch (e) {}
               }, function () {});
             }
@@ -303,18 +394,29 @@
 
     /* ---------- بعد أي قراءة ---------- */
     function afterRead(t, txt) {
-      /* الاشتراك مقفول؟ المحتوى المدفوع يتفضّى من الكاش فورًا */
-      if (t && t.kind === 'rpc' && t.name === 'lock_status') {
+      /* المحتوى المدفوع: لو الداتابيز ردت «مقفول» واحنا فاكرين إنه مشترك،
+         الحالة اتغيرت — نسجّلها عشان الرد المقفول مايتقدّمش تاني لحساب مشترك. */
+      if (t && t.kind === 'rpc' && PAID[t.name]) {
         var d = null;
         try { d = JSON.parse(txt); } catch (e) { d = null; }
-        if (d && (d.locked === true || d.is_locked === true)) {
-          dropKeys(['content_quiz_v1', 'content_files_v1']);
+        if (d && d.locked === true && lockClass === 'sub') {
+          lockClass = 'free';
+          dropPaidWith('|lk=free');
         }
       }
     }
 
+    /* كاش قديم من نسخة gate64 الأولى (مفاتيح محتوى من غير lk): مايتخدمش أبدًا */
+    (function dropLegacyPaid() {
+      var keys = g64Keys();
+      for (var i = 0; i < keys.length; i++) {
+        if (isPaidKey(keys[i]) && keys[i].indexOf('|lk=') < 0) lsDel(keys[i]);
+      }
+    })();
+
     window.__gate64 = {
       clear: clearAll,
+      lockClass: function () { return lockClass; },
       stats: function () {
         var o = {};
         for (var k in mem) if (mem.hasOwnProperty(k)) o[k.slice(0, 110)] = { age_ms: Date.now() - mem[k].t, bytes: mem[k].b.length };
