@@ -115,14 +115,14 @@
       } catch (e) { return false; }
     }
     function ask() {
-      if (cat || asked >= 3) return;
+      if (cat || asked >= 4) return;
       asked++;
       try {
         if (!hook()) { asked--; setTimeout(ask, 1500); return; }
         Promise.resolve(sb.rpc('free_catalog_v1', args())).then(function (r) {
           if (r && r.data) { take(r.data); return; }
-          fails++; decide(); setTimeout(ask, 6000);
-        }, function () { fails++; decide(); setTimeout(ask, 6000); });
+          fails++; decide(); setTimeout(ask, fails < 2 ? 1500 : 6000);
+        }, function () { fails++; decide(); setTimeout(ask, fails < 2 ? 1500 : 6000); });
       } catch (e) { fails++; decide(); }
     }
 
@@ -341,7 +341,7 @@
       if (++ht > 60) return;
       setTimeout(waitSb, 250);
     })();
-    setTimeout(ask, 2000);
+    setTimeout(ask, 4500);
     setTimeout(tick, 900);
     setInterval(tick, 1200);
     setInterval(hookFns, 5000);
