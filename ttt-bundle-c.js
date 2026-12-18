@@ -7863,6 +7863,8 @@ try{
   var accts = null, acctsAt = 0;
   var reqs = null, reqsAt = 0;
   var picked = null;             /* الحساب المختار في «غيّر يوزر حد» */
+  var lastLoad = 0;              /* g55: آخر مرة قعدنا نقرأ من الداتابيز (كان الشرط القديم بيخليها كل ثانية) */
+  var pendingPaint = false;      /* g55: بيانات جديدة مستنية لحد ما الأدمن يسيب خانة الكتابة */
 
   function $(id) { return document.getElementById(id); }
   function mk(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
@@ -8169,18 +8171,25 @@ try{
   /* ===== ٢) طلبة ملهمش يوزر ===== */
   function paintNoUser() {
     var box = $('unNoUser'); if (!box) return;
+    /* g55: نحتفظ باللي الأدمن كتبه (يوزر/باسورد) قبل إعادة الرسم */
+    var prev = {};
+    [].forEach.call(box.querySelectorAll('.it'), function (it) {
+      var nm = it.querySelector('.nm'), ins = it.querySelectorAll('input');
+      if (nm && ins[0]) prev[nm.textContent] = { u: ins[0].value, p: ins[1] ? ins[1].value : '' };
+    });
     box.textContent = '';
     var list = (accts || []).filter(function (x) { return !x.user; });
     if (!list.length) { box.appendChild(mk('div', 'none', 'كل الطلبة عندهم يوزر ✅')); return; }
     var taken = {};
     (accts || []).forEach(function (x) { if (x.user) taken[String(x.user).toLowerCase()] = 1; });
     list.slice(0, 40).forEach(function (a) {
+      var pv = prev[String(a.nick || '')] || {};
       var it = mk('div', 'it');
       it.appendChild(mk('div', 'nm', String(a.nick || '')));
-      var inp = mk('input'); inp.value = suggest(a.nick, taken); taken[inp.value] = 1;
+      var inp = mk('input'); inp.value = pv.u || suggest(a.nick, taken); taken[inp.value] = 1;
       inp.style.cssText = F; inp.style.marginTop = '8px'; inp.dir = 'ltr';
       inp.placeholder = 'اليوزر';
-      var pin = mk('input'); pin.type = 'text'; pin.value = ''; pin.dir = 'ltr';
+      var pin = mk('input'); pin.type = 'text'; pin.value = pv.p || ''; pin.dir = 'ltr';
       pin.autocomplete = 'off'; pin.spellcheck = false;
       pin.placeholder = 'باسورد (اختياري — سيبه فاضي لو عايز يوزر بس)';
       pin.style.cssText = F; pin.style.marginTop = '8px';
@@ -8230,8 +8239,11 @@ try{
   /* ===== ٣) غيّر يوزر حد ===== */
   function paintChange() {
     var box = $('unChange'); if (!box) return;
+    if (picked) return;             /* g55: فيه طالب مفتوح — نسيب الفورم اللي بيتكتب فيه زي ما هو */
+    var oldQ = box.querySelector('input'), keepQ = oldQ ? oldQ.value : '';
     box.textContent = '';
     var q = mk('input'); q.type = 'search'; q.placeholder = 'اكتب اسم الطالب أو اليوزر'; q.style.cssText = F;
+    q.value = keepQ;
     var res = mk('div');
     var form = mk('div');
     box.appendChild(q); box.appendChild(res); box.appendChild(form);
@@ -8271,6 +8283,7 @@ try{
       form.appendChild(inp); form.appendChild(pin); form.appendChild(b); form.appendChild(out);
     }
     q.oninput = render;
+    if (String(keepQ || '').trim().length >= 2) render();   /* g55: نرجّع النتايج بعد إعادة الرسم */
   }
 
   /* ===== الكارت + عنصر ⋯ ===== */
@@ -8322,12 +8335,26 @@ try{
     return true;
   }
 
+  /* g55: لو الأدمن بيكتب جوه القسم، مانعيدش رسم البلوكات: إعادة الرسم بتشيل الـinput
+     اللي واخد الفوكس، فالكيبورد بيتقفل والشاشة بتنط لفوق. بنستنى لحد ما يسيب الخانة. */
+  function busy() {
+    var a = document.activeElement, s = $(SHEET);
+    return !!(a && s && s.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  }
+  function paintAll() { paintReqs(); paintNoUser(); paintChange(); }
+
   function load() {
     return Promise.all([loadAccts(), loadReqs()]).then(function (r) {
       reqs = r[1] || [];
-      paintReqs(); paintNoUser(); paintChange();
+      if (busy()) { pendingPaint = true; return; }
+      pendingPaint = false;
+      paintAll();
     });
   }
+  document.addEventListener('focusout', function () {
+    if (!pendingPaint) return;
+    setTimeout(function () { if (!busy()) { pendingPaint = false; paintAll(); } }, 400);
+  }, true);
 
   function tick() {
     try {
@@ -8342,8 +8369,10 @@ try{
       css();
       addItem();
       build();
+      /* g55: الشرط القديم كان بيقارن بـ acctsAt اللي بيتحدّث كل ٦٠ ثانية، فمن الدقيقة ٣٠
+         لـ٦٠ كان صح كل ثانية → إعادة رسم ٣٠ مرة ورا بعض. بقى عدّاد واحد للقراءة. */
       var now = Date.now();
-      if (!accts || now - acctsAt > 30000 || !reqs || now - reqsAt > 30000) { reqsAt = now; load(); }
+      if (!accts || !reqs || now - lastLoad > 30000) { lastLoad = now; load(); }
     } catch (e) {}
   }
   setInterval(tick, 1000);
