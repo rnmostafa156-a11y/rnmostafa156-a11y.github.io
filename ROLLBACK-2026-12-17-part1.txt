@@ -1,9 +1,0 @@
-رجوع التغيير بتاع ١٧ ديسمبر ٢٠٢٦ (الجزء الأول)
-1) index.html: رجّع السطور التلاتة دي مكانها (الترتيب مش مهم، بس الأفضل زي ما كانت):
-   <script src="quiz-fix-numbers.js?v=5"></script>
-   <script src="gate34-tanafus.js?v=14"></script>
-   <script src="gate38-hide-tanafus.js?v=1"></script>
-2) manifest.webmanifest: رجّع أيقونات catbox:
-   https://files.catbox.moe/gvkjxs.png   (192)
-   https://files.catbox.moe/r8nmx3.png   (512)
-   بدل /icons/icon-192.png و /icons/icon-512.png
