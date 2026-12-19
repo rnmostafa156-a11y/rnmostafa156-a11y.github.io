@@ -119,9 +119,22 @@
         });
       }
 
+      /* الصفحات والكاش للقراءة اللي بتجيب كل إجابات طالب واحد بس.
+         أي فلتر زيادة (زي qid) معناها طلب ضيّق: نرجّع للطريقة القديمة (طلب واحد) — أسرع وأدق. */
+      function onlyNickFilters() {
+        for (var i = 0; i < ops.length; i++) {
+          var o = ops[i];
+          if (o[0] === 'eq' && o[1] === 'nickname') continue;
+          if (o[0] === 'gt' && o[1] === 'qid') continue;
+          return false;
+        }
+        return true;
+      }
+
       function run() {
         var nick = nickOf();
         if (nick === null || nick === undefined || nick === '') return plain();
+        if (!onlyNickFilters()) return plain();
         return paged(nick).then(function (r) { return r; }, function () { return plain(); });
       }
 

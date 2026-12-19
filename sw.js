@@ -8,7 +8,7 @@
    إيقافه: افتح  /?sw=off  مرة واحدة (بيمسح الكاش ويلغي التسجيل)، أو امسح الملف ده من الريبو.
    مفيش أي كتابة في الداتابيز ولا أي حاجة من التطبيق بتتبعت من هنا. */
 
-const V = '2026-12-19-01';
+const V = '2026-12-19-02';
 const CACHE = 'ttt-' + V;
 const SCOPE = self.registration.scope;
 const abs = p => new URL(p, SCOPE).href;
@@ -25,7 +25,8 @@ const SHELL = [
   'ttt-bundle-c.js?v=18',
   'gate63-kb-sheet.js?v=2',
   'gate65-quiz-locked.js?v=1',
-  'gate67-quiz-fix.js?v=1',
+  'gate67-quiz-fix.js?v=2',
+  'gate68-score-guard.js?v=1',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
