@@ -1,17 +1,18 @@
-/* ttt-admin-noscroll.js — إصلاح حركة شاشة «المشتركين» في لوحة الأدمن + زر «تجديد».
-   ليه: الشاشة بتتعاد بناؤها كل ١٥ ثانية (gate18 وlock-admin2 بيمسحوا الپانل ويعيدوا بناءه)،
-   وزرار النسخ (gate52) بيتضاف بعد كل إعادة بناء وبيغيّر ارتفاع كل كارت، فالقايمة كانت
-   بتقفز لفوق ~167 بكسل وترجع تاني كل ١٥ ثانية.
-   إيه: (1) زرار النسخ بقى بنفس ارتفاع سطر الكود (مش بيغيّر طول الكارت)،
-        (2) طبقة بتثبّت مكان الكارت اللي قدام عينك لو حصل أي إعادة بناء،
-        (3) زر «تجديد» جنب كل مشترك + تأكيد + تحديث الكارت في مكانه.
+/* ttt-admin-noscroll.js — شاشة المشتركين في لوحة الأدمن: مفيش قفز + نسخ/تجديد/تراجع/تعديل أيام.
+   ليه القفزة: الشاشة بتتعاد بناؤها كل ١٥ ثانية (gate18 وlock-admin2 بيمسحوا الپانل ويعيدوا بناءه)،
+   وزرار النسخ (gate52) بيتحط جنب الكود بعد كل إعادة بناء وبيغيّر ارتفاع الكارت — فالقايمة بتقفز.
+   إيه:
+   1) زرار النسخ بقى في سطر الأزرار (تحت الكارت) مش جنب الكود، فمفيش أي تغيير في ارتفاع الكارت،
+      وبيتحط في نفس لحظة إعادة البناء (قبل ما الشاشة ترسم) — يعني مفيش قفزة أصلاً.
+   2) طبقة تثبيت: لو أي حاجة غيّرت الطول، بترجّع المكان اللي قدام عينك زي ما كان (الپانل + الصفحة).
+   3) أزرار: نسخ، تجديد، تراجع عن التجديد، تعديل الأيام — كلها بتأكيد.
    ملف جديد لوحده. الرجوع: امسح سطر السكربت بتاعه من index.html. */
 (function () {
   'use strict';
   if (window.__tttStill) return;
   window.__tttStill = 1;
 
-  var SHEET = 'g16sheet', DAYS = 15;
+  var DAYS = 15, LOGKEY = 'ttt_renew_log_v1';
 
   function $(id) { return document.getElementById(id); }
   function all(sel, root) { return [].slice.call((root || document).querySelectorAll(sel)); }
@@ -22,16 +23,15 @@
     var s = document.createElement('style');
     s.id = 'tttStillCss';
     s.textContent = [
-      /* زرار النسخ: نفس ارتفاع سطر الكود، مش بيطوّل الكارت */
-      '#g16sheet .g52w{display:inline-flex;align-items:center;gap:6px;min-width:0}',
-      '#g16sheet .g52w.wide{flex:1;min-width:0}',
-      '#g16sheet .g52w .g52cp{font-size:.75rem;line-height:1;padding:3px 8px;border:0;height:auto;',
-      'margin:0;flex:none;align-self:center;background:rgba(255,255,255,.14);border-radius:8px}',
-      /* زر التجديد */
-      '#g16sheet .tttRen{flex:0 0 auto!important;width:auto!important;margin:0!important;',
-      'padding:9px 13px!important;border:0;border-radius:11px;background:rgba(251,191,36,.9);',
-      'color:#0f172a;font-family:inherit;font-size:.82rem;font-weight:800;cursor:pointer;line-height:1.2}',
-      '#g16sheet .tttRen[disabled]{opacity:.55;cursor:default}',
+      /* سطر أزرار الإدارة بتاعنا: تحت الأزرار الأصلية، ارتفاعه ثابت */
+      '#g16sheet .tttOps{display:flex;gap:8px;margin-top:7px;flex-wrap:nowrap}',
+      '#g16sheet .tttOps button{flex:1 1 0;min-width:0;margin:0;padding:9px 6px;border:0;border-radius:11px;',
+      'font-family:inherit;font-size:.8rem;font-weight:800;cursor:pointer;line-height:1.25;white-space:nowrap}',
+      '#g16sheet .tttOps .tttCp{background:rgba(148,163,184,.28);color:#f1f5f9}',
+      '#g16sheet .tttOps .tttRen{background:rgba(251,191,36,.92);color:#0f172a}',
+      '#g16sheet .tttOps .tttUndo{background:rgba(239,68,68,.22);color:#fecaca}',
+      '#g16sheet .tttOps .tttSet{background:rgba(99,102,241,.35);color:#e0e7ff}',
+      '#g16sheet .tttOps button[disabled]{opacity:.4;cursor:default}',
       /* رسالة التأكيد */
       '#tttRenBox{position:fixed;inset:0;z-index:160;background:rgba(5,3,20,.72);display:flex;',
       'align-items:center;justify-content:center;padding:18px;direction:rtl;font-family:inherit}',
@@ -40,12 +40,17 @@
       '#tttRenBox .tt{font-weight:800;font-size:1.02rem;margin-bottom:10px;color:#fde68a}',
       '#tttRenBox .ms{font-size:.9rem;line-height:1.8;margin-bottom:14px}',
       '#tttRenBox .ms b{color:#fde68a}',
+      '#tttRenBox input{width:100%;margin:0 0 14px;padding:12px;border-radius:12px;border:0;',
+      'font-family:inherit;font-size:1.05rem;text-align:center;background:#0f172a;color:#fff}',
       '#tttRenBox .row{display:flex;gap:8px}',
       '#tttRenBox button{flex:1;margin:0;padding:12px;border:0;border-radius:13px;font-family:inherit;',
       'font-size:.95rem;font-weight:800;cursor:pointer}',
       '#tttRenBox .ok{background:#22c55e;color:#052e16}',
       '#tttRenBox .no{background:rgba(148,163,184,.24);color:#f1f5f9}',
       /* تأكيد قصير */
+      '#tttDiag{position:fixed;left:8px;bottom:8px;z-index:180;max-width:74vw;background:rgba(15,23,42,.94);',
+      'color:#fde68a;border:1px solid rgba(251,191,36,.5);border-radius:12px;padding:8px 10px;',
+      'font-family:ui-monospace,monospace;font-size:.68rem;line-height:1.5;direction:ltr;text-align:left;white-space:pre-wrap}',
       '#tttToast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:170;max-width:86vw;',
       'background:#fff;color:#0f172a;padding:11px 18px;border-radius:14px;font-weight:700;',
       'font-family:inherit;font-size:.92rem;text-align:center;line-height:1.6}'
@@ -53,65 +58,92 @@
     (document.head || document.documentElement).appendChild(s);
   }
 
-  /* ================= 2) تثبيت مكان القايمة ================= */
-  var key = null, off = 0, fixing = false, pend = false;
+  /* ================= 2) تثبيت المكان ================= */
+  var SCROLL_IDS = ['g16sheet', 'g18subs', 'lockList', 'adminScreen', 'payList'];
+  var SEL = '.g18row,.lkIt,.it,.card,.lkHint,.g18st';
+  var anchors = {}, fixing = false, pend = false;
+  var recent = [], jumps = [];
 
-  function sheet() { return $(SHEET); }
-  function rowsIn(sc) { return all('#g18subs .g18row, #lockList .lkIt', sc); }
-  function codeOf(el) { var c = el.querySelector('.g18cd,.cd'); return c ? (c.textContent || '').trim() : ''; }
-
-  function snap() {
-    var sc = sheet();
-    if (!sc || !sc.classList.contains('g16on')) { key = null; return; }
-    var top = sc.getBoundingClientRect().top, rs = rowsIn(sc);
-    key = null;
-    for (var i = 0; i < rs.length; i++) {
-      var r = rs[i].getBoundingClientRect();
-      if (r.bottom > top + 2) { key = codeOf(rs[i]); off = r.top - top; return; }
+  function keyOf(el) {
+    var c = el.querySelector('.g18cd,.cd,.nm b');
+    return (el.className || '') + '|' + (el.getAttribute('data-g33row') || '') + '|' +
+      (c ? (c.textContent || '').trim().slice(0, 24) : '');
+  }
+  function scrollers() {
+    var out = [], d = document.scrollingElement;
+    if (d && d.scrollHeight > d.clientHeight + 2) out.push(['doc', d]);
+    for (var i = 0; i < SCROLL_IDS.length; i++) {
+      var el = $(SCROLL_IDS[i]);
+      if (el && el.scrollHeight > el.clientHeight + 2) out.push([SCROLL_IDS[i], el]);
     }
+    return out;
+  }
+  function noteMut(target, rem, add) {
+    try {
+      var id = String(target.id || target.className || target.nodeName || '?').slice(0, 30);
+      recent.push([Date.now(), id, rem, add]);
+      if (recent.length > 40) recent.shift();
+    } catch (e) {}
   }
 
-  function fix() {
-    if (fixing || !key) return;
-    var sc = sheet(); if (!sc) return;
-    var rs = rowsIn(sc), top = sc.getBoundingClientRect().top;
-    for (var i = 0; i < rs.length; i++) {
-      if (codeOf(rs[i]) === key) {
-        var d = (rs[i].getBoundingClientRect().top - top) - off;
-        if (Math.abs(d) >= 2) { fixing = true; sc.scrollTop = sc.scrollTop + d; fixing = false; }
+  function diag(msg) {
+    jumps.push([Date.now(), msg]);
+    if (jumps.length > 5) jumps.shift();
+    var box = $('tttDiag');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'tttDiag';
+      document.body.appendChild(box);
+    }
+    var lines = ['JUMP ' + msg];
+    recent.slice(-6).forEach(function (r) {
+      lines.push('+' + (Date.now() - r[0]) + 'ms ' + r[1] + ' -' + r[2] + ' +' + r[3]);
+    });
+    box.textContent = lines.join('\n');
+    clearTimeout(box.__t);
+    box.__t = setTimeout(function () { if (box.parentNode) box.remove(); }, 25000);
+  }
+
+  function snapOne(id, el) {
+    var top = el.getBoundingClientRect().top, arr = all(SEL, el);
+    for (var i = 0; i < arr.length; i++) {
+      var r = arr[i].getBoundingClientRect();
+      if (r.height > 4 && r.bottom > top + 2) {
+        var cls = arr[i].className;
+        var same = arr.filter(function (x) { return x.className === cls; });
+        anchors[id] = { key: keyOf(arr[i]), cls: cls, idx: same.indexOf(arr[i]), off: r.top - top };
         return;
       }
     }
+    anchors[id] = null;
   }
-
+  function fixOne(id, el) {
+    var a = anchors[id]; if (!a) return;
+    var top = el.getBoundingClientRect().top, arr = all(SEL, el), cand = null, i;
+    for (i = 0; i < arr.length; i++) { if (keyOf(arr[i]) === a.key) { cand = arr[i]; break; } }
+    if (!cand) {
+      var same = arr.filter(function (x) { return x.className === a.cls; });
+      cand = same[a.idx] || null;
+    }
+    if (!cand) return;
+    var d = (cand.getBoundingClientRect().top - top) - a.off;
+    if (Math.abs(d) >= 8) diag(id + ' ' + Math.round(d) + 'px');
+    if (Math.abs(d) >= 2) { fixing = true; el.scrollTop = el.scrollTop + d; fixing = false; }
+  }
+  function snapAll() { if (fixing) return; scrollers().forEach(function (p) { snapOne(p[0], p[1]); }); }
+  function fixAll() { scrollers().forEach(function (p) { fixOne(p[0], p[1]); }); }
   function schedule() {
     if (pend) return;
     pend = true;
-    (window.requestAnimationFrame || setTimeout)(function () { pend = false; fix(); });
+    (window.requestAnimationFrame || setTimeout)(function () { pend = false; fixAll(); });
   }
 
-  var bodyObs = false;
-  function watch() {
-    var sc = sheet();
-    if (!sc) {
-      /* الشيت بيتعمل أول ما الأدمن يفتح قسم منه — بنستنى ظهوره من غير أي لفّ دوري */
-      if (!bodyObs && document.body) {
-        bodyObs = true;
-        new MutationObserver(function () { tick(); }).observe(document.body, { childList: true });
-      }
-      return;
-    }
-    if (sc.__tttObs) return;
-    sc.__tttObs = new MutationObserver(function () { if (!fixing) schedule(); });
-    sc.__tttObs.observe(sc, { childList: true, subtree: true });
-    sc.addEventListener('scroll', function () { if (!fixing) snap(); }, { passive: true });
-    snap();
+  /* ================= 3) أدوات ================= */
+  function readLog() {
+    try { return JSON.parse(localStorage.getItem(LOGKEY) || '{}') || {}; } catch (e) { return {}; }
   }
+  function writeLog(o) { try { localStorage.setItem(LOGKEY, JSON.stringify(o)); } catch (e) {} }
 
-  /* ================= 3) زر التجديد ================= */
-  function clean(t) { return String(t || '').replace(/[^A-Za-z0-9]/g, ''); }
-
-  function info(el) {
+  function rowInfo(el) {
     var codeEl = el.querySelector('.g18cd,.cd');
     var nickEl = el.querySelector('.g18meta b, .meta b');
     var tag = el.querySelector('.g18tag, .lkTag');
@@ -129,24 +161,14 @@
     };
   }
 
-  function opsOf(el) {
-    var ops = el.querySelector('.g18ops, .ops');
-    if (!ops) {
-      ops = document.createElement('div');
-      ops.className = el.classList.contains('lkIt') ? 'ops' : 'g18ops';
-      el.appendChild(ops);
-    }
-    return ops;
-  }
-
   function toast(msg) {
     var t = $('tttToast'); if (t) t.remove();
     t = document.createElement('div'); t.id = 'tttToast'; t.textContent = msg;
     document.body.appendChild(t);
-    setTimeout(function () { if (t.parentNode) t.remove(); }, 2600);
+    setTimeout(function () { if (t.parentNode) t.remove(); }, 2800);
   }
 
-  function ask(title, lines, onYes) {
+  function ask(title, lines, onYes, opts) {
     var old = $('tttRenBox'); if (old) old.remove();
     var box = document.createElement('div'); box.id = 'tttRenBox';
     var bx = document.createElement('div'); bx.className = 'bx';
@@ -160,97 +182,214 @@
       });
       ms.appendChild(line);
     });
+    bx.appendChild(tt); bx.appendChild(ms);
+    var inp = null;
+    if (opts && opts.input) {
+      inp = document.createElement('input');
+      inp.type = 'number'; inp.min = '0'; inp.max = '365';
+      inp.value = String(opts.input.value || 0);
+      bx.appendChild(inp);
+    }
     var row = document.createElement('div'); row.className = 'row';
     var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'ok'; ok.textContent = 'تأكيد';
     var no = document.createElement('button'); no.type = 'button'; no.className = 'no'; no.textContent = 'إلغاء';
     no.onclick = function () { box.remove(); };
-    ok.onclick = function () { box.remove(); try { onYes(); } catch (e) {} };
+    ok.onclick = function () { var v = inp ? parseInt(inp.value, 10) : null; box.remove(); try { onYes(v); } catch (e) {} };
     box.addEventListener('click', function (e) { if (e.target === box) box.remove(); });
     row.appendChild(ok); row.appendChild(no);
-    bx.appendChild(tt); bx.appendChild(ms); bx.appendChild(row);
+    bx.appendChild(row);
     box.appendChild(bx); document.body.appendChild(box);
-    try { ok.focus(); } catch (e) {}
+    try { (inp || ok).focus(); } catch (e) {}
   }
 
-  function applyLocal(row, i, days, serverDays) {
-    var total = (typeof serverDays === 'number' && serverDays >= 0) ? serverDays : (i.active ? (i.days + days) : days);
-    if (i.active) {
-      if (i.daysEl) i.daysEl.textContent = 'فاضل ' + total + ' يوم';
-    } else {
-      var meta = row.querySelector('.g18meta, .meta');
-      if (meta && !i.daysEl) {
-        var sp = document.createElement('span');
-        sp.textContent = 'فاضل ' + total + ' يوم';
-        meta.appendChild(sp);
-        i.daysEl = sp;
-      }
-      if (i.tag) {
-        i.tag.className = String(i.tag.className).replace(/\b(exp|free|rev)\b/g, ' ').replace(/\s+/g, ' ').trim() + ' act';
-        i.tag.textContent = 'شغال';
-      }
-      i.active = true;
+  function setDaysText(i, total) {
+    if (i.daysEl) { i.daysEl.textContent = 'فاضل ' + total + ' يوم'; return; }
+    var meta = i.row.querySelector('.g18meta, .meta');
+    if (meta) {
+      var sp = document.createElement('span');
+      sp.textContent = 'فاضل ' + total + ' يوم';
+      meta.appendChild(sp);
+      i.daysEl = sp;
     }
   }
+  function setActive(i) {
+    if (i.tag) {
+      i.tag.className = String(i.tag.className).replace(/\b(exp|free|rev)\b/g, ' ').replace(/\s+/g, ' ').trim() + ' act';
+      i.tag.textContent = 'شغال';
+    }
+    i.active = true;
+  }
 
-  function renew(i, row, btn) {
+  /* ================= 4) العمليات ================= */
+  function call(delta, nick) {
+    try { return Promise.resolve(sb.rpc('lock_admin_extend', { p_days: delta, p_nick: nick })); }
+    catch (e) { return Promise.reject(e); }
+  }
+
+  function doRenew(i, btn) {
     if (btn.__busy) return;
-    var nick = i.nick, days = DAYS;
-    var lines = [['هيتجدد ', { b: String(days) + ' يوم' }, '.']];
-    if (i.active) {
-      lines.push(['الاشتراك لسه شغال وفاضل ', { b: String(i.days) + ' يوم' },
-        ' — الـ', String(days), ' يوم بتتضاف بعد آخر يوم، فيبقى فاضل ', { b: String(i.days + days) + ' يوم' }, '.']);
-    } else {
-      lines.push(['الاشتراك منتهي — الـ', String(days), ' يوم هتبدأ ', { b: 'من النهاردة' }, '.']);
-    }
+    var lines = [['هيتجدد ', { b: String(DAYS) + ' يوم' }, '.']];
+    if (i.active) lines.push(['الاشتراك شغال وفاضل ', { b: String(i.days) + ' يوم' }, ' — المدة بتتضاف بعد آخر يوم، فيبقى فاضل ', { b: String(i.days + DAYS) + ' يوم' }, '.']);
+    else lines.push(['الاشتراك منتهي — الـ', String(DAYS), ' يوم هتبدأ ', { b: 'من النهاردة' }, '.']);
     lines.push(['متأكد؟']);
-    ask('تجديد اشتراك ' + nick, lines, function () {
-      btn.__busy = 1; btn.disabled = true;
-      var old = btn.textContent; btn.textContent = '⏳';
-      var p;
-      try { p = Promise.resolve(sb.rpc('lock_admin_extend', { p_days: days, p_nick: nick })); }
-      catch (e) { p = Promise.reject(e); }
-      p.then(function (r) {
+    ask('تجديد اشتراك ' + i.nick, lines, function () {
+      var before = i.active ? i.days : 0;
+      busy(btn, true);
+      call(DAYS, i.nick).then(function (r) {
         var d = r && r.data;
         if (d && d.denied) { toast('مرفوض: لازم تكون داخل بحساب الأدمن.'); return; }
         if (r && r.error) { toast('مقدرتش أجدد. جرّب تاني.'); return; }
-        var sd = (d && typeof d.days_left === 'number') ? d.days_left : null;
-        applyLocal(row, i, days, sd);
-        toast('تم تجديد اشتراك ' + nick + ' (' + days + ' يوم)');
+        var sd = (d && typeof d.days_left === 'number') ? d.days_left : (before + DAYS);
+        setActive(i); setDaysText(i, sd);
+        var log = readLog();
+        log[i.nick] = { days: DAYS, at: Date.now(), prev: before };
+        writeLog(log);
+        toast('تم تجديد اشتراك ' + i.nick + ' — فاضل ' + sd + ' يوم');
       }, function () { toast('مقدرتش أجدد. جرّب تاني.'); })
-      .then(function () {
-        setTimeout(function () { btn.__busy = 0; btn.disabled = false; btn.textContent = old; }, 1500);
-      });
+      .then(function () { busy(btn, false); });
     });
   }
 
-  function addButtons() {
+  function doUndo(i, btn) {
+    if (btn.__busy) return;
+    var log = readLog(), rec = log[i.nick];
+    if (!rec) { toast('مفيش تجديد مسجّل لـ ' + i.nick + ' على الجهاز ده.'); return; }
+    var back = rec.prev;
+    var lines = [
+      ['هيترجع الاشتراك زي ما كان قبل آخر تجديد (', { b: String(rec.days) + ' يوم' }, ' اللي اتضافوا).'],
+      ['فاضل دلوقتي ', { b: String(i.days) + ' يوم' }, ' — وبعد التراجع يبقى فاضل ', { b: String(back) + ' يوم' }, '.'],
+      ['متأكد؟']
+    ];
+    ask('تراجع عن تجديد ' + i.nick, lines, function () {
+      busy(btn, true);
+      call(-rec.days, i.nick).then(function (r) {
+        var d = r && r.data;
+        if (d && d.denied) { toast('مرفوض: لازم تكون داخل بحساب الأدمن.'); return; }
+        if (r && r.error) { toast('مقدرتش أتراجع. جرّب تاني.'); return; }
+        setDaysText(i, back);
+        var lg = readLog(); delete lg[i.nick]; writeLog(lg);
+        toast('تم التراجع — فاضل ' + back + ' يوم');
+      }, function () { toast('مقدرتش أتراجع. جرّب تاني.'); })
+      .then(function () { busy(btn, false); });
+    });
+  }
+
+  function doSet(i, btn) {
+    if (btn.__busy) return;
+    var cur = i.active ? i.days : 0;
+    ask('تعديل أيام ' + i.nick, [
+      ['اكتب عدد الأيام المتبقية بالظبط.'],
+      ['فاضل دلوقتي ', { b: String(cur) + ' يوم' }, ' — وهيتحسب تاريخ انتهاء جديد من النهاردة.']
+    ], function (val) {
+      if (isNaN(val) || val < 0) { toast('اكتب رقم أيام صحيح.'); return; }
+      var delta = val - cur;
+      if (delta === 0) { toast('مفيش تغيير.'); return; }
+      busy(btn, true);
+      call(delta, i.nick).then(function (r) {
+        var d = r && r.data;
+        if (d && d.denied) { toast('مرفوض: لازم تكون داخل بحساب الأدمن.'); return; }
+        if (r && r.error) { toast('مقدرتش أعدّل. جرّب تاني.'); return; }
+        setActive(i); setDaysText(i, val);
+        toast('تم التعديل — فاضل ' + val + ' يوم');
+      }, function () { toast('مقدرتش أعدّل. جرّب تاني.'); })
+      .then(function () { busy(btn, false); });
+    }, { input: { value: cur } });
+  }
+
+  function busy(btn, on) {
+    btn.__busy = on ? 1 : 0;
+    btn.disabled = !!on;
+  }
+
+  /* ================= 5) تركيب الأزرار (في نفس لحظة إعادة البناء) ================= */
+  function mkBtn(cls, text, fn) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = cls; b.textContent = text;
+    b.onclick = function (ev) { try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {} fn(b); };
+    return b;
+  }
+
+  function decorate() {
     css();
     all('#g18subs .g18row, #lockList .lkIt').forEach(function (row) {
-      if (row.__tttRen) return;
-      var i = info(row);
-      if (!i.nick) return;                 /* رمز لسه ما اتفعّلش: مفيش اشتراك يتجدد */
-      row.__tttRen = 1;
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'tttRen'; b.textContent = 'تجديد';
-      b.setAttribute('title', 'تجديد الاشتراك ' + DAYS + ' يوم');
-      b.onclick = function (ev) {
-        try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
-        renew(i, row, b);
-      };
-      opsOf(row).appendChild(b);
+      var i = rowInfo(row);
+      if (row.__tttDone && row.__tttCode === i.code) return;
+      /* زرار نسخ الكود: بنمنع gate52 إنه يحطه جنب الكود (ده اللي كان بيغيّر الطول) */
+      var codeEl = row.querySelector('.g18cd,.cd');
+      if (codeEl) codeEl.__g52 = 1;
+      var ops = row.querySelector('.tttOps');
+      if (!ops) {
+        ops = document.createElement('div');
+        ops.className = 'tttOps';
+        row.appendChild(ops);
+      }
+      ops.textContent = '';
+      if (i.code) {
+        var code = i.code;
+        ops.appendChild(mkBtn('tttCp', 'نسخ', function (b) { copyCode(code, b); }));
+      }
+      if (i.nick) {
+        i.row = row;
+        ops.appendChild(mkBtn('tttRen', 'تجديد', function (b) { doRenew(i, b); }));
+        var rec = readLog()[i.nick];
+        var u = mkBtn('tttUndo', 'تراجع', function (b) { doUndo(i, b); });
+        if (!rec) u.disabled = true;
+        ops.appendChild(u);
+        ops.appendChild(mkBtn('tttSet', 'تعديل الأيام', function (b) { doSet(i, b); }));
+      }
+      row.__tttDone = 1; row.__tttCode = i.code;
     });
+  }
+
+  function copyCode(txt, btn) {
+    var done = function (ok) {
+      btn.textContent = ok ? 'اتنسخ' : 'مقدرتش';
+      setTimeout(function () { btn.textContent = 'نسخ'; }, 1400);
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { done(legacy(txt)); });
+        return;
+      }
+    } catch (e) {}
+    done(legacy(txt));
+  }
+  function legacy(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, txt.length);
+      var ok = document.execCommand('copy');
+      ta.remove(); return ok;
+    } catch (e) { return false; }
   }
 
   /* ================= التشغيل ================= */
-  function tick() {
-    try {
-      var adm = $('adminScreen');
-      if (!adm || adm.classList.contains('hidden')) return;   /* الطالب: مفيش أي شغل */
-      css(); watch(); addButtons();
-    } catch (e) {}
+  var observed = false;
+  function boot() {
+    var adm = $('adminScreen');
+    if (!adm || adm.classList.contains('hidden')) return;      /* الطالب: مفيش أي شغل */
+    css();
+    if (!observed && document.body) {
+      observed = true;
+      /* بنركّب الأزرار في نفس اللحظة اللي الپانل بيتعاد بناؤها فيها (قبل الرسم) */
+      new MutationObserver(function (muts) {
+        try {
+          for (var i = 0; i < muts.length && i < 12; i++) {
+            if (muts[i].type === 'childList') noteMut(muts[i].target, muts[i].removedNodes.length, muts[i].addedNodes.length);
+          }
+        } catch (e) {}
+        try { decorate(); } catch (e) {}
+        if (!fixing) schedule();
+      }).observe(document.body, { childList: true, subtree: true });
+      document.addEventListener('scroll', function () { if (!fixing) snapAll(); }, true);
+    }
+    decorate();
+    snapAll();
   }
-  setInterval(tick, 500);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick);
-  else tick();
-  window.__tttStillApi = { fix: fix, snap: snap, info: info, days: DAYS };
+  setInterval(function () { try { boot(); } catch (e) {} }, 500);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { try { boot(); } catch (e) {} });
+  else { try { boot(); } catch (e) {} }
+  window.__tttStillApi = { decorate: decorate, snap: snapAll, fix: fixAll, days: DAYS };
 })();
