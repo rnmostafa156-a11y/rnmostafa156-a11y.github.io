@@ -12,8 +12,8 @@
   if (window.__tttStill) return;
   window.__tttStill = 1;
 
-  var DAYS = 15, LOGKEY = 'ttt_renew_log_v1';
-  var ACTIONS_LOCKED = true;   /* التراجع والتعديل مقفولين لحد ما دالة set_days تتركب */
+  var DAYS = 15;
+  var ACTIONS_LOCKED = false;   /* التراجع والتعديل شغالين — set_days + undo_info + restore_expiry */
 
   function $(id) { return document.getElementById(id); }
   function all(sel, root) { return [].slice.call((root || document).querySelectorAll(sel)); }
@@ -144,11 +144,6 @@
 
 
   /* ================= 3) أدوات ================= */
-  function readLog() {
-    try { return JSON.parse(localStorage.getItem(LOGKEY) || '{}') || {}; } catch (e) { return {}; }
-  }
-  function writeLog(o) { try { localStorage.setItem(LOGKEY, JSON.stringify(o)); } catch (e) {} }
-
   function rowInfo(el) {
     var codeEl = el.querySelector('.g18cd,.cd');
     var nickEl = el.querySelector('.g18meta b, .meta b');
@@ -199,9 +194,10 @@
     var row = document.createElement('div'); row.className = 'row';
     var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'ok'; ok.textContent = 'تأكيد';
     var no = document.createElement('button'); no.type = 'button'; no.className = 'no'; no.textContent = 'إلغاء';
-    no.onclick = function () { box.remove(); };
+    var cancel = function () { box.remove(); try { if (opts && opts.onCancel) opts.onCancel(); } catch (e) {} };
+    no.onclick = cancel;
     ok.onclick = function () { var v = inp ? parseInt(inp.value, 10) : null; box.remove(); try { onYes(v); } catch (e) {} };
-    box.addEventListener('click', function (e) { if (e.target === box) box.remove(); });
+    box.addEventListener('click', function (e) { if (e.target === box) cancel(); });
     row.appendChild(ok); row.appendChild(no);
     bx.appendChild(row);
     box.appendChild(bx); document.body.appendChild(box);
@@ -236,6 +232,16 @@
     try { return Promise.resolve(sb.rpc('lock_admin_set_days', { p_days: days, p_nick: nick })); }
     catch (e) { return Promise.reject(e); }
   }
+  /* قراءة آخر تجديد من سجل السيرفر (lock_audit) — شغالة من أي جهاز */
+  function callUndoInfo(nick) {
+    try { return Promise.resolve(sb.rpc('lock_admin_undo_info', { p_nick: nick })); }
+    catch (e) { return Promise.reject(e); }
+  }
+  /* ترجيع تاريخ الانتهاء بالظبط زي ما كان */
+  function callRestore(nick, ts) {
+    try { return Promise.resolve(sb.rpc('lock_admin_restore_expiry', { p_nick: nick, p_ts: ts })); }
+    catch (e) { return Promise.reject(e); }
+  }
   function daysFrom(r) {
     try {
       var d = r && r.data;
@@ -263,9 +269,6 @@
         if (r && r.error) { toast('مقدرتش أجدد. جرّب تاني.'); return; }
         var sd = (d && typeof d.days_left === 'number') ? d.days_left : (before + DAYS);
         setActive(i); setDaysText(i, sd);
-        var log = readLog();
-        log[i.nick] = { days: DAYS, at: Date.now(), prev: before };
-        writeLog(log);
         toast('تم تجديد اشتراك ' + i.nick + ' — فاضل ' + sd + ' يوم');
       }, function () { toast('مقدرتش أجدد. جرّب تاني.'); })
       .then(function () { busy(btn, false); });
@@ -274,28 +277,35 @@
 
   function doUndo(i, btn) {
     if (btn.__busy) return;
-    var log = readLog(), rec = log[i.nick];
-    if (!rec) { toast('مفيش تجديد مسجّل لـ ' + i.nick + ' على الجهاز ده.'); return; }
-    var back = rec.prev;
-    var lines = [
-      ['هيترجع الاشتراك زي ما كان قبل آخر تجديد (', { b: String(rec.days) + ' يوم' }, ' اللي اتضافوا).'],
-      ['فاضل دلوقتي ', { b: String(i.days) + ' يوم' }, ' — وبعد التراجع يبقى فاضل ', { b: String(back) + ' يوم' }, '.'],
-      ['متأكد؟']
-    ];
-    ask('تراجع عن تجديد ' + i.nick, lines, function () {
-      busy(btn, true);
-      callSet(i.nick, back).then(function (r) {
-        var d = r && r.data;
-        if (d && d.denied) { toast('مرفوض: لازم تكون داخل بحساب الأدمن.'); return; }
-        if (r && r.error) { toast('مقدرتش أتراجع. جرّب تاني.'); return; }
-        var real = daysFrom(r);
-        setDaysText(i, (real == null ? back : real));
-        if (back > 0) setActive(i);
-        var lg = readLog(); delete lg[i.nick]; writeLog(lg);
-        toast('تم التراجع — فاضل ' + (real == null ? back : real) + ' يوم');
-      }, function () { toast('مقدرتش أتراجع. جرّب تاني.'); })
-      .then(function () { busy(btn, false); });
-    });
+    busy(btn, true);
+    callUndoInfo(i.nick).then(function (r) {
+      var d = r && r.data;
+      if (d && d.denied) { toast('مرفوض: لازم تكون داخل بحساب الأدمن.'); return; }
+      if (r && r.error) { toast('مقدرتش أقرأ سجل التجديد. جرّب تاني.'); return; }
+      if (!d || d.r !== 'ok') {
+        toast(d && d.why === 'already_undone' ? 'آخر حاجة اتعملت كانت تراجع — مفيش حاجة تترجع.' : 'مفيش تجديد مسجّل لـ ' + i.nick + '.');
+        return;
+      }
+      var back = d.days_before, now = d.days_now;
+      ask('تراجع عن آخر تغيير لـ ' + i.nick, [
+        ['هيترجع الاشتراك زي ما كان قبل ', { b: (d.last_action === 'extend' ? 'التجديد' : 'التعديل') }, ' الأخير.'],
+        ['فاضل دلوقتي ', { b: String(now) + ' يوم' }, ' — وبعد التراجع يبقى فاضل ', { b: String(back) + ' يوم' }, '.'],
+        ['متأكد؟']
+      ], function () {
+        busy(btn, true);
+        callRestore(i.nick, d.prev_expires_at).then(function (r2) {
+          var d2 = r2 && r2.data;
+          if (d2 && d2.denied) { toast('مرفوض: لازم تكون داخل بحساب الأدمن.'); return; }
+          if (r2 && r2.error) { toast('مقدرتش أتراجع. جرّب تاني.'); return; }
+          var real = daysFrom(r2);
+          setDaysText(i, (real == null ? back : real));
+          if (back > 0) setActive(i);
+          toast('تم التراجع — فاضل ' + (real == null ? back : real) + ' يوم');
+        }, function () { toast('مقدرتش أتراجع. جرّب تاني.'); })
+        .then(function () { busy(btn, false); });
+      }, { onCancel: function () { busy(btn, false); } });
+    }, function () { toast('مقدرتش أقرأ سجل التجديد. جرّب تاني.'); })
+    .then(function () { busy(btn, false); });
   }
 
   function doSet(i, btn) {
@@ -339,8 +349,6 @@
     all('#g18subs .g18row, #lockList .lkIt').forEach(function (row) {
       var i = rowInfo(row);
       if (row.__tttDone && row.__tttCode === i.code) {
-        var u0 = row.querySelector('.tttUndo');
-        if (u0 && i.nick && !ACTIONS_LOCKED) u0.disabled = !readLog()[i.nick];
         return;
       }
       /* زرار نسخ الكود: بنمنع gate52 إنه يحطه جنب الكود (ده اللي كان بيغيّر الطول) */
@@ -360,7 +368,6 @@
       if (i.nick) {
         i.row = row;
         ops.appendChild(mkBtn('tttRen', 'تجديد', function (b) { doRenew(i, b); }));
-        var rec = readLog()[i.nick];
         var u = mkBtn('tttUndo', 'تراجع', function (b) {
           if (ACTIONS_LOCKED) { toast('قيد التجهيز — مش شغال دلوقتي'); return; }
           doUndo(i, b);
@@ -370,7 +377,6 @@
           doSet(i, b);
         });
         if (ACTIONS_LOCKED) { u.style.opacity = '.45'; st.style.opacity = '.45'; }
-        else if (!rec) { u.disabled = true; }
         ops.appendChild(u);
         ops.appendChild(st);
       }
