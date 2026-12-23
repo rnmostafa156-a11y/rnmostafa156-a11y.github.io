@@ -86,8 +86,12 @@
     } catch (e) {}
   }
 
+  var lastDiag = 0;
   function diag(msg) {
-    jumps.push([Date.now(), msg]);
+    var t = Date.now();
+    if (t - lastDiag < 8000) return;
+    lastDiag = t;
+    jumps.push([t, msg]);
     if (jumps.length > 5) jumps.shift();
     var box = $('tttDiag');
     if (!box) {
@@ -126,7 +130,7 @@
     }
     if (!cand) return;
     var d = (cand.getBoundingClientRect().top - top) - a.off;
-    if (Math.abs(d) >= 8) diag(id + ' ' + Math.round(d) + 'px');
+    if (Math.abs(d) >= 8 && !syncing) diag(id + ' ' + Math.round(d) + 'px');
     if (Math.abs(d) >= 2) { fixing = true; el.scrollTop = el.scrollTop + d; fixing = false; }
   }
   function snapAll() { if (fixing) return; scrollers().forEach(function (p) { snapOne(p[0], p[1]); }); }
@@ -136,6 +140,7 @@
     pend = true;
     (window.requestAnimationFrame || setTimeout)(function () { pend = false; fixAll(); });
   }
+
 
   /* ================= 3) أدوات ================= */
   function readLog() {
