@@ -1,0 +1,60 @@
+/* ================================================================
+   Together To The Top — responsive sizing fix (v3)
+   Live as of 2026-12-23. To undo: remove the <link> to this file
+   in index.html (one line) and bump the version in sw.js.
+   ----------------------------------------------------------------
+   What it changes
+   1) The app column follows the screen width. It was locked at
+      480px, so on a tablet, a laptop, or any phone that lays the
+      page out wide, the content sat in a narrow strip in the
+      middle with empty sides.
+   2) Only very wide screens (>=1200px) get a cap (1100px) so
+      lines of text stay readable.
+   3) The bottom bar sits on the same column and the page keeps
+      enough bottom padding, so the last card never hides under it.
+   4) Wide screens get more subject tiles per row and a slightly
+      larger base font.
+
+   How to tune: change the two numbers in the 1200px block.
+   ================================================================ */
+
+:root { --ttt-col: 100%; --ttt-nav: 84px; }
+
+@media (min-width: 1200px) { :root { --ttt-col: 1100px; --ttt-nav: 92px; } }
+
+html, body { min-height: 100dvh; }
+body { padding-bottom: calc(var(--ttt-nav) + env(safe-area-inset-bottom)) !important; }
+
+/* 1) content column: every app screen and card */
+.card, .tabs,
+[id$="Screen"], #g65q, #honorAlwaysCard, #g70bar {
+  width: 100% !important;
+  max-width: var(--ttt-col) !important;
+  margin-inline: auto !important;
+}
+
+/* 2) bottom bar stays on the same column */
+#bottomNav { justify-content: center !important; }
+#bottomNav > button { flex: 1 1 0 !important; max-width: 220px !important; min-width: 0 !important; }
+@media (min-width: 1200px) {
+  #bottomNav {
+    left: 50% !important; right: auto !important;
+    transform: translateX(-50%);
+    width: min(100%, var(--ttt-col)) !important;
+  }
+}
+
+/* 3) corner buttons follow the column on wide screens */
+@media (min-width: 1200px) {
+  #xMoreDot { left:  calc((100vw - var(--ttt-col)) / 2 + 8px) !important; }
+  #xBarL    { right: calc((100vw - var(--ttt-col)) / 2 + 8px) !important; }
+}
+
+/* 4) wide screens */
+@media (min-width: 600px) {
+  .g65tiles { grid-template-columns: repeat(4, 1fr) !important; }
+}
+@media (min-width: 1300px) {
+  .g65tiles { grid-template-columns: repeat(5, 1fr) !important; }
+  html { font-size: 17px; }
+}
