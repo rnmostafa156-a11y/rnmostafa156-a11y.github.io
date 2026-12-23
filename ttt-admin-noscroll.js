@@ -13,6 +13,7 @@
   window.__tttStill = 1;
 
   var DAYS = 15, LOGKEY = 'ttt_renew_log_v1';
+  var ACTIONS_LOCKED = true;   /* التراجع والتعديل مقفولين لحد ما دالة set_days تتركب */
 
   function $(id) { return document.getElementById(id); }
   function all(sel, root) { return [].slice.call((root || document).querySelectorAll(sel)); }
@@ -230,6 +231,22 @@
     try { return Promise.resolve(sb.rpc('lock_admin_extend', { p_days: delta, p_nick: nick })); }
     catch (e) { return Promise.reject(e); }
   }
+  /* تظبيط الأيام بالظبط (بتنقص وبتزوّد) — دالة lock_admin_set_days */
+  function callSet(nick, days) {
+    try { return Promise.resolve(sb.rpc('lock_admin_set_days', { p_days: days, p_nick: nick })); }
+    catch (e) { return Promise.reject(e); }
+  }
+  function daysFrom(r) {
+    try {
+      var d = r && r.data;
+      if (d && d.expires_at) {
+        var ms = new Date(d.expires_at).getTime() - Date.now();
+        return Math.max(0, Math.ceil(ms / 86400000));
+      }
+      if (d && typeof d.days_left === 'number') return d.days_left;
+    } catch (e) {}
+    return null;
+  }
 
   function doRenew(i, btn) {
     if (btn.__busy) return;
@@ -267,13 +284,15 @@
     ];
     ask('تراجع عن تجديد ' + i.nick, lines, function () {
       busy(btn, true);
-      call(-rec.days, i.nick).then(function (r) {
+      callSet(i.nick, back).then(function (r) {
         var d = r && r.data;
         if (d && d.denied) { toast('مرفوض: لازم تكون داخل بحساب الأدمن.'); return; }
         if (r && r.error) { toast('مقدرتش أتراجع. جرّب تاني.'); return; }
-        setDaysText(i, back);
+        var real = daysFrom(r);
+        setDaysText(i, (real == null ? back : real));
+        if (back > 0) setActive(i);
         var lg = readLog(); delete lg[i.nick]; writeLog(lg);
-        toast('تم التراجع — فاضل ' + back + ' يوم');
+        toast('تم التراجع — فاضل ' + (real == null ? back : real) + ' يوم');
       }, function () { toast('مقدرتش أتراجع. جرّب تاني.'); })
       .then(function () { busy(btn, false); });
     });
@@ -287,15 +306,16 @@
       ['فاضل دلوقتي ', { b: String(cur) + ' يوم' }, ' — وهيتحسب تاريخ انتهاء جديد من النهاردة.']
     ], function (val) {
       if (isNaN(val) || val < 0) { toast('اكتب رقم أيام صحيح.'); return; }
-      var delta = val - cur;
-      if (delta === 0) { toast('مفيش تغيير.'); return; }
+      if (val === cur) { toast('مفيش تغيير.'); return; }
       busy(btn, true);
-      call(delta, i.nick).then(function (r) {
+      callSet(i.nick, val).then(function (r) {
         var d = r && r.data;
         if (d && d.denied) { toast('مرفوض: لازم تكون داخل بحساب الأدمن.'); return; }
         if (r && r.error) { toast('مقدرتش أعدّل. جرّب تاني.'); return; }
-        setActive(i); setDaysText(i, val);
-        toast('تم التعديل — فاضل ' + val + ' يوم');
+        var real2 = daysFrom(r);
+        if (val > 0) setActive(i);
+        setDaysText(i, (real2 == null ? val : real2));
+        toast('تم التعديل — فاضل ' + (real2 == null ? val : real2) + ' يوم');
       }, function () { toast('مقدرتش أعدّل. جرّب تاني.'); })
       .then(function () { busy(btn, false); });
     }, { input: { value: cur } });
@@ -318,7 +338,11 @@
     css();
     all('#g18subs .g18row, #lockList .lkIt').forEach(function (row) {
       var i = rowInfo(row);
-      if (row.__tttDone && row.__tttCode === i.code) return;
+      if (row.__tttDone && row.__tttCode === i.code) {
+        var u0 = row.querySelector('.tttUndo');
+        if (u0 && i.nick && !ACTIONS_LOCKED) u0.disabled = !readLog()[i.nick];
+        return;
+      }
       /* زرار نسخ الكود: بنمنع gate52 إنه يحطه جنب الكود (ده اللي كان بيغيّر الطول) */
       var codeEl = row.querySelector('.g18cd,.cd');
       if (codeEl) codeEl.__g52 = 1;
@@ -337,10 +361,18 @@
         i.row = row;
         ops.appendChild(mkBtn('tttRen', 'تجديد', function (b) { doRenew(i, b); }));
         var rec = readLog()[i.nick];
-        var u = mkBtn('tttUndo', 'تراجع', function (b) { doUndo(i, b); });
-        if (!rec) u.disabled = true;
+        var u = mkBtn('tttUndo', 'تراجع', function (b) {
+          if (ACTIONS_LOCKED) { toast('قيد التجهيز — مش شغال دلوقتي'); return; }
+          doUndo(i, b);
+        });
+        var st = mkBtn('tttSet', 'تعديل الأيام', function (b) {
+          if (ACTIONS_LOCKED) { toast('قيد التجهيز — مش شغال دلوقتي'); return; }
+          doSet(i, b);
+        });
+        if (ACTIONS_LOCKED) { u.style.opacity = '.45'; st.style.opacity = '.45'; }
+        else if (!rec) { u.disabled = true; }
         ops.appendChild(u);
-        ops.appendChild(mkBtn('tttSet', 'تعديل الأيام', function (b) { doSet(i, b); }));
+        ops.appendChild(st);
       }
       row.__tttDone = 1; row.__tttCode = i.code;
     });
