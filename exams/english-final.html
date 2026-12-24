@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#150f2e">
+<title>توقع فاينل انجليزي 💗</title>
+<style>
+:root{
+  --gold:#f7c948;
+  --gold2:#ffd76a;
+  --green:#22c55e;
+  --red:#ef4444;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:radial-gradient(130% 85% at 50% 0%,#2b2058 0%,#191233 45%,#0f0a20 100%);
+  min-height:100vh;
+  color:#fff;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:520px;margin:0 auto;padding:16px 15px 22px;display:flex;flex-direction:column;min-height:100vh;}
+h1{font-size:21px;margin:2px 0 3px;text-align:center;color:var(--gold);font-weight:800;}
+.sub{margin:0 0 14px;text-align:center;font-size:11px;color:rgba(255,255,255,.5);direction:ltr;letter-spacing:.2px;}
+.bar{height:5px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-bottom:9px;}
+.bar>span{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--gold2),#e0a92a);transition:width .25s ease;}
+.counter{text-align:center;font-size:14px;color:var(--gold);font-weight:700;margin-bottom:12px;direction:ltr;letter-spacing:.5px;}
+.card{
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:20px;
+  padding:16px 14px 14px;
+}
+.qtext{direction:ltr;text-align:left;font-size:16.5px;line-height:1.6;margin:2px 0 14px;color:#fff;font-weight:500;}
+.blank{display:inline-block;min-width:76px;border-bottom:1.5px solid rgba(255,255,255,.55);height:1em;vertical-align:-2px;}
+.opt{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.08);border-radius:14px;
+  padding:13px 14px;margin:0 0 10px;color:#fff;font-size:15.5px;line-height:1.35;
+  direction:ltr;text-align:left;font-family:inherit;cursor:pointer;
+  transition:background .15s ease,transform .08s ease;
+}
+.opt:last-child{margin-bottom:0;}
+.opt:active{transform:scale(.99);}
+.opt .mark{font-size:18px;font-weight:800;flex:0 0 auto;}
+.opt.correct{background:var(--green);border-color:var(--green);}
+.opt.wrong{background:var(--red);border-color:var(--red);}
+.opt:disabled{cursor:default;}
+.next{
+  display:block;width:100%;margin-top:14px;padding:15px;border:0;border-radius:14px;
+  background:linear-gradient(180deg,#ffd76a,#f0b429);color:#1a1338;
+  font-size:17px;font-weight:800;font-family:inherit;cursor:pointer;
+}
+.next:active{transform:scale(.995);}
+.result{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:26px 16px;text-align:center;}
+.result .lbl{font-size:14px;color:rgba(255,255,255,.65);margin:0 0 8px;}
+.result .score{font-size:46px;font-weight:800;color:var(--gold);direction:ltr;line-height:1.1;}
+.result .score small{font-size:22px;color:rgba(255,255,255,.6);font-weight:700;}
+.result .msg{font-size:16px;margin:12px 0 0;color:#fff;}
+.result .pct{font-size:13px;margin:6px 0 0;color:rgba(255,255,255,.55);direction:ltr;}
+footer{margin-top:auto;padding-top:20px;text-align:center;font-size:12px;color:rgba(247,201,72,.72);}
+[hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>توقع فاينل انجليزي 💗</h1>
+  <p class="sub">Pediatric Nursing, Definitions &amp; Grammar Exam</p>
+
+  <div class="bar"><span id="barfill"></span></div>
+  <div class="counter" id="counter">1/36</div>
+
+  <div class="card" id="card">
+    <p class="qtext" id="qtext"></p>
+    <div id="opts"></div>
+    <button class="next" id="next" hidden>السؤال اللي بعده</button>
+  </div>
+
+  <div class="result" id="result" hidden>
+    <p class="lbl">درجتك</p>
+    <div class="score"><span id="scoreNum">0</span><small>/36</small></div>
+    <p class="msg" id="scoreMsg"></p>
+    <p class="pct" id="scorePct"></p>
+    <button class="next" id="again">ابدأ من جديد</button>
+  </div>
+
+  <footer>مصطفى ياسر</footer>
+</div>
+
+<script>
+var QS = [
+ {q:"What is pediatric nursing focused on?", o:["Care of elderly patients","Care of children and adolescents","Surgical operations","Emergency CPR"], a:1},
+ {q:"Why are growth and development important in pediatric nursing?", o:["They help detect normal or delayed progress","They improve handwriting","They prevent accidents","They reduce hospital costs"], a:0},
+ {q:"What is the purpose of vaccination?", o:["To increase appetite","To protect against diseases","To improve growth","To calm children"], a:1},
+ {q:"Why must dosages be calculated carefully in children?", o:["Children dislike medicine","Children's weight is lower","Doctors ask for it","It saves money"], a:1},
+ {q:"What role do nurses play with families?", o:["They replace doctors","They provide clear explanations and support","They refuse to answer questions","They only play with children"], a:1},
+ {q:"Which disease can be prevented by vaccination?", o:["Polio","Arthritis","Back pain","Diabetes"], a:0},
+ {q:"Why is communication with parents important?", o:["Because parents need clear instructions for care","Because parents enjoy talking","Because children do not listen","Because doctors are busy"], a:0},
+ {q:"What is a developmental milestone?", o:["Learning to walk or talk","Buying food","Reading novels","Cooking meals"], a:0},
+ {q:"What does 'dosage' mean?", o:["The amount of medicine","The kind of hospital","The size of equipment","The method of communication"], a:0},
+ {q:"What does 'pediatric' mean?", o:["Related to children","Related to surgery","Related to mental health","Related to elderly"], a:0},
+ {q:"It is a person who gives advice on healthy food called?", o:["Doctor","Dietitian","Pharmacist","Paramedic"], a:1},
+ {q:"The company policy states that when they __________ after five, employees must be paid at the overtime rate.", o:["working","worker","will work","work"], a:3},
+ {q:"It is a hospital area for urgent care called?", o:["ICU (Intensive Care Unit)","Maternity","Emergency Department","Outpatient Department"], a:2},
+ {q:"We hired a famous artist to __________ the lounge.", o:["decorating","décor","decorate","decoration"], a:2},
+ {q:"It is medicine given with a needle called?", o:["Dosage","Injection","IV (Intravenous)","First Aid"], a:1},
+ {q:"It is an area where blood and samples are tested called?", o:["Maternity","Oncology","Laboratory","Neurology"], a:2},
+ {q:"The director is __________ that the fax, which just arrived, will give her permission to start a new project.", o:["hoping","hopeless","hopelessness","hope"], a:0},
+ {q:"It is a nurse who helps women give birth called?", o:["Midwife","Dietitian","Pharmacist","Paramedic"], a:0},
+ {q:"If we __________ one more typist, we'd get these documents done quickly.", o:["have","had","will have","have had"], a:1},
+ {q:"It is a department for the brain and nerves called?", o:["Orthopedics","Neurology","Oncology","Pediatrics"], a:1},
+ {q:"It is a person with medical training who treats patients called?", o:["Nurse","Dietitian","Doctor","Midwife"], a:2},
+ {q:"The sign says the first parking space in each row of the lot __________ open for people with handicaps.", o:["left","leave","is left","is leaving"], a:2},
+ {q:"It is a hospital area for cancer care called?", o:["Neurology","Oncology","Laboratory","Emergency Department"], a:1},
+ {q:"Our son __________ in the suburbs.", o:["house","inhabits","lives","resident"], a:2},
+ {q:"It is the correct amount of medicine to take called?", o:["Injection","Dosage","Vaccination","Prescription"], a:1},
+ {q:"It is basic help given quickly to a sick or injured person called?", o:["First Aid","IV (Intravenous)","Dosage","Pediatrics"], a:0},
+ {q:"If Dr. Lee arrives before the meeting, we __________ surprised.", o:["would be","will be","is","was"], a:1},
+ {q:"It is a hospital area for very sick patients called?", o:["Laboratory","Emergency Department","ICU (Intensive Care Unit)","Orthopedics"], a:2},
+ {q:"It is medicine or fluid given into a vein called?", o:["Injection","IV (Intravenous)","Vaccination","Outpatient care"], a:1},
+ {q:"It is a hospital area for pregnancy and birth called?", o:["Pediatrics","Maternity","Orthopedics","ICU (Intensive Care Unit)"], a:1},
+ {q:"It is a person trained to care for sick or injured people called?", o:["Doctor","Midwife","Nurse","Dietitian"], a:2},
+ {q:"It is a department for bones and joints called?", o:["Orthopedics","Maternity","Pediatrics","Neurology"], a:0},
+ {q:"It is an area for patients who do not stay overnight called?", o:["ICU (Intensive Care Unit)","Inpatient Department","Outpatient Department","Maternity"], a:2},
+ {q:"It is a health worker who gives emergency care outside the hospital called?", o:["Midwife","Paramedic","Pharmacist","Nurse"], a:1},
+ {q:"It is a hospital area for children called?", o:["Maternity","Orthopedics","Pediatrics","Oncology"], a:2},
+ {q:"It is a person who prepares and gives medicines called?", o:["Dietitian","Paramedic","Pharmacist","Doctor"], a:2}
+];
+
+var idx = 0, score = 0, locked = false;
+
+var elCard = document.getElementById('card');
+var elResult = document.getElementById('result');
+var elCounter = document.getElementById('counter');
+var elBar = document.getElementById('barfill');
+var elQ = document.getElementById('qtext');
+var elOpts = document.getElementById('opts');
+var elNext = document.getElementById('next');
+
+function render(){
+  var item = QS[idx];
+  locked = false;
+  elCounter.textContent = (idx + 1) + '/' + QS.length;
+  elBar.style.width = (idx / QS.length * 100) + '%';
+  elQ.innerHTML = item.q.replace(/_{3,}/g, '<span class="blank"></span>');
+  elOpts.innerHTML = '';
+  item.o.forEach(function(txt, n){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'opt';
+    b.innerHTML = '<span class="txt"></span><span class="mark"></span>';
+    b.querySelector('.txt').textContent = txt;
+    b.addEventListener('click', function(){ pick(n, b); });
+    elOpts.appendChild(b);
+  });
+  elNext.hidden = true;
+  elNext.textContent = (idx === QS.length - 1) ? 'شوف درجتك' : 'السؤال اللي بعده';
+}
+
+function pick(n, btn){
+  if(locked) return;
+  locked = true;
+  var item = QS[idx];
+  var buttons = elOpts.querySelectorAll('.opt');
+  for(var i = 0; i < buttons.length; i++){ buttons[i].disabled = true; }
+
+  if(n === item.a){
+    btn.classList.add('correct');
+    btn.querySelector('.mark').textContent = '✓';
+    score++;
+  } else {
+    btn.classList.add('wrong');
+    btn.querySelector('.mark').textContent = '✗';
+    var right = buttons[item.a];
+    right.classList.add('correct');
+    right.querySelector('.mark').textContent = '✓';
+  }
+  elNext.hidden = false;
+}
+
+function showResult(){
+  elCard.hidden = true;
+  elCounter.hidden = true;
+  elBar.style.width = '100%';
+  var pct = Math.round(score / QS.length * 100);
+  document.getElementById('scoreNum').textContent = score;
+  document.getElementById('scorePct').textContent = pct + '%';
+  var msg = 'كمّل مراجعة وحاول تاني 💪';
+  if(pct === 100) msg = 'كامل يا بطل! 🔥';
+  else if(pct >= 85) msg = 'ممتاز، قريب جدًا من الكمال 👏';
+  else if(pct >= 70) msg = 'حلو، لسه شوية مراجعة 💗';
+  else if(pct >= 50) msg = 'متوسط، ذاكر الأسئلة الغلط تاني 📚';
+  document.getElementById('scoreMsg').textContent = msg;
+  elResult.hidden = false;
+}
+
+elNext.addEventListener('click', function(){
+  if(idx === QS.length - 1){ showResult(); return; }
+  idx++;
+  render();
+});
+
+document.getElementById('again').addEventListener('click', function(){
+  idx = 0; score = 0;
+  elResult.hidden = true;
+  elCard.hidden = false;
+  elCounter.hidden = false;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
