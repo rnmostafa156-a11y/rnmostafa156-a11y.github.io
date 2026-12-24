@@ -618,7 +618,7 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden){ hear
 
 
 // ====== إضافات آمنة: تسجيل أول دخول + إشعار التحديث + إحصائيات الأدمن ======
-const APP_VER = '9';
+const APP_VER = '10';
 (function(){
   // 1) تسجيل الاسم أول ما يدخل (مرة واحدة لكل جهاز) - أي فشل يتجاهل بصمت
   try {
