@@ -30,20 +30,20 @@
       lock_status: 30 * 1000
     };
     var VER_SOURCE = 'free_catalog_v1';
-    var PFX = 'g75|';
-    var VERKEY = 'g75ver';
+    var PFX = 'g76|';
+    var VERKEY = 'g76ver';
     var DEMO = !!window.__G74_DEMO;   /* للتجربة: بيخزّن أي رد 200 حتى لو مقفول */
 
     /* نسخة الكاش اتغيّرت (g74 → g75): مرة واحدة بس على كل جهاز بنشيل كاش النسخة القديمة،
        وكاش المحتوى في الطبقة التانية (gate64) كمان، عشان أول فتحة بعد التحديث تجيب المحتوى
        الجديد من الداتابيز فورًا بدل ما تستنى ١٢ ساعة. كاش بس — مفيش أي بيانات طالب بتتلمس. */
     (function dropOldVersion() {
-      var MIG = 'g75mig';
+      var MIG = 'g76mig';
       if (lsGet(MIG)) return;
       try {
         for (var i = localStorage.length - 1; i >= 0; i--) {
           var k = localStorage.key(i) || '';
-          if (k.indexOf('g74|') === 0 || k === 'g74ver') { localStorage.removeItem(k); continue; }
+          if (k.indexOf('g75|') === 0 || k === 'g75ver') { localStorage.removeItem(k); continue; }
           if (k.indexOf('ttt_g64_') === 0 && /content_quiz_v1|content_files_v1|free_catalog_v1|free_samples_v1/.test(k)) {
             localStorage.removeItem(k);
           }

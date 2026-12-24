@@ -8,7 +8,7 @@
    إيقافه: افتح  /?sw=off  مرة واحدة (بيمسح الكاش ويلغي التسجيل)، أو امسح الملف ده من الريبو.
    مفيش أي كتابة في الداتابيز ولا أي حاجة من التطبيق بتتبعت من هنا. */
 
-const V = '2026-12-24-01';
+const V = '2026-12-24-02';
 const CACHE = 'ttt-' + V;
 const SCOPE = self.registration.scope;
 const abs = p => new URL(p, SCOPE).href;
@@ -33,7 +33,7 @@ const SHELL = [
   'gate70-banner.js?v=2',
   'gate71-contact-note.js?v=1',
   'gate72-account-settings.js?v=1',
-  'gate74-bank-cache.js?v=2',
+  'gate74-bank-cache.js?v=3',
   'ttt-admin-noscroll.js?v=5',
   'manifest.webmanifest',
   'icons/icon-192.png',
