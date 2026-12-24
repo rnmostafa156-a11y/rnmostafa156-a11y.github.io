@@ -1,4 +1,6 @@
 /* gate74-bank-cache.js — كاش بنك الأسئلة والملازم على الجهاز (تخفيف استهلاك Supabase)
+   v2 (2026-12-24): نسخة كاش جديدة (g75) + مسح كاش النسخة القديمة مرة واحدة — عشان أي درس
+   أو ملزمة جديدة تظهر من أول فتحة، بدل ما الكاش القديم (١٢ ساعة) يخبّيها.
    ليه: كل قراءة لبنك الأسئلة بترجّع البنك كله (حوالي ٦٤٥ كيلو) والنطبيق بيفلتر بعد كده في المتصفح،
    فكل فتحة للأسئلة بعد ٥ دقايق = تحميل ٦٤٥ كيلو تاني.
    إيه:
@@ -28,9 +30,27 @@
       lock_status: 30 * 1000
     };
     var VER_SOURCE = 'free_catalog_v1';
-    var PFX = 'g74|';
-    var VERKEY = 'g74ver';
+    var PFX = 'g75|';
+    var VERKEY = 'g75ver';
     var DEMO = !!window.__G74_DEMO;   /* للتجربة: بيخزّن أي رد 200 حتى لو مقفول */
+
+    /* نسخة الكاش اتغيّرت (g74 → g75): مرة واحدة بس على كل جهاز بنشيل كاش النسخة القديمة،
+       وكاش المحتوى في الطبقة التانية (gate64) كمان، عشان أول فتحة بعد التحديث تجيب المحتوى
+       الجديد من الداتابيز فورًا بدل ما تستنى ١٢ ساعة. كاش بس — مفيش أي بيانات طالب بتتلمس. */
+    (function dropOldVersion() {
+      var MIG = 'g75mig';
+      if (lsGet(MIG)) return;
+      try {
+        for (var i = localStorage.length - 1; i >= 0; i--) {
+          var k = localStorage.key(i) || '';
+          if (k.indexOf('g74|') === 0 || k === 'g74ver') { localStorage.removeItem(k); continue; }
+          if (k.indexOf('ttt_g64_') === 0 && /content_quiz_v1|content_files_v1|free_catalog_v1|free_samples_v1/.test(k)) {
+            localStorage.removeItem(k);
+          }
+        }
+        lsSet(MIG, '1');
+      } catch (e) {}
+    })();
 
     var stats = { hits: 0, misses: 0, savedBytes: 0 };
     var inflight = {};
