@@ -31,7 +31,9 @@
     var CHAT_FULL_EVERY = 10;           /* طلب كامل كل ١٠ طلبات */
     var CHAT_MAX = 200;
 
-    var stats = { linkBlocked: 0, chatIncr: 0, chatFull: 0, hiddenSkipped: 0 };
+    var stats = { linkBlocked: 0, chatIncr: 0, chatFull: 0, hiddenSkipped: 0, chatDedup: 0 };
+    var DEDUP = 6 * 1000;               /* نفس الطلب في أقل من ٦ ثواني = نفس الرد */
+    var lastIncr = { t: 0, body: '' };
     var neg = {};                       /* مفتاح الطلب -> وقت آخر رد فاضي */
 
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -128,6 +130,7 @@
 
       var incrArgs = args.slice(0);
       incrArgs[0] = incrUrl;
+      if (lastIncr.body && now() - lastIncr.t < DEDUP) { stats.chatDedup++; return Promise.resolve(mkResp(lastIncr.body)); }
       stats.chatIncr++;
       return Promise.resolve(inner.apply(window, incrArgs)).then(function (r) {
         if (!r || !r.ok || typeof r.clone !== 'function') throw new Error('bad');
@@ -146,6 +149,7 @@
             /* نعمل طلب كامل في الخلفية عشان نمسك أي رسالة اتمسحت */
             try { fullChat(args); } catch (e) {}
           }
+          lastIncr = { t: now(), body: body };
           return mkResp(body);
         });
       }).catch(function () {
@@ -195,14 +199,14 @@
       return inner.apply(window, arguments);
     };
 
-    window.__g75 = function () { return { linkBlocked: stats.linkBlocked, chatIncr: stats.chatIncr, chatFull: stats.chatFull, hiddenSkipped: stats.hiddenSkipped }; };
+    window.__g75 = function () { return { linkBlocked: stats.linkBlocked, chatIncr: stats.chatIncr, chatFull: stats.chatFull, hiddenSkipped: stats.hiddenSkipped, chatDedup: stats.chatDedup }; };
     window.__g75clear = function () {
       try {
         for (var i = localStorage.length - 1; i >= 0; i--) {
           var k = localStorage.key(i) || '';
           if (k.indexOf('g75p|') === 0 || k === CHAT_KEY) localStorage.removeItem(k);
         }
-        neg = {};
+        neg = {}; lastIncr = { t: 0, body: '' };
       } catch (e) {}
     };
   } catch (e) {}
