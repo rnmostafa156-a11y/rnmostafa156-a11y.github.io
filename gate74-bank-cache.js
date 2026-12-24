@@ -1,5 +1,5 @@
 /* gate74-bank-cache.js — كاش بنك الأسئلة والملازم على الجهاز (تخفيف استهلاك Supabase)
-   v2 (2026-12-24): نسخة كاش جديدة (g75) + مسح كاش النسخة القديمة مرة واحدة — عشان أي درس
+   v3 (2026-12-24): نسخة كاش جديدة (g77) + مسح كاش النسخة القديمة مرة واحدة — عشان أي درس
    أو ملزمة جديدة تظهر من أول فتحة، بدل ما الكاش القديم (١٢ ساعة) يخبّيها.
    ليه: كل قراءة لبنك الأسئلة بترجّع البنك كله (حوالي ٦٤٥ كيلو) والنطبيق بيفلتر بعد كده في المتصفح،
    فكل فتحة للأسئلة بعد ٥ دقايق = تحميل ٦٤٥ كيلو تاني.
@@ -30,20 +30,20 @@
       lock_status: 30 * 1000
     };
     var VER_SOURCE = 'free_catalog_v1';
-    var PFX = 'g76|';
-    var VERKEY = 'g76ver';
+    var PFX = 'g77|';
+    var VERKEY = 'g77ver';
     var DEMO = !!window.__G74_DEMO;   /* للتجربة: بيخزّن أي رد 200 حتى لو مقفول */
 
     /* نسخة الكاش اتغيّرت (g74 → g75): مرة واحدة بس على كل جهاز بنشيل كاش النسخة القديمة،
        وكاش المحتوى في الطبقة التانية (gate64) كمان، عشان أول فتحة بعد التحديث تجيب المحتوى
        الجديد من الداتابيز فورًا بدل ما تستنى ١٢ ساعة. كاش بس — مفيش أي بيانات طالب بتتلمس. */
     (function dropOldVersion() {
-      var MIG = 'g76mig';
+      var MIG = 'g77mig';
       if (lsGet(MIG)) return;
       try {
         for (var i = localStorage.length - 1; i >= 0; i--) {
           var k = localStorage.key(i) || '';
-          if (k.indexOf('g75|') === 0 || k === 'g75ver') { localStorage.removeItem(k); continue; }
+          if (k.indexOf('g76|') === 0 || k === 'g76ver' || k.indexOf('g75|') === 0 || k === 'g75ver') { localStorage.removeItem(k); continue; }
           if (k.indexOf('ttt_g64_') === 0 && /content_quiz_v1|content_files_v1|free_catalog_v1|free_samples_v1/.test(k)) {
             localStorage.removeItem(k);
           }

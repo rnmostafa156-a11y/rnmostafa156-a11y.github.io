@@ -1,5 +1,5 @@
 /* ttt-sw.js — كاش التطبيق (Service Worker)
-   الإصدار: 2026-12-23-06   ← أي تعديل في الملف ده لازم يغيّر الرقم ده
+   الإصدار: 2026-12-24-03   ← أي تعديل في الملف ده لازم يغيّر الرقم ده
    إيه اللي بيعمله:
    • index.html: من الشبكة الأول (network-first) — أي تحديث بيوصل فورًا، والكاش بديل بس لو الشبكة فشلت.
    • الملفات الثابتة (الحزم والصور والخطوط): من الكاش فورًا وفي نفس الوقت بيتحدّث في الخلفية (stale-while-revalidate).
@@ -8,7 +8,7 @@
    إيقافه: افتح  /?sw=off  مرة واحدة (بيمسح الكاش ويلغي التسجيل)، أو امسح الملف ده من الريبو.
    مفيش أي كتابة في الداتابيز ولا أي حاجة من التطبيق بتتبعت من هنا. */
 
-const V = '2026-12-24-02';
+const V = '2026-12-24-03';
 const CACHE = 'ttt-' + V;
 const SCOPE = self.registration.scope;
 const abs = p => new URL(p, SCOPE).href;
@@ -21,7 +21,7 @@ const SHELL = [
   'gate64-load.js?v=2',
   'ttt-bundle-a.js?v=1',
   'app1.js?v=13',
-  'app2.js?v=14',
+  'app2.js?v=16',
   'ttt-bundle-b.js?v=2',
   'ttt-bundle-c.js?v=18',
   'gate63-kb-sheet.js?v=2',
@@ -33,7 +33,7 @@ const SHELL = [
   'gate70-banner.js?v=2',
   'gate71-contact-note.js?v=1',
   'gate72-account-settings.js?v=1',
-  'gate74-bank-cache.js?v=3',
+  'gate74-bank-cache.js?v=4',
   'ttt-admin-noscroll.js?v=5',
   'manifest.webmanifest',
   'icons/icon-192.png',
