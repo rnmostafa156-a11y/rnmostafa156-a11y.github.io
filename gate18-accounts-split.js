@@ -87,54 +87,95 @@
     return p;
   }
 
+  function rowSig(r) {
+    return [r.status, r.nick, r.days_left, r.devices, r.max, r.days].join('|');
+  }
+  function buildRow(r) {
+    var t = tagOf(r.status);
+    var row = el('div', 'g18row');
+    var top = el('div', 'g18top');
+    top.appendChild(el('div', 'g18cd', String(r.code || '')));
+    top.appendChild(el('span', 'g18tag ' + t[0], t[1]));
+    row.appendChild(top);
+    var meta = el('div', 'g18meta');
+    if (r.nick) {
+      meta.appendChild(el('b', null, String(r.nick)));
+      if (r.status === 'active') meta.appendChild(el('span', null, 'فاضل ' + r.days_left + ' يوم'));
+    } else {
+      meta.appendChild(el('span', null, 'لسه ما اتفاعلش · ' + r.days + ' يوم'));
+    }
+    meta.appendChild(el('span', null, 'أجهزة ' + (r.devices || 0) + '/' + (r.max || 2)));
+    row.appendChild(meta);
+    var ops = el('div', 'g18ops');
+    if (r.nick && (r.devices || 0) > 0) {
+      var b1 = el('button', 'g18rst', '📱 صفّر الأجهزة'); b1.type = 'button';
+      b1.onclick = function () { act('lock_admin_reset_devices', { p_nick: r.nick }, 'تصفير أجهزة ' + r.nick + '؟ المحتوى هيقفل على أجهزته لحد ما يفعّل من جديد.'); };
+      ops.appendChild(b1);
+    }
+    if (r.status !== 'revoked') {
+      var b2 = el('button', 'g18rev', 'إلغاء الرمز'); b2.type = 'button';
+      b2.onclick = function () { act('lock_admin_revoke', { p_code: r.code }, 'إلغاء الرمز ' + r.code + ' نهائيًا؟'); };
+      ops.appendChild(b2);
+    }
+    if (ops.children.length) row.appendChild(ops);
+    return row;
+  }
+  /* بنرسم الكروت مرة واحدة، وبعد كده بنحدّث الكارت اللي اتغير بس —
+     مفيش مسح للقايمة كلها، مفيش تغيير ترتيب، ومفيش وميض. */
   function paint() {
     freeLine();
     var p = $(PANEL); if (!p) return;
     var c = counts();
-    p.textContent = '';
-    var h = el('div', 'g18h');
-    h.appendChild(el('h3', null, 'المشتركين'));
-    var rf = el('button', null, 'تحديث'); rf.type = 'button';
-    rf.onclick = function () { load(); };
-    h.appendChild(rf); p.appendChild(h);
-    var st = el('div', 'g18st');
-    [['رموز متاحة', c.free], ['اشتراك شغال', c.act], ['خلص/ملغي', c.exp]].forEach(function (x) {
-      var d = el('div');
-      d.appendChild(el('b', null, String(x[1])));
-      d.appendChild(document.createTextNode(x[0]));
-      st.appendChild(d);
-    });
-    p.appendChild(st);
-    if (!rows.length) { p.appendChild(el('div', 'g18empty', 'مفيش مشتركين لسه.')); return; }
+    var h = p.querySelector('.g18h');
+    if (!h) {
+      h = el('div', 'g18h');
+      h.appendChild(el('h3', null, 'المشتركين'));
+      var rf = el('button', null, 'تحديث'); rf.type = 'button';
+      rf.onclick = function () { load(); };
+      h.appendChild(rf);
+      p.appendChild(h);
+    }
+    var st = p.querySelector('.g18st');
+    if (!st) {
+      st = el('div', 'g18st');
+      [['رموز متاحة', c.free], ['اشتراك شغال', c.act], ['خلص/ملغي', c.exp]].forEach(function (x) {
+        var d = el('div');
+        d.appendChild(el('b', null, String(x[1])));
+        d.appendChild(document.createTextNode(x[0]));
+        st.appendChild(d);
+      });
+      p.appendChild(st);
+    } else {
+      var vals = [c.free, c.act, c.exp];
+      [].slice.call(st.children).forEach(function (d, i) {
+        var b = d.querySelector('b');
+        if (b && typeof vals[i] !== 'undefined' && b.textContent !== String(vals[i])) b.textContent = String(vals[i]);
+      });
+    }
+    if (!rows.length) {
+      [].slice.call(p.querySelectorAll('.g18row')).forEach(function (x) { if (x.parentNode) x.parentNode.removeChild(x); });
+      if (!p.querySelector('.g18empty')) p.appendChild(el('div', 'g18empty', 'مفيش مشتركين لسه.'));
+      return;
+    }
+    var emp = p.querySelector('.g18empty');
+    if (emp && emp.parentNode) emp.parentNode.removeChild(emp);
+    var byCode = {};
+    [].slice.call(p.querySelectorAll('.g18row')).forEach(function (x) { byCode[x.getAttribute('data-code')] = x; });
+    var seen = {};
     rows.forEach(function (r) {
-      var t = tagOf(r.status);
-      var row = el('div', 'g18row');
-      var top = el('div', 'g18top');
-      top.appendChild(el('div', 'g18cd', String(r.code || '')));
-      top.appendChild(el('span', 'g18tag ' + t[0], t[1]));
-      row.appendChild(top);
-      var meta = el('div', 'g18meta');
-      if (r.nick) {
-        meta.appendChild(el('b', null, String(r.nick)));
-        if (r.status === 'active') meta.appendChild(el('span', null, 'فاضل ' + r.days_left + ' يوم'));
-      } else {
-        meta.appendChild(el('span', null, 'لسه ما اتفاعلش · ' + r.days + ' يوم'));
-      }
-      meta.appendChild(el('span', null, 'أجهزة ' + (r.devices || 0) + '/' + (r.max || 2)));
-      row.appendChild(meta);
-      var ops = el('div', 'g18ops');
-      if (r.nick && (r.devices || 0) > 0) {
-        var b1 = el('button', 'g18rst', '📱 صفّر الأجهزة'); b1.type = 'button';
-        b1.onclick = function () { act('lock_admin_reset_devices', { p_nick: r.nick }, 'تصفير أجهزة ' + r.nick + '؟ المحتوى هيقفل على أجهزته لحد ما يفعّل من جديد.'); };
-        ops.appendChild(b1);
-      }
-      if (r.status !== 'revoked') {
-        var b2 = el('button', 'g18rev', 'إلغاء الرمز'); b2.type = 'button';
-        b2.onclick = function () { act('lock_admin_revoke', { p_code: r.code }, 'إلغاء الرمز ' + r.code + ' نهائيًا؟'); };
-        ops.appendChild(b2);
-      }
-      if (ops.children.length) row.appendChild(ops);
-      p.appendChild(row);
+      var code = String(r.code || '');
+      seen[code] = 1;
+      var sig = rowSig(r);
+      var old = byCode[code];
+      if (old && old.getAttribute('data-sig') === sig) return;
+      var nw = buildRow(r);
+      nw.setAttribute('data-code', code);
+      nw.setAttribute('data-sig', sig);
+      if (old && old.parentNode) old.parentNode.replaceChild(nw, old);
+      else p.appendChild(nw);
+    });
+    Object.keys(byCode).forEach(function (code) {
+      if (!seen[code]) { var x = byCode[code]; if (x.parentNode) x.parentNode.removeChild(x); }
     });
   }
 
