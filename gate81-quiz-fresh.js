@@ -1,0 +1,90 @@
+/* gate81-quiz-fresh.js — بنك الأسئلة بيظهر جديد بدل ما الكاش يخبّيه
+   المشكلة (٢٥ ديسمبر): درس جديد اتنشر، والطالب مش شايف كارت الدرس خالص.
+   السبب: gate74 بيخزّن فهرس الأسئلة ١٢ ساعة على الجهاز، ونسخة الكاش بتتغيّر
+   بس لما قايمة الملازم المجانية تتغيّر (free_catalog_v1) — وأسئلة جديدة مش بتغيّرها.
+   فالفهرس القديم يقعد ١٢ ساعة، والدرس الجديد ما يبانش.
+   إيه اللي بيعمله الملف ده (ملف جديد مستقل، مش بيعدّل أي ملف قديم):
+   • لو إشعار التطبيق (app_notice.ver) اتغيّر، بيمسح كاش بنك الأسئلة كله على الجهاز
+     عشان أول فتحة بعد أي نشر تجيب الفهرس الجديد فورًا. (بيقرا رد الإشعار اللي التطبيق
+     بينزّله أصلاً — مفيش أي طلب زيادة.)
+   • وأي كاش بنك أسئلة عدّى عليه ساعة بيتمسح لوحده (أمان لو محدش غيّر الإشعار).
+   • أي خطأ = مفيش أي حاجة بتحصل، والطلب بيمشي عادي.
+   الرجوع: امسح سطر <script src="gate81-quiz-fresh.js?v=1"></script> من index.html. */
+(function () {
+  'use strict';
+  try {
+    if (window.__gate81) return;
+    window.__gate81 = 1;
+    var inner = window.fetch;
+    if (typeof inner !== 'function') return;
+
+    var HOST = 'efqvrnbetfctayswjgvq.supabase.co';
+    var VERKEY = 'ttt_bank_ver';       /* آخر نسخة إشعار شافها الجهاز */
+    var MAXAGE = 60 * 60 * 1000;       /* ساعة واحدة بالكتير للفهرس */
+
+    function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+    function isQuizKey(k) { return String(k || '').indexOf('content_quiz_v1') > -1; }
+
+    function purgeAll() {
+      try {
+        for (var i = localStorage.length - 1; i >= 0; i--) {
+          var k = localStorage.key(i) || '';
+          if (isQuizKey(k)) localStorage.removeItem(k);
+        }
+      } catch (e) {}
+    }
+
+    /* أي كاش بنك أسئلة قديم (أكتر من ساعة) بيتمسح قبل ما الطلب يتبعت */
+    function purgeStale() {
+      var now = Date.now(), killed = 0;
+      try {
+        for (var i = localStorage.length - 1; i >= 0; i--) {
+          var k = localStorage.key(i) || '';
+          if (!isQuizKey(k)) continue;
+          var raw = ls(k);
+          if (!raw) continue;
+          var t = 0;
+          try { var rec = JSON.parse(raw); t = (rec && rec.t) || 0; } catch (e) { t = 0; }
+          if (!t || (now - t) > MAXAGE) { localStorage.removeItem(k); killed++; }
+        }
+      } catch (e) {}
+      return killed;
+    }
+
+    function applyNotice(v) {
+      if (!v) return;
+      var old = ls(VERKEY);
+      /* أول مرة الملف ده يشتغل على الجهاز: نمسح الفهرس القديم مرة واحدة (ترحيل)،
+         وبعد كده أي تغيير في الإشعار بيمسحه تاني. */
+      if (old === null || old !== v) purgeAll();
+      lsSet(VERKEY, String(v));
+    }
+
+    window.fetch = function (input, init) {
+      var self = this, args = arguments, url = '';
+      try { url = (typeof input === 'string') ? input : (input && input.url) || ''; } catch (e) {}
+      if (url.indexOf(HOST) < 0) return inner.apply(self, args);
+
+      if (url.indexOf('/rest/v1/app_notice') > -1) {
+        return inner.apply(self, args).then(function (r) {
+          try {
+            r.clone().json().then(function (d) {
+              var row = Array.isArray(d) ? d[0] : d;
+              if (row && row.ver) applyNotice(row.ver);
+            }, function () {});
+          } catch (e) {}
+          return r;
+        });
+      }
+
+      if (/\/rpc\/(content_quiz_v1|content_files_v1)/.test(url)) purgeStale();
+      return inner.apply(self, args);
+    };
+
+    window.__g81 = function () {
+      return { ver: ls(VERKEY), maxAge: MAXAGE };
+    };
+  } catch (e) {}
+})();
