@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تشخيص</title>
+<style>
+body{background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:14px;font-size:15px;line-height:1.6}
+h1{font-size:1.1rem;color:#fbbf24;margin:0 0 10px}
+.box{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.b{color:#fbbf24;font-weight:800}
+.g{color:#4ade80}.r{color:#f87171}.m{color:#94a3b8}
+pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0;color:#cbd5e1}
+button{background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:700;margin:6px 0}
+</style></head><body>
+<h1>تشخيص التطبيق — ابعت سكرين للصفحة دي</h1>
+<div class="box" id="ver">بجيب النسخة…</div>
+<div class="box" id="env">بجيب الجلسة…</div>
+<div class="box" id="keys">بجيب الكاش…</div>
+<div class="box" id="srv">بسأل السيرفر…</div>
+<div class="box" id="gs">بجيب الملفات…</div>
+<div class="box">
+<div class="b">مسح كاش بنك الأسئلة (من غير خروج)</div>
+<div class="m">بيمسح بس المفاتيح اللي فيها content_quiz_v1 — الاسم والتوكن والإجابات مش بتتلمس.</div>
+<button id="clr" style="background:#dc2626">امسح كاش الأسئلة</button>
+<div id="clrOut" class="m"></div>
+</div>
+<button onclick="location.reload()">تحديث الصفحة</button>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i);};
+  var esc=function(s){return String(s).replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c];});};
+  function ago(ms){ if(!ms) return '—'; var s=Math.round((Date.now()-ms)/1000);
+    if(s<90) return s+' ثانية'; if(s<5400) return Math.round(s/60)+' دقيقة';
+    return (Math.round(s/360)/10)+' ساعة'; }
+  // ١) نسخة الصفحة
+  var scripts=[].map.call(document.scripts,function(s){return s.getAttribute('src')||'';}).filter(Boolean);
+  var idx=scripts.filter(function(s){return /gate74|gate81|gate64|gate73/.test(s);});
+  $('ver').innerHTML='<div class="b">نسخة الصفحة</div>'+
+    '<div>آخر تعديل للصفحة: '+esc(document.lastModified||'—')+'</div>'+
+    '<pre>'+esc(idx.join('\n'))+'</pre>';
+  // ٢) الجلسة
+  var nick='',tok='';
+  try{ nick=localStorage.getItem('ttt_nick')||''; tok=localStorage.getItem('ttt_dev')||''; }catch(e){}
+  $('env').innerHTML='<div class="b">الجلسة</div>'+
+    '<div>الاسم: '+esc(nick||'مفيش')+'</div>'+
+    '<div>التوكن: '+(tok?'موجود':'مفيش')+'</div>'+
+    '<div class="m">userAgent: '+esc(navigator.userAgent)+'</div>';
+  // ٣) مفاتيح الكاش
+  var rows=[];
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i)||'';
+      if(!/content_quiz_v1|content_files_v1|ttt_g64|g7[0-9]\||g73\|/.test(k)) continue;
+      var raw=localStorage.getItem(k)||''; var t=0;
+      try{ t=JSON.parse(raw).t||0; }catch(e){}
+      rows.push({k:k,size:raw.length,age:ago(t)});
+    }
+  }catch(e){}
+  var quiz=rows.filter(function(r){return /content_quiz_v1/.test(r.k);});
+  $('keys').innerHTML='<div class="b">كاش على الجهاز</div>'+
+    '<div>مفاتيح بنك الأسئلة: <span class="'+(quiz.length?'r':'g')+'">'+quiz.length+'</span></div>'+
+    '<pre>'+esc(quiz.slice(0,6).map(function(r){return r.age+' · '+(r.size/1024).toFixed(0)+' كيلو · '+r.k.slice(0,70);}).join('\n')||'مفيش')+'</pre>'+
+    '<div class="m">إجمالي مفاتيح الكاش: '+rows.length+'</div>';
+  // ٤) السيرفر
+  function rpc(body){
+    var H='https://efqvrnbetfctayswjgvq.supabase.co';
+    var KEY='sb_publishable_2J4LghMDsFriTXfM2hIq2g_V7us-m0p';
+    return fetch(H+'/rest/v1/rpc/content_quiz_v1',{method:'POST',
+      headers:{'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'},
+      body:JSON.stringify(body)}).then(function(r){return r.json();});
+  }
+  function fp(){var s=[navigator.userAgent||'',navigator.language||'',(screen.width||0)+'x'+(screen.height||0),screen.colorDepth||0,new Date().getTimezoneOffset(),navigator.hardwareConcurrency||0,navigator.platform||'',navigator.maxTouchPoints||0].join('|');
+    var h1=0x811c9dc5,h2=0x01000193;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);h1=Math.imul((h1^c)>>>0,0x01000193)>>>0;h2=Math.imul((h2+c*(i+7))>>>0,0x85ebca6b)>>>0;}
+    function hex(x){return ('00000000'+x.toString(16)).slice(-8);}return hex(h1)+hex(h2);}
+  rpc({p_light:true,p_nick:nick,p_tok:tok,p_fp:fp()}).then(function(d){
+    if(!d||d.locked||!d.questions){ $('srv').innerHTML='<div class="b">السيرفر</div><div class="r">مقفول أو مفيش رد</div><pre>'+esc(JSON.stringify(d).slice(0,200))+'</pre>'; return; }
+    var qs=d.questions, nut=qs.filter(function(q){return q.subject==='التغذية';});
+    var les={}; nut.forEach(function(q){var k=q.lesson||'عام'; les[k]=(les[k]||0)+1;});
+    $('srv').innerHTML='<div class="b">السيرفر (اللي المفروض يوصلك)</div>'+
+      '<div>كل الأسئلة: '+qs.length+'</div>'+
+      '<div>التغذية: '+nut.length+' سؤال · '+Object.keys(les).length+' درس</div>'+
+      '<pre>'+esc(Object.keys(les).map(function(k){return les[k]+' — '+k;}).join('\n'))+'</pre>';
+  },function(e){ $('srv').innerHTML='<div class="b">السيرفر</div><div class="r">فشل الطلب</div><pre>'+esc(e)+'</pre>'; });
+  // ٥) التطبيق نفسه: بنفتحه في إطار مخفي ونقرا اللي شغال عنده فعلًا
+  $('gs').innerHTML='<div class="b">التطبيق اللي عندك</div><div class="m">بفتح التطبيق جوه الصفحة… (٦ ثواني)</div>';
+  var fr=document.createElement('iframe');
+  fr.style.cssText='width:1px;height:1px;opacity:0;position:absolute;left:-9999px';
+  fr.src='/?diag='+Date.now();
+  document.body.appendChild(fr);
+  setTimeout(function(){
+    var out=[];
+    try{
+      var w=fr.contentWindow, d=fr.contentDocument;
+      var tags=[].map.call(d.querySelectorAll('script[src]'),function(x){return x.getAttribute('src');})
+        .filter(function(x){return /gate74|gate81|gate64|gate73|bundle-c/.test(x);});
+      out.push('الملفات اللي محمّلة: '+tags.join(' , '));
+      out.push('gate74: '+(w.__gate74?'شغال':'مش موجود'));
+      out.push('gate81: '+(w.__g81?'شغال · '+JSON.stringify(w.__g81()):'مش موجود'));
+      out.push('gate64: '+(w.__gate64?'شغال':'مش موجود'));
+      var g=w.quizAll;
+      if(g&&g.length){
+        var nut=g.filter(function(q){return (q.subject||'')==='التغذية';});
+        out.push('quizAll عنده: '+g.length+' سؤال · التغذية '+nut.length);
+      } else out.push('quizAll: مش متاح لسه');
+    }catch(e){ out.push('مش قادر أقرا التطبيق: '+e); }
+    $('gs').innerHTML='<div class="b">التطبيق اللي عندك (مهم)</div><pre>'+esc(out.join('\n'))+'</pre>';
+  }, 6000);
+  document.getElementById('clr').onclick=function(){
+    var n=0,names=[];
+    try{
+      for(var i=localStorage.length-1;i>=0;i--){
+        var k=localStorage.key(i)||'';
+        if(k.indexOf('content_quiz_v1')>-1||k.indexOf('content_files_v1')>-1){ localStorage.removeItem(k); n++; names.push(k.slice(0,40)); }
+      }
+    }catch(e){}
+    document.getElementById('clrOut').innerHTML='<span class="g">اتمسح '+n+' مفتاح. اقفل الصفحة وافتح التطبيق.</span>';
+    setTimeout(function(){ location.href='/'; }, 1500);
+  };
+})();
+</script></body></html>
