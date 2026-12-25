@@ -130,7 +130,8 @@
        الطالب بيشوف «فتح/تحميل» والملف بيفتح من التخزين. مفيش أي كتابة في الداتابيز. */
     (function normalizePaths() {
       try {
-        if (typeof sb === 'undefined' || !sb || typeof sb.from !== 'function') return;
+        function install() {
+        if (typeof sb === 'undefined' || !sb || typeof sb.from !== 'function') return false;
         if (sb.__g4norm) return;
         var orig = sb.from.bind(sb);
         var BAD = /^link:https?:\/\/rnmostafa156-a11y\.github\.io\/files\/(.+)$/i;
@@ -176,6 +177,16 @@
           return api;
         };
         sb.__g4norm = 1;
+        return true;
+        }
+        if (!install()) {
+          var tries = 0;
+          var iv = setInterval(function () {
+            try { if (install() || ++tries > 120) clearInterval(iv); } catch (e) { clearInterval(iv); }
+          }, 500);
+        }
+        /* لو التطبيق استبدل الكلاينت بعدين، نركّب تاني */
+        setInterval(function () { try { if (!(sb && sb.__g4norm)) install(); } catch (e) {} }, 3000);
       } catch (e) {}
     })();
   } catch (e) {}
