@@ -18,7 +18,9 @@
     window.__gate65 = 1;
 
     /* فهرس محفوظ (١٨ ديسمبر ٢٠٢٦) — بيستخدم بس لو الدالة فشلت والطالب مش عنده أسئلة */
-    var FALLBACK = {"subjects":[{"subject":"English","icon":"📗","total":271,"lessons":[{"lesson":"CPR / emergency reading","n":10},{"lesson":"Elderly care reading","n":10},{"lesson":"Glossary p94-100","n":111},{"lesson":"Health Communication","n":10},{"lesson":"Maternity and Newborn Care","n":10},{"lesson":"Medication reading","n":10},{"lesson":"Mental Health Nursing","n":10},{"lesson":"Nursing Vocabulary","n":30},{"lesson":"Pediatric nursing reading","n":10},{"lesson":"Surgical Nursing (Pre- and Post-operation Care)","n":10},{"lesson":"Unit Two","n":50}]},{"subject":"التغذية","icon":"🥗","total":107,"lessons":[{"lesson":"Doctor exam - Lipids","n":14},{"lesson":"Part 1 - Ketones and Oxidation","n":32},{"lesson":"Part 2 - Lipoproteins and Digestion","n":39},{"lesson":"Part 3 - Standard Topics and ATP","n":22}]},{"subject":"التواصل","icon":"💬","total":175,"lessons":[{"lesson":"Chapter 3 - Communication Process","n":25},{"lesson":"Chapter 4 - Communication Modes","n":25},{"lesson":"Chapter 5 - Communication Channels","n":25},{"lesson":"Chapter 6 - Nurse Manager Role","n":25},{"lesson":"Chapter 7 - Therapeutic Relationship","n":25},{"lesson":"Chapter 8 - Self Awareness","n":25},{"lesson":"Chapter 9 - Self Concept","n":25}]},{"subject":"باثولوجي","icon":"🔬","total":206,"lessons":[{"lesson":"إصابة الخلية والموت الخلوي (من الملفات)","n":39},{"lesson":"الالتهاب (من الملفات)","n":58},{"lesson":"التراكمات والتكيف (من الملفات)","n":17},{"lesson":"بنك باثولوجي (ميد)","n":50},{"lesson":"مقدمة الباثولوجي (من الملفات)","n":7},{"lesson":"من صفحة 42 لـ51 (الإصلاح والجلطات)","n":35}]},{"subject":"تكنولوجيا المعلومات","icon":"💻","total":230,"lessons":[{"lesson":"فاينل تكنولوجي","n":80},{"lesson":"محاضرة ١ — Introduction to Nursing Informatics","n":25},{"lesson":"محاضرة ٢ — Health Information System and Clinical Informatics","n":25},{"lesson":"محاضرة ٣ — Electronic Health Record","n":25},{"lesson":"محاضرة ٤ — Security and Privacy of Electronic Health Record","n":25},{"lesson":"محاضرة ٥ — Electronic Health Record and Public Health","n":25},{"lesson":"محاضرة ٦ — Telehealth Nursing","n":25}]},{"subject":"تمريض بالغين عملي","icon":"🩸","total":325,"lessons":[{"lesson":"الأورام (Oncology)","n":50},{"lesson":"الجهاز الهضمي (GI)","n":50},{"lesson":"الغدد الصماء (Endocrine)","n":50},{"lesson":"القلب والأوعية (Cardiovascular)","n":50},{"lesson":"جهاز التنفس (Respiratory)","n":50},{"lesson":"مجمع صور العملي","n":25},{"lesson":"نقل الدم (Blood Transfusion)","n":50}]},{"subject":"تمريض بالغين نظري","icon":"🫁","total":250,"lessons":[{"lesson":"الوحدة الأولى — التنفسي","n":50},{"lesson":"الوحدة الثالثة — الهضم","n":50},{"lesson":"الوحدة الثانية — القلب","n":50},{"lesson":"الوحدة الخامسة — الأورام","n":50},{"lesson":"الوحدة الرابعة — الغدد","n":50}]},{"subject":"تنافس","icon":"🔥","total":20,"lessons":[{"lesson":"الأسئلة العشرين","n":20}]},{"subject":"مشاكل مجتمعية","icon":"🤝","total":182,"lessons":[{"lesson":"الإدمان","n":25},{"lesson":"التطرف","n":25},{"lesson":"الجريمة","n":25},{"lesson":"المخدرات","n":25},{"lesson":"المشكلات الاجتماعية","n":22},{"lesson":"المشكلات التي تواجه ممارسي التمريض","n":14},{"lesson":"المشكلات الزواجية والأسرية والمجتمعية","n":21},{"lesson":"المشكلة السكانية","n":25}]}]};
+    /* الكتالوج المحفوظ القديم اتشال (٢٦ ديسمبر): كان بيعرض أرقام قديمة (التغذية ١٠٧ و٤ دروس).
+       الحالة اللي كان بيغطيها بقت رسالة واضحة بس، من غير أي قايمة مواد. */
+    var FALLBACK = null;
 
     var cat = null;        /* {subscribed, subjects[], free_lessons} */
     var isSub = null;      /* null = لسه، true = مشترك/أدمن، false = غير مشترك */
@@ -72,7 +74,7 @@
       if (cat === null) {
         if (realSubjects() > 0) { isSub = true; sync(); return; }        /* عنده أسئلة فعلاً: مشترك */
         /* التطبيق نفسه بيقول مفيش أسئلة (كروت «قريبًا»)، وفهرسنا فشل → الفهرس المحفوظ */
-        if (phCards() && (lockedNow() || fails >= 1)) { cat = FALLBACK; isSub = false; sync(); }
+        if (phCards() && (lockedNow() || fails >= 1)) { cat = { subscribed: false, subjects: [], free_lessons: {}, blocked: true }; isSub = false; sync(); }
       }
     }
 
@@ -241,6 +243,28 @@
     }
     function paint() {
       if (isSub !== false) return;
+      if (cat && cat.blocked) {
+        var scrB = $('quizScreen');
+        if (!scrB) return;
+        var wB = $('g65q');
+        if (!wB) {
+          wB = el('div'); wB.id = 'g65q';
+          if (scrB.parentNode) scrB.parentNode.insertBefore(wB, scrB.nextSibling);
+        }
+        if (!onQuizTab()) { wB.style.display = 'none'; return; }
+        scrB.classList.add('hidden');
+        wB.style.display = '';
+        if (wB.getAttribute('data-k') === 'blocked') return;
+        wB.setAttribute('data-k', 'blocked');
+        wB.textContent = '';
+        var cardB = el('div'); cardB.className = 'card';
+        var msgB = el('div');
+        msgB.style.cssText = 'text-align:center;padding:18px 10px;line-height:1.9;font-weight:700';
+        msgB.textContent = 'مش قادرين نجيب قايمة المواد دلوقتي. اتأكد من النت واقفل التطبيق وافتحه تاني.';
+        cardB.appendChild(msgB);
+        wB.appendChild(cardB);
+        return;
+      }
       if (cat === FALLBACK && realSubjects() > 0) { isSub = true; sync(); return; }
       var scr = $('quizScreen');
       if (!scr) return;
