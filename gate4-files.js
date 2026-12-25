@@ -122,5 +122,61 @@
     } catch (e) {}
     setInterval(function () { try { scan(); } catch (e) {} }, 1500);
     setTimeout(function () { try { scan(); } catch (e) {} }, 800);
+
+    /* ===== تطبيع مسارات الملازم (g4n) =====
+       أي مسار في lecture_files شكله link:https://rnmostafa156-a11y.github.io/files/<اسم>.pdf
+       بيتعامل في التطبيق كأنه <اسم>.pdf من التخزين، وميتعاملش أبدًا كـ«رابط شرح».
+       كده لو الاستعلام القديم اللي بيغيّر المسارات اشتغل تاني، الشاشة مش بتتأثر:
+       الطالب بيشوف «فتح/تحميل» والملف بيفتح من التخزين. مفيش أي كتابة في الداتابيز. */
+    (function normalizePaths() {
+      try {
+        if (typeof sb === 'undefined' || !sb || typeof sb.from !== 'function') return;
+        if (sb.__g4norm) return;
+        var orig = sb.from.bind(sb);
+        var BAD = /^link:https?:\/\/rnmostafa156-a11y\.github\.io\/files\/(.+)$/i;
+        function fixPath(v) {
+          var m = BAD.exec(String(v || ''));
+          return m ? m[1] : v;
+        }
+        function fixRows(d) {
+          if (Array.isArray(d)) {
+            for (var i = 0; i < d.length; i++) if (d[i] && typeof d[i].path === 'string') d[i].path = fixPath(d[i].path);
+          } else if (d && typeof d.path === 'string') {
+            d.path = fixPath(d.path);
+          }
+          return d;
+        }
+        sb.from = function (table) {
+          var real = orig(table);
+          if (table !== 'lecture_files' || !real || typeof real.select !== 'function') return real;
+          var ops = [];
+          var api = {
+            select: function () { ops.push(['select', arguments]); return api; },
+            eq: function () { ops.push(['eq', arguments]); return api; },
+            neq: function () { ops.push(['neq', arguments]); return api; },
+            in: function () { ops.push(['in', arguments]); return api; },
+            order: function () { ops.push(['order', arguments]); return api; },
+            limit: function () { ops.push(['limit', arguments]); return api; },
+            range: function () { ops.push(['range', arguments]); return api; },
+            single: function () { ops.push(['single', arguments]); return api; },
+            then: function (a, b) { return run().then(a, b); },
+            catch: function (b) { return run().catch(b); }
+          };
+          ['insert', 'update', 'upsert', 'delete'].forEach(function (k) {
+            if (typeof real[k] === 'function') api[k] = function () { return real[k].apply(real, arguments); };
+          });
+          function run() {
+            var q = real;
+            try { ops.forEach(function (o) { q = q[o[0]].apply(q, o[1]); }); } catch (e) { return Promise.resolve({ data: null, error: e }); }
+            return Promise.resolve(q).then(function (r) {
+              try { if (r && r.data) r.data = fixRows(r.data); } catch (e) {}
+              return r;
+            });
+          }
+          return api;
+        };
+        sb.__g4norm = 1;
+      } catch (e) {}
+    })();
   } catch (e) {}
 })();
