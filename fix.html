@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مسح الكاش — Together To The Top</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#1e1b4b,#14123a);color:#f5f3ff;
+ font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+img.logo{width:96px;height:96px;border-radius:22px;border:2px solid #fbbf24;box-shadow:0 6px 22px rgba(251,191,36,.35);margin-bottom:18px}
+h1{font-size:1.35rem;margin:0 0 8px;color:#fde68a}
+p.sub{margin:0 0 22px;font-size:.95rem;color:#c4b5fd;line-height:1.7;max-width:340px}
+button{width:100%;max-width:340px;padding:16px;border:0;border-radius:16px;font-size:1.1rem;font-weight:800;
+ background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;box-shadow:0 8px 24px rgba(109,40,217,.45);cursor:pointer}
+button:disabled{opacity:.6}
+.ok{background:linear-gradient(135deg,#16a34a,#15803d);box-shadow:0 8px 24px rgba(22,163,74,.4)}
+.note{margin-top:16px;font-size:.78rem;color:#94a3b8;max-width:340px;line-height:1.6}
+#out{margin-top:18px;font-size:.95rem;font-weight:700;color:#4ade80;min-height:1.4em}
+</style></head><body>
+<img class="logo" src="/IMG-20261128-WA0317.jpg" alt="Together To The Top">
+<h1>مسح الكاش</h1>
+<p class="sub">دوس الزرار ده عشان التطبيق يجيب آخر نسخة من الأسئلة والملازم.<br>بياخد ثانية واحدة.</p>
+<button id="btn">امسح الكاش</button>
+<div id="out"></div>
+<p class="note">ده مش بيمسح حسابك ولا بياناتك — الاسم والتوكن ونتايجك وإجاباتك كلها بتفضل زي ما هي.</p>
+<script>
+(function(){
+  var btn=document.getElementById('btn'), out=document.getElementById('out');
+  /* مفاتيح الكاش بس: فهرس/بنك الأسئلة وقايمة الملازم وطبقات الكاش القديمة */
+  var CACHE=/content_quiz_v1|content_files_v1|^g\d{2}\||^g\d{2}ver$|^g\d{2}mig$|^ttt_g64_/;
+  /* حماية: أي مفتاح فيه حاجة تخص الدخول أو بيانات الطالب ممنوع يتلمس */
+  var KEEP=/ttt_nick|ttt_dev|ttt_best|ttt_qod|ttt_timer|pass|token|nick/i;
+  btn.onclick=function(){
+    var n=0, kept=0;
+    try{
+      for(var i=localStorage.length-1;i>=0;i--){
+        var k=localStorage.key(i)||'';
+        if(!k) continue;
+        if(KEEP.test(k)){ kept++; continue; }
+        if(CACHE.test(k)){ localStorage.removeItem(k); n++; }
+      }
+    }catch(e){}
+    try{ if(window.caches&&caches.keys){ caches.keys().then(function(ks){ ks.forEach(function(x){ if(x.indexOf('ttt-')===0){ try{caches.delete(x);}catch(e){} } }); }); } }catch(e){}
+    btn.textContent='تم ✓'; btn.classList.add('ok'); btn.disabled=true;
+    out.innerHTML='تم، اقفل التطبيق وافتحه تاني.<br><span style="font-weight:400;color:#94a3b8;font-size:.8rem">اتمسح '+n+' مفتاح كاش · اتحفظ '+kept+' مفتاح بتاع حسابك</span>';
+  };
+})();
+</script></body></html>
