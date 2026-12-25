@@ -1,5 +1,6 @@
-/* gate80-code-delete.js — زر «🗑 امسح نهائي» لكل رمز في لوحة الأدمن (ملف جديد مستقل)
-   إيه: بضيف زرار جنب «⛔ إلغاء الرمز» بيمسح الرمز من السستم خالص (مش إلغاء، مسح).
+/* gate80-code-delete.js — زر «🗑 امسح الرمز نهائي» في لوحة الأدمن (ملف جديد مستقل)
+   إيه: بضيف زرار في كل صف رمز — في «الاشتراك والرموز» (الرموز اللي لسه ما اتفاعلتش)
+        وفي قايمة «المشتركين» (الاشتراكات الشغالة) — وبيمسح الرمز من السستم خالص (مش إلغاء، مسح).
         المسح بينادي دالة السيرفر lock_admin_delete_code، وبعدها الجهاز اللي فعّل الرمز
         بيبقى مقفول لأن lock_status مش بيلاقي أي رمز شغال للحساب ده.
         قبل المسح بيطلع تأكيد واضح فيه الرمز نفسه، ومفيش مسح من غير ما تأكده.
@@ -14,6 +15,40 @@
     window.__gate80 = 1;
 
     var FN = 'lock_admin_delete_code';
+
+    /* ===== CSS محصور في صفوف الأدمن بس (مفيش أي لمس لأي ملف تاني) =====
+       الهدف: مفيش أي زرار يتقص أو يتداخل. الأزرار الصغيرة تلتف على سطرين على الموبايل،
+       وسطر واحد على الشاشة الكبيرة، وزرار المسح سطر لوحده بعرض الكارت. */
+    function css() {
+      if (document.getElementById('g80Css')) return;
+      var st = document.createElement('style');
+      st.id = 'g80Css';
+      st.textContent = [
+        /* محصور في صفوف «المشتركين» بس. !important عشان نضمن إننا نكسب أي ستايل قديم
+           محمّل بعدنا (ttt-admin-noscroll بيفرض flex على .tttOps) */
+        '#g18subs .g18row .g18ops,#g18subs .g18row .tttOps{display:grid !important;',
+        'grid-template-columns:repeat(2,minmax(0,1fr)) !important;grid-auto-rows:auto !important;',
+        'gap:8px !important;margin:8px 0 0 !important;flex-wrap:wrap !important;align-items:stretch !important}',
+        '#g18subs .g18row .g18ops>button,#g18subs .g18row .tttOps>button{width:100% !important;',
+        'min-width:0 !important;max-width:100% !important;flex:0 0 auto !important;',
+        'margin:0 !important;padding:9px 8px !important;border:0 !important;border-radius:11px !important;',
+        'font-family:inherit !important;font-size:.82rem !important;font-weight:800 !important;',
+        'cursor:pointer !important;line-height:1.35 !important;white-space:normal !important;',
+        'word-break:break-word !important;box-sizing:border-box !important;overflow:visible !important;',
+        'text-align:center !important;height:auto !important;min-height:0 !important}',
+        /* لو الأزرار عددها فردي، آخر زرار ياخد السطر كله بدل ما يبان مقصوص */
+        '#g18subs .g18row .g18ops>button:last-child:nth-child(odd),',
+        '#g18subs .g18row .tttOps>button:last-child:nth-child(odd){grid-column:1 / -1 !important}',
+        '#g18subs .g18row,#lockList .lkIt{overflow:visible !important;box-sizing:border-box}',
+        '#g18subs .g80del,#lockList .g80del{display:block !important;width:100% !important;max-width:100% !important;',
+        'box-sizing:border-box !important;margin:10px 0 0 !important;padding:9px 12px !important;',
+        'border:1px solid rgba(248,113,113,.65) !important;border-radius:11px !important;',
+        'background:rgba(127,29,29,.45) !important;color:#fecaca !important;font-family:inherit !important;',
+        'font-size:.82rem !important;font-weight:800 !important;line-height:1.35 !important;',
+        'white-space:normal !important;cursor:pointer !important;text-align:center !important}'
+      ].join('');
+      (document.head || document.documentElement).appendChild(st);
+    }
     var busy = false, decorating = false, iv = null, tries = 0;
 
     function $(id) { return document.getElementById(id); }
@@ -135,34 +170,29 @@
       });
     }
 
-    /* ===== الزرار في كل صف ===== */
+    /* ===== الزرار في كل صف: «الاشتراك والرموز» + «المشتركين» ===== */
     function decorate() {
-      var list = $('lockList');
-      if (!list || decorating) return;
+      if (decorating) return;
       decorating = true;
+      try { css(); } catch (e) {}
       try {
-        var rows = list.querySelectorAll('.lkIt');
+        var rows = [].slice.call(document.querySelectorAll('#lockList .lkIt, #g18subs .g18row'));
         for (var i = 0; i < rows.length; i++) {
           var row = rows[i];
           if (row.querySelector('.g80del')) continue;
-          var cdEl = row.querySelector('.cd');
+          var cdEl = row.querySelector('.cd, .g18cd');
           var code = cdEl ? cdEl.textContent : '';
           if (!norm(code)) continue;
 
-          var meta = row.querySelector('.meta');
-          var nick = '';
-          var nb = meta ? meta.querySelector('b') : null;
-          if (nb) nick = String(nb.textContent || '').trim();
+          var nb = row.querySelector('.meta b, .g18meta b');
+          var nick = nb ? String(nb.textContent || '').trim() : '';
 
           /* زرار لوحده تحت الصف، شكل مختلف عن «إلغاء الرمز»، عشان مفيش دوسة بالغلط */
           var b = document.createElement('button');
           b.type = 'button';
           b.className = 'g80del';
           b.textContent = '🗑 امسح الرمز نهائي';
-          b.style.cssText = 'display:block;width:100%;margin:8px 0 0;padding:9px 12px;' +
-            'border:1px solid rgba(248,113,113,.65);border-radius:11px;' +
-            'background:rgba(127,29,29,.45);color:#fecaca;font-family:inherit;' +
-            'font-size:.82rem;font-weight:800;cursor:pointer';
+          b.style.cssText = '';
           (function (cd, nk) {
             b.onclick = function () { confirmDelete(cd, nk, function () { doDelete(cd); }); };
           })(code, nick);
