@@ -62,6 +62,26 @@
       lsSet(VERKEY, String(v));
     }
 
+    /* فحص الإشعار بنفسنا (طلب صغير جدًا: ver بس) قبل أي طلب لبنك الأسئلة —
+       عشان منعتمدش على إن رد الإشعار يعدّي من هنا في الوقت المناسب. */
+    var synced = null;
+    function syncNotice() {
+      if (synced) return synced;
+      synced = (function () {
+        try {
+          if (typeof sb === 'undefined' || !sb || typeof sb.from !== 'function') return Promise.resolve(null);
+          return Promise.resolve(sb.from('app_notice').select('ver').eq('id', 1).limit(1))
+            .then(function (r) {
+              var d = r && r.data;
+              var row = d && d[0];
+              if (row && row.ver) applyNotice(row.ver);
+              return row ? row.ver : null;
+            }, function () { return null; });
+        } catch (e) { return Promise.resolve(null); }
+      })();
+      return synced;
+    }
+
     window.fetch = function (input, init) {
       var self = this, args = arguments, url = '';
       try { url = (typeof input === 'string') ? input : (input && input.url) || ''; } catch (e) {}
@@ -79,7 +99,11 @@
         });
       }
 
-      if (/\/rpc\/(content_quiz_v1|content_files_v1)/.test(url)) purgeStale();
+      if (/\/rpc\/(content_quiz_v1|content_files_v1)/.test(url)) {
+        purgeStale();
+        return syncNotice().then(function () { return inner.apply(self, args); },
+                                function () { return inner.apply(self, args); });
+      }
       return inner.apply(self, args);
     };
 
