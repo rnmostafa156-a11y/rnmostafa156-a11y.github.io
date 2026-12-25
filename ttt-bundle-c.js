@@ -4962,15 +4962,36 @@ try{
     return a;
   }
 
-  function call(extra) {
+  /* v2 (٢٥ ديسمبر): نداء بـ fetch مباشر بدل sb.rpc — عشان gate55 بيحتفظ بالرد في الذاكرة
+     ١٠ دقايق، وكان بيأخّر ظهور أي درس جديد للطالب اللي فاتح التطبيق. أي فشل = sb.rpc زي الأول. */
+  var ANON2 = 'sb_publishable_2J4LghMDsFriTXfM2hIq2g_V7us-m0p';
+  var RPC_URL2 = 'https://efqvrnbetfctayswjgvq.supabase.co/rest/v1/rpc/content_quiz_v1';
+  function rawCall2(extra) {
     try {
-      if (typeof sb === 'undefined' || !sb || !sb.rpc) return Promise.resolve(null);
-      return Promise.resolve(sb.rpc('content_quiz_v1', args(extra))).then(function (r) {
-        if (!r || r.error || !r.data || r.data.locked) return null;
-        var q = r.data.questions;
-        return (q && q.length) ? q : null;
-      }, function () { return null; });
-    } catch (e) { return Promise.resolve(null); }
+      if (typeof fetch !== 'function') return Promise.resolve(undefined);
+      return fetch(RPC_URL2, {
+        method: 'POST',
+        headers: { 'apikey': ANON2, 'Authorization': 'Bearer ' + ANON2, 'Content-Type': 'application/json' },
+        body: JSON.stringify(args(extra))
+      }).then(function (r) { return r && r.ok ? r.json() : undefined; }, function () { return undefined; });
+    } catch (e) { return Promise.resolve(undefined); }
+  }
+  function call(extra) {
+    return rawCall2(extra).then(function (d) {
+      if (d !== undefined) {
+        if (!d || d.locked) return null;
+        var q0 = d.questions;
+        return (q0 && q0.length) ? q0 : null;
+      }
+      try {
+        if (typeof sb === 'undefined' || !sb || !sb.rpc) return Promise.resolve(null);
+        return Promise.resolve(sb.rpc('content_quiz_v1', args(extra))).then(function (r) {
+          if (!r || r.error || !r.data || r.data.locked) return null;
+          var q = r.data.questions;
+          return (q && q.length) ? q : null;
+        }, function () { return null; });
+      } catch (e) { return Promise.resolve(null); }
+    });
   }
 
   var cache = {};

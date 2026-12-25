@@ -139,6 +139,7 @@
             var bp = bodyOf(r);
             if (bp && bp.then) bp.then(function (txt) {
               if (!txt || txt.length < 2) return;
+              if (!ttl) return;   /* v7: اللي مالوش مدة كاش (الفهرس/الملازم) مايتخزنش خالص */
               if (name === VER_SOURCE) { lsSet(VERKEY, hash(txt)); return; }
               if (name === 'lock_status') { lsSet(k, JSON.stringify({ t: Date.now(), body: txt })); return; }
               if (!DEMO && isLocked(txt)) return;
