@@ -100,6 +100,12 @@ button{background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:10px 14
       if(g&&g.length){
         var nut=g.filter(function(q){return (q.subject||'')==='التغذية';});
         out.push('quizAll عنده: '+g.length+' سؤال · التغذية '+nut.length);
+        var les={};
+        nut.forEach(function(q){ var k=q.lesson||'عام'; les[k]=(les[k]||0)+1; });
+        var names=Object.keys(les);
+        out.push('دروس التغذية عنده: '+names.length);
+        names.forEach(function(n){ out.push('  '+les[n]+' — '+n); });
+        out.push('درس الكربوهيدرات موجود عنده؟ '+(names.some(function(n){return n.indexOf('كربوهيدرات')>-1;})?'أيوه':'لأ'));
       } else out.push('quizAll: مش متاح لسه');
     }catch(e){ out.push('مش قادر أقرا التطبيق: '+e); }
     $('gs').innerHTML='<div class="b">التطبيق اللي عندك (مهم)</div><pre>'+esc(out.join('\n'))+'</pre>';
