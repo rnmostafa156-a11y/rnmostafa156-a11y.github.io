@@ -287,35 +287,67 @@
 })();
 
 /* ===== g67s2: نفس الحكاية في لوحة الأدمن (المشتركين / الرموز / اليوزرات) =====
-   السبب: الپانل بيتعاد بناؤه (بيمسح المحتوى، يستنى رد، يرسم تاني). في اللحظة اللي المحتوى
-   فيها فاضي، طول الصفحة بيبقى صفر فالمتصفح بيرجّع السكرول لأول القايمة، ويفضل كده بعد الرسم.
-   الحل: بنفتكر آخر مكان كويس للسكرول، ولما الپانل يخلص rebuilding بنرجّعه — بشرط إن المحتوى
-   رجع بطول يكفي، وإن المستخدم نفسه مش بيسكرول في اللحظة دي. مفيش أي لمس للبيانات. */
+   السبب الحقيقي: في لوحة الأدمن body{overflow:hidden} واللي بيسكرول هو #adminScreen نفسه.
+   أي كود بيرجّع #adminScreen.scrollTop لصفر (فتح شيت/كارت، أو إعادة بناء الپانل) بيودّي
+   المستخدم لأول القايمة. الحل: بنفتكر آخر مكان كويس لكل كونتينر بيسكرول جوه شاشة الأدمن،
+   ولو نزل لصفر من غير سكرول من المستخدم بنرجّعه. مفيش أي لمس للبيانات. */
+
 (function () {
   'use strict';
-  try {
-    if (window.__g67admin) return;
-    window.__g67admin = 1;
-    var lastGood = 0, userAt = 0, tmr = null;
-    window.addEventListener('scroll', function () {
-      var y = window.scrollY || 0;
-      if (y > 120) lastGood = y;
-    }, { passive: true });
-    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) {
-      window.addEventListener(ev, function () { userAt = Date.now(); }, { passive: true });
+  if (window.__g67admin) return; window.__g67admin = 1;
+  var memo = [];
+  var userAt = 0, tmr = null;
+  ['wheel','touchstart','touchmove'].forEach(function (ev) {
+    window.addEventListener(ev, function () { userAt = Date.now(); }, { passive: true, capture: true });
+  });
+  function scrollers() {
+    var out = [], adm = document.getElementById('adminScreen');
+    if (!adm) return out;
+    out.push(adm);
+    var list = adm.querySelectorAll('*');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i], st = getComputedStyle(el);
+      if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 40) out.push(el);
+    }
+    return out;
+  }
+  function get(el) { for (var i = 0; i < memo.length; i++) if (memo[i].el === el) return memo[i]; return null; }
+  function remember() {
+    var arr = scrollers();
+    for (var i = 0; i < arr.length; i++) {
+      var el = arr[i], y = el.scrollTop || 0, m = get(el);
+      if (!m) { memo.push({ el: el, y: y }); continue; }
+      if (y > 60) m.y = y;
+    }
+  }
+  function check() {
+    if (Date.now() - userAt < 1200) return;
+    var arr = scrollers();
+    for (var i = 0; i < arr.length; i++) {
+      var el = arr[i], m = get(el);
+      if (!m || m.y < 80) continue;
+      var max = Math.max(0, el.scrollHeight - el.clientHeight);
+      if ((el.scrollTop || 0) < 40 && max >= m.y - 80) el.scrollTop = Math.min(m.y, max);
+    }
+  }
+  function start() {
+    var adm = document.getElementById('adminScreen');
+    if (!adm) { setTimeout(start, 800); return; }
+    remember();
+    var obs = new MutationObserver(function () {
+      remember();
+      clearTimeout(tmr);
+      tmr = setTimeout(function () { remember(); check(); }, 140);
     });
-    function check() {
-      var y = window.scrollY || 0;
-      var maxY = Math.max(0, (document.documentElement.scrollHeight || 0) - window.innerHeight);
-      if (Date.now() - userAt < 1500) return;
-      if (y < 40 && lastGood > 150 && maxY >= lastGood - 80) window.scrollTo(0, Math.min(lastGood, maxY));
-    }
-    function start() {
-      var root = document.getElementById('adminScreen');
-      if (!root) { setTimeout(start, 800); return; }
-      new MutationObserver(function () { clearTimeout(tmr); tmr = setTimeout(check, 140); })
-        .observe(root, { childList: true, subtree: true });
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  } catch (e) {}
+    obs.observe(adm, { childList: true, subtree: true });
+    adm.addEventListener('scroll', function () {
+      var y = adm.scrollTop || 0, m = get(adm);
+      if (y > 60) { if (!m) memo.push({ el: adm, y: y }); else m.y = y; return; }
+      if (m && m.y > 80 && Date.now() - userAt > 1200) {
+        var max = Math.max(0, adm.scrollHeight - adm.clientHeight);
+        if (max >= m.y - 80) { adm.scrollTop = Math.min(m.y, max); }
+      }
+    }, { passive: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
