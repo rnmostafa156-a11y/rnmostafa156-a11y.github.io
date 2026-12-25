@@ -8,7 +8,7 @@
    إيقافه: افتح  /?sw=off  مرة واحدة (بيمسح الكاش ويلغي التسجيل)، أو امسح الملف ده من الريبو.
    مفيش أي كتابة في الداتابيز ولا أي حاجة من التطبيق بتتبعت من هنا. */
 
-const V = '2026-12-25-02';
+const V = '2026-12-25-03';
 const CACHE = 'ttt-' + V;
 const SCOPE = self.registration.scope;
 const abs = p => new URL(p, SCOPE).href;
@@ -16,24 +16,25 @@ const INDEX = abs('index.html');
 const SHELL = [
   '',
   'index.html',
-  'ttt-responsive-fix.css?v=1',
   'net-guard.js?v=1',
   'gate64-load.js?v=2',
+  'gate66-privacy.js?v=1',
   'ttt-bundle-a.js?v=1',
   'app1.js?v=13',
-  'app2.js?v=16',
+  'app2.js?v=15',
   'ttt-bundle-b.js?v=2',
   'ttt-bundle-c.js?v=18',
   'gate63-kb-sheet.js?v=2',
   'gate65-quiz-locked.js?v=1',
-  'gate67-quiz-fix.js?v=4',
-  'gate66-privacy.js?v=1',
+  'gate67-quiz-fix.js?v=5',
   'gate68-score-guard.js?v=1',
   'gate69-lock-all.js?v=4',
   'gate70-banner.js?v=2',
   'gate71-contact-note.js?v=1',
   'gate72-account-settings.js?v=1',
   'gate74-bank-cache.js?v=5',
+  'gate75-quiet.js?v=4',
+  'gate80-code-delete.js?v=2',
   'ttt-admin-noscroll.js?v=5',
   'manifest.webmanifest',
   'icons/icon-192.png',
@@ -92,19 +93,18 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  /* ثابت: من الكاش فورًا + تحديث في الخلفية */
-  const cacheP = caches.open(CACHE);
-  const net = fetch(req).then(r => {
-    if (r && r.ok) cacheP.then(c => c.put(req, r.clone())).catch(() => {});
-    return r;
-  }).catch(() => null);
-  e.waitUntil(net);
+  /* ثابت: من الكاش فورًا. التحديث بيجي من ?v= اللي في index.html، فمفيش داعي
+     نعيد تنزيل نفس الملفات في الخلفية مع كل فتحة (كان بينزّل ~٣٦٠ كيلو كل مرة). */
   e.respondWith((async () => {
-    const c = await cacheP;
+    const c = await caches.open(CACHE);
     const hit = await c.match(req);
     if (hit) return hit;
-    const r = await net;
-    if (r) return r;
-    return new Response('', { status: 504, statusText: 'offline' });
+    try {
+      const r = await fetch(req);
+      if (r && r.ok) c.put(req, r.clone()).catch(() => {});
+      return r;
+    } catch (_) {
+      return new Response('', { status: 504, statusText: 'offline' });
+    }
   })());
 });

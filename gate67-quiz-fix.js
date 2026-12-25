@@ -234,3 +234,88 @@
     };
   } catch (e) { /* أي خطأ: نسيب التطبيق زي ما هو */ }
 })();
+
+/* ===== g67s: الحفاظ على مكان السكرول في شاشة الأسئلة =====
+   المشكلة: التبديل بين «المواد» و«الدروس» و«الأسئلة» بيخفي قايمة طويلة ويظهر قايمة قصيرة،
+   فطول الصفحة بيقل فجأة والمتصفح بيرجّع السكرول لأول الصفحة. مفيش أي كود في التطبيق
+   بيفتكر المكان، فالمستخدم بيرجع يلاقي نفسه فوق القايمة.
+   الحل: بنفتكر مكان السكرول لكل شاشة (مواد/دروس/أسئلة) وبنرجّعه لما نرجع لها.
+   مفيش أي لمس للشكل ولا للبيانات — سكرول بس. */
+(function () {
+  'use strict';
+  try {
+    if (window.__g67scroll) return;
+    window.__g67scroll = 1;
+    var KEYS = ['quizSubjects', 'quizLessons', 'quizPlay'];
+    var saved = {}, cur = null, lastClick = null;
+    function visible() {
+      for (var i = 0; i < KEYS.length; i++) {
+        var e = document.getElementById(KEYS[i]);
+        if (e && !e.classList.contains('hidden')) return KEYS[i];
+      }
+      return null;
+    }
+    function maxY() { return Math.max(0, (document.documentElement.scrollHeight || 0) - window.innerHeight); }
+    function restore(k) {
+      var y = saved.hasOwnProperty(k) ? saved[k] : 0;
+      window.scrollTo(0, Math.min(y, maxY()));
+      if (y > 0) {
+        setTimeout(function () { window.scrollTo(0, Math.min(y, maxY())); }, 60);
+        setTimeout(function () { window.scrollTo(0, Math.min(y, maxY())); }, 250);
+      }
+    }
+    function onChange() {
+      var v = visible();
+      if (v === cur) return;
+      if (lastClick && lastClick.k === cur) saved[cur] = lastClick.y;
+      else if (cur) saved[cur] = window.scrollY || 0;
+      lastClick = null; cur = v;
+      if (v) restore(v);
+    }
+    function start() {
+      cur = visible();
+      var obs = new MutationObserver(function () { try { onChange(); } catch (e) {} });
+      KEYS.forEach(function (id) { var e = document.getElementById(id); if (e) obs.observe(e, { attributes: true, attributeFilter: ['class'] }); });
+      document.addEventListener('click', function (e) {
+        try {
+          if (e.target && e.target.closest && e.target.closest('#quizScreen')) lastClick = { k: cur, y: window.scrollY || 0 };
+        } catch (err) {}
+      }, true);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  } catch (e) {}
+})();
+
+/* ===== g67s2: نفس الحكاية في لوحة الأدمن (المشتركين / الرموز / اليوزرات) =====
+   السبب: الپانل بيتعاد بناؤه (بيمسح المحتوى، يستنى رد، يرسم تاني). في اللحظة اللي المحتوى
+   فيها فاضي، طول الصفحة بيبقى صفر فالمتصفح بيرجّع السكرول لأول القايمة، ويفضل كده بعد الرسم.
+   الحل: بنفتكر آخر مكان كويس للسكرول، ولما الپانل يخلص rebuilding بنرجّعه — بشرط إن المحتوى
+   رجع بطول يكفي، وإن المستخدم نفسه مش بيسكرول في اللحظة دي. مفيش أي لمس للبيانات. */
+(function () {
+  'use strict';
+  try {
+    if (window.__g67admin) return;
+    window.__g67admin = 1;
+    var lastGood = 0, userAt = 0, tmr = null;
+    window.addEventListener('scroll', function () {
+      var y = window.scrollY || 0;
+      if (y > 120) lastGood = y;
+    }, { passive: true });
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) {
+      window.addEventListener(ev, function () { userAt = Date.now(); }, { passive: true });
+    });
+    function check() {
+      var y = window.scrollY || 0;
+      var maxY = Math.max(0, (document.documentElement.scrollHeight || 0) - window.innerHeight);
+      if (Date.now() - userAt < 1500) return;
+      if (y < 40 && lastGood > 150 && maxY >= lastGood - 80) window.scrollTo(0, Math.min(lastGood, maxY));
+    }
+    function start() {
+      var root = document.getElementById('adminScreen');
+      if (!root) { setTimeout(start, 800); return; }
+      new MutationObserver(function () { clearTimeout(tmr); tmr = setTimeout(check, 140); })
+        .observe(root, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  } catch (e) {}
+})();
