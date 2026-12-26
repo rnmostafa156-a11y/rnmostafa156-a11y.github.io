@@ -24,6 +24,14 @@
         }).then(function (r) { return r.json(); }).then(function (d) {
           if (d === 'ok') {
             try { sessionStorage.setItem(FLAG, '1'); } catch (e) {}
+            try {
+              var kill = [];
+              for (var i = 0; i < localStorage.length; i++) {
+                var k = localStorage.key(i) || '';
+                if (k.indexOf('lock_status') > -1 || k === 'ttt_lock_state') kill.push(k);
+              }
+              for (var j = 0; j < kill.length; j++) localStorage.removeItem(kill[j]);
+            } catch (e) {}
             setTimeout(function () { try { location.reload(); } catch (e) {} }, 600);
           }
         }).catch(function () {});
