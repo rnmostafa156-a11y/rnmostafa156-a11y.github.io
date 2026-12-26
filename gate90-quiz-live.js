@@ -103,7 +103,11 @@
         if (document.hidden) return EVERY_IDLE;
         if (Date.now() - idleAt > 180000) return EVERY_IDLE;
         var q = document.getElementById('quizScreen');
-        if (q && !q.classList.contains('hidden')) return EVERY_QUIZ;
+        if (q) {
+          var st = window.getComputedStyle ? getComputedStyle(q) : null;
+          var shown = st ? (st.display !== 'none' && st.visibility !== 'hidden') : !q.classList.contains('hidden');
+          if (shown && q.getBoundingClientRect().height > 40) return EVERY_QUIZ;
+        }
         return EVERY_LIST;
       } catch (e) { return EVERY_LIST; }
     }
