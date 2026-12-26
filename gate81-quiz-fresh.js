@@ -25,9 +25,21 @@
     function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
-    function isQuizKey(k) { return String(k || '').indexOf('content_quiz_v1') > -1; }
+    function isQuizKey(k) { var x = String(k || ''); return x.indexOf('content_quiz_v1') > -1 || x.indexOf('g75idx') > -1 || x.indexOf('g75ver') > -1; }
+
+
+    function clearLayers() {
+      ['__g75clearIndex', '__gate57', '__gate55', '__g74clear'].forEach(function (n) {
+        try {
+          var o = window[n];
+          if (typeof o === 'function') o();
+          else if (o && typeof o.clear === 'function') o.clear();
+        } catch (e) {}
+      });
+    }
 
     function purgeAll() {
+      clearLayers();
       try {
         for (var i = localStorage.length - 1; i >= 0; i--) {
           var k = localStorage.key(i) || '';

@@ -9,11 +9,23 @@
     window.__gate85 = 1;
 
     /* مفاتيح الكاش: فهرس/بنك الأسئلة وقايمة الملازم وطبقات الكاش */
-    var CACHE = /content_quiz_v1|content_files_v1|^g\d{2}\||^g\d{2}ver$|^g\d{2}mig$|^ttt_g64_|^ttt_bank_ver$|^g75p\|/;
+    var CACHE = /content_quiz_v1|content_files_v1|^g\d{2}\||^g\d{2}ver$|^g\d{2}mig$|^ttt_g64_|^ttt_bank_ver$|^g75p\||^g75idx|^g75ver/;
     /* حماية: أي مفتاح تبع الحساب أو البيانات ممنوع يتلمس */
-    var KEEP = /ttt_nick|ttt_dev|ttt_best|ttt_qod|ttt_timer|ttt_tracked|ttt_chat_seen|pass|token|nick/i;
+    var KEEP = /ttt_nick|ttt_dev|ttt_best|ttt_qod|ttt_timer|ttt_tracked|ttt_chat_seen|ttt_epoch|pass|token|nick/i;
+
+
+    function clearLayers() {
+      ['__g75clearIndex', '__gate57', '__gate55', '__g74clear'].forEach(function (n) {
+        try {
+          var o = window[n];
+          if (typeof o === 'function') o();
+          else if (o && typeof o.clear === 'function') o.clear();
+        } catch (e) {}
+      });
+    }
 
     function clearContent() {
+      clearLayers();
       var n = 0;
       try {
         for (var i = localStorage.length - 1; i >= 0; i--) {

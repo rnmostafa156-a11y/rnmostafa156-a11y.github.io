@@ -5060,7 +5060,29 @@ try{
             if (o[0] === 'select') sel = o[1];
             if (o[0] === 'eq' && o[1] === 'subject') subj = o[2];
           });
-          if (!sel || !isLightSelect(sel)) return real;
+          if (!sel || !isLightSelect(sel)) {
+            /* مش مسار خفيف: بنجيب الحقيقي وبنطبّق نفس الشروط عليه بدل ما نرجّعه خام */
+            return Promise.resolve(real).then(function (res) {
+              try {
+                if (!res || res.error || !Array.isArray(res.data)) return res;
+                var data = res.data.slice();
+                ops.forEach(function (o) {
+                  if (o[0] === 'eq') data = data.filter(function (r) { return r && r[o[1]] === o[2]; });
+                  else if (o[0] === 'in') data = data.filter(function (r) { return r && o[2].indexOf(r[o[1]]) >= 0; });
+                  else if (o[0] === 'order') {
+                    var col = o[1], asc = !!(o[2] && o[2].ascending);
+                    data.sort(function (x, y) {
+                      var p1 = x ? x[col] : null, p2 = y ? y[col] : null;
+                      if (p1 === p2) return 0;
+                      return (p1 > p2 ? 1 : -1) * (asc ? 1 : -1);
+                    });
+                  } else if (o[0] === 'limit') data = data.slice(0, o[1]);
+                  else if (o[0] === 'range') data = data.slice(o[1], o[2] + 1);
+                });
+                return { data: data, error: null };
+              } catch (e) { return res; }
+            }, function () { return real; });
+          }
           return call({ p_light: true, p_subject: subj || null }).then(function (rows) {
             if (!rows) return real;
             var out = pick(rows, String(sel[0]));

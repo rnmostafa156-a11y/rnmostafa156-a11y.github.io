@@ -39,7 +39,7 @@
     var DEDUP = 6 * 1000;
     var MINE_TTL = 5 * 60 * 1000;       /* إجابات الطالب */
     var REACT_TTL = 60 * 1000;          /* الإيموجي */
-    var QUIZ_INDEX_TTL = 24 * 60 * 60 * 1000;   /* فهرس الأسئلة */
+    var QUIZ_INDEX_TTL = 30 * 60 * 1000;   /* فهرس الأسئلة: ٣٠ دقيقة + بيتجدد مع quiz_stamp */
     var MIN = 60 * 1000;
 
     var POLL_TTL = {
@@ -253,10 +253,12 @@
     }
 
     /* ---------- ٦) فهرس الأسئلة ---------- */
+    function stampNow() { try { return lsGet('g90|stamp') || ''; } catch (e) { return ''; } }
     function indexGuard(url, body, args) {
       var rec = index;
       var curVer = lsGet('g75ver') || '';
-      if (rec.body && rec.t && (now() - rec.t < QUIZ_INDEX_TTL) && (!curVer || !rec.ver || rec.ver === curVer)) {
+      var curStamp = stampNow();
+      if (rec.body && rec.t && (now() - rec.t < QUIZ_INDEX_TTL) && (!curVer || !rec.ver || rec.ver === curVer) && (!curStamp || !rec.stamp || rec.stamp === curStamp)) {
         stats.indexHits++;
         return Promise.resolve(mkResp(rec.body));
       }
@@ -265,8 +267,10 @@
           if (r && r.ok) {
             var p = bodyOf(r);
             if (p && p.then) p.then(function (txt) {
-              if (txt && txt.length > 2 && txt.indexOf('"locked":true') < 0) {
-                index = { t: now(), body: txt, ver: curVer };
+              /* الفهرس الكامل الخفيف بس هو اللي بيتخزّن — أي طلب بمادة ميعمّرش المفتاح العام */
+              var hasSubject = body && /"p_subject"\s*:\s*(?!null)/.test(body);
+              if (txt && txt.length > 2 && txt.indexOf('"locked":true') < 0 && !hasSubject) {
+                index = { t: now(), body: txt, ver: curVer, stamp: curStamp };
                 lsSet('g75idx', JSON.stringify(index));
               }
             }, function () {});
@@ -348,6 +352,9 @@
       return { linkBlocked: stats.linkBlocked, chatIncr: stats.chatIncr, chatFull: stats.chatFull,
                hiddenSkipped: stats.hiddenSkipped, chatDedup: stats.chatDedup, mineHits: stats.mineHits,
                reactHits: stats.reactHits, pollHits: stats.pollHits, indexHits: stats.indexHits, flushes: stats.flushes };
+    };
+    window.__g75clearIndex = function () {
+      try { index = { t: 0, body: '', ver: '', stamp: '' }; lsSet('g75idx', JSON.stringify(index)); return 1; } catch (e) { return 0; }
     };
     window.__g75clear = function () {
       try {

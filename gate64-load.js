@@ -34,7 +34,7 @@
       lock_config: 10 * MIN,          /* السعر والمدة وأرقام التواصل */
       /* content_quiz_v1 و content_files_v1 اتشالوا من الكاش (٢٥ ديسمبر):
          الفهرس وقايمة الملازم بيتجيبوا من السيرفر كل مرة — عشان أي جديد يظهر فورًا. */
-      free_catalog_v1: 10 * MIN,      /* كتالوج المجاني */
+      free_catalog_v1: 5 * MIN,       /* كتالوج المجاني */
       free_samples_v1: 10 * MIN,      /* نماذج المجاني */
       acct_check_username: 5 * MIN,   /* هل اليوزر متاح */
       acct_status: 5 * MIN            /* نبضة الحساب (كانت كل فتحة) */
@@ -357,7 +357,11 @@
     /* نداءات قراءة مش متكاشة، بس مش كتابة: ما تفضّيش الكاش */
     var READ_ONLY = {
       admin_acct_list: 1, lock_admin_list: 1, free_admin_list: 1, admin_devices_list: 1,
-      visitor_stats: 1, tanafus_list: 1, tanafus_my: 1, tanafus_explain: 1
+      visitor_stats: 1, tanafus_list: 1, tanafus_my: 1, tanafus_explain: 1,
+      /* نداءات قراءة بحتة: كانت بتفضّي الكاش كله كل مرة (٢٦ ديسمبر) */
+      quiz_stamp: 1, content_quiz_v1: 1, content_files_v1: 1,
+      qa_mine_v1: 1, qa_board_v1: 1, qa_by_qid_v1: 1,
+      admin_rescue_info: 1, admin_rescue_log: 1, lock_admin_undo_info: 1
     };
     /* جداول بتعتمد على جداول تانية */
     var TABLE_DEPS = {
