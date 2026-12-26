@@ -43,12 +43,26 @@
       } catch (e) { return Promise.resolve(null); }
     }
 
+    function purgeContent() {
+      try {
+        var kill = [], i, k;
+        for (i = 0; i < localStorage.length; i++) {
+          k = localStorage.key(i) || '';
+          if (!k) continue;
+          if (k === 'ttt_bank_ver' || k.indexOf('g80|') === 0 || k.indexOf('g75p|') === 0) kill.push(k);
+        }
+        for (i = 0; i < kill.length; i++) localStorage.removeItem(kill[i]);
+        return kill.length;
+      } catch (e) { return 0; }
+    }
+
     function reload(v) {
       if (busy()) return;
       var last = Number(ls(LAST) || 0);
       if (now() - last < 20000) return;
       ls(LAST, String(now()));
       ls(KEY, v);
+      purgeContent();
       try { location.reload(); } catch (e) {}
     }
 
