@@ -7,7 +7,12 @@
   'use strict';
   try {
     var TITLE  = 'المحتوى ده للمشتركين';
-    var LINE   = 'الاشتراك ٣٠ جنيه / ١٥ يوم — الدفع كاش على 01144462949، والكود بيوصلك على واتساب أو تلجرام بعد ما تبعت سكرين التحويل';
+    /* السعر والمدة من إعدادات السيرفر — مش مكتوبين في الكود */
+    function lineText() {
+      var c = cfgOf(), p = c.price_egp || 50, d = c.days || 21;
+      var wa = String(c.wa || '01144462949').replace(/[^0-9]/g, '') || '01144462949';
+      return 'الاشتراك ' + p + ' جنيه / ' + d + ' يوم — الدفع كاش على ' + wa + '، والكود بيوصلك على واتساب أو تلجرام بعد ما تبعت سكرين التحويل';
+    }
     var LABEL  = 'عندك كود؟ اكتبه هنا';
     var GREEN  = 'تفعيل الرمز';
     var ORANGE = 'اشترك الآن';
@@ -65,7 +70,7 @@
          (شاشة «اكتب اسمك الأول» وشاشة «الجهاز ده مش مفعّل» بنسيبها زي ما هي) */
       if (hd && txt(hd) === 'المحتوى مقفول') {
         hd.textContent = TITLE;
-        if (msg) msg.innerHTML = LINE;
+        if (msg) msg.innerHTML = lineText();
       }
       var lab = o.querySelector('label');
       if (lab && txt(lab) !== LABEL) lab.textContent = LABEL;

@@ -144,7 +144,7 @@ try{
 
   function addCss(){ if($('lockCss')) return; var s = document.createElement('style'); s.id = 'lockCss'; s.textContent = CSS; document.head.appendChild(s); }
 
-  var cfg = { mode: 'all', price_egp: 30, days: 15, max_devices: 2 };
+  var cfg = { mode: 'all', price_egp: 50, days: 21, max_devices: 2 };
   var nick = '', state = null, locked = false, busy = false, adminOk = false, sheetOpen = false, applied = [];
 
   function isAdminSync(){
@@ -198,7 +198,7 @@ try{
     document.documentElement.style.overflow = '';
   }
   function reasonText(d){
-    var p = cfg.price_egp || 30, dd = cfg.days || 15;
+    var p = cfg.price_egp || 50, dd = cfg.days || 21;
     if(d && d.reason === 'device'){
       return { title: 'الجهاز ده مش مفعّل',
         msg: 'اشتراكك شغال وفاضل <b>' + (d.days_left || 0) + ' يوم</b>، بس الجهاز ده مش من الأجهزة المفعّلة.<br>مسموح بجهازين على كل حساب. لو الجهاز ده جديد، اكتب رمزك هنا تاني — ولو ظهر «الأجهزة اتملت»، كلّم الدعم يصفّر أجهزة حسابك.' };
@@ -254,7 +254,7 @@ try{
   window.__lockOpen = openSheet;   /* تصدير بس: عشان تاب المساعدة يقدر يفتح نفس الشاشة */
   function subView(){
     var o = $('lockSheet'); if(!o) return;
-    var p = cfg.price_egp || 30, dd = cfg.days || 15;
+    var p = cfg.price_egp || 50, dd = cfg.days || 21;
     var wa = String(cfg.wa || '').replace(/[^0-9]/g, '');
     if(wa.indexOf('00') === 0) wa = wa.slice(2);                 // 0020... → 20...
     if(wa.charAt(0) === '0') wa = '20' + wa.slice(1);            // 01xxxxxxxxx → 201xxxxxxxxx
@@ -724,7 +724,7 @@ try{
     s.style.display = '';
     s.textContent = '';
     var chips = modeChips();
-    var price = h('input', { cls: 's', type: 'number', value: String((cfg && cfg.price_egp) || 30), placeholder: 'سعر الاشتراك بالجنيه' });
+    var price = h('input', { cls: 's', type: 'number', value: String((cfg && cfg.price_egp) || 50), placeholder: 'سعر الاشتراك بالجنيه' });
     var days = h('input', { cls: 's', type: 'number', value: String((cfg && cfg.days) || 15), placeholder: 'عدد أيام الاشتراك' });
     var maxd = h('input', { cls: 's', type: 'number', value: String((cfg && cfg.max_devices) || 2), placeholder: 'عدد الأجهزة المسموحة' });
     var wa = h('input', { cls: 's', value: String((cfg && cfg.wa) || ''), placeholder: 'واتساب للاشتراك (2010… أو فاضي)' });
@@ -5603,7 +5603,12 @@ try{
   'use strict';
   try {
     var TITLE  = 'المحتوى ده للمشتركين';
-    var LINE   = 'الاشتراك ٣٠ جنيه / ١٥ يوم — الدفع كاش على 01144462949، والكود بيوصلك على واتساب أو تلجرام بعد ما تبعت سكرين التحويل';
+    /* السعر والمدة من إعدادات السيرفر — مش مكتوبين في الكود */
+    function lineText() {
+      var c = cfgOf(), p = c.price_egp || 50, d = c.days || 21;
+      var wa = String(c.wa || '01144462949').replace(/[^0-9]/g, '') || '01144462949';
+      return 'الاشتراك ' + p + ' جنيه / ' + d + ' يوم — الدفع كاش على ' + wa + '، والكود بيوصلك على واتساب أو تلجرام بعد ما تبعت سكرين التحويل';
+    }
     var LABEL  = 'عندك كود؟ اكتبه هنا';
     var GREEN  = 'تفعيل الرمز';
     var ORANGE = 'اشترك الآن';
@@ -5661,7 +5666,7 @@ try{
          (شاشة «اكتب اسمك الأول» وشاشة «الجهاز ده مش مفعّل» بنسيبها زي ما هي) */
       if (hd && txt(hd) === 'المحتوى مقفول') {
         hd.textContent = TITLE;
-        if (msg) msg.innerHTML = LINE;
+        if (msg) msg.innerHTML = lineText();
       }
       var lab = o.querySelector('label');
       if (lab && txt(lab) !== LABEL) lab.textContent = LABEL;
@@ -6041,7 +6046,7 @@ try{
     function dbg() { try { return window.__lockDbg ? window.__lockDbg() : null; } catch (e) { return null; } }
     /* مقفول = طالب مش مشترك. لو القفل مطفي أو الحالة مش معروفة، منعرضش حاجة. */
     function locked() { var d = dbg(); return !!(d && d.locked); }
-    function price() { var d = dbg(), c = (d && d.cfg) || {}; return { p: c.price_egp || 30, d: c.days || 15 }; }
+    function price() { var d = dbg(), c = (d && d.cfg) || {}; return { p: c.price_egp || 50, d: c.days || 21 }; }
     function arNum(n) { var m = '٠١٢٣٤٥٦٧٨٩'; return String(n).replace(/[0-9]/g, function (d) { return m.charAt(+d); }); }
 
     function css() {

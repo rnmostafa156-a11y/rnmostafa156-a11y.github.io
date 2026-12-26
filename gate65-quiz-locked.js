@@ -57,7 +57,7 @@
       return !!(d && d.admin);
     }
     function lockedNow() { var d = dbg(); return !!(d && d.locked); }
-    function price() { var d = dbg(), c = (d && d.cfg) || {}; return { p: c.price_egp || 30, d: c.days || 15 }; }
+    function price() { var d = dbg(), c = (d && d.cfg) || {}; return { p: c.price_egp || 50, d: c.days || 21 }; }
 
     /* ---------- الحالة: مشترك ولا لأ ---------- */
     function realSubjects() {
