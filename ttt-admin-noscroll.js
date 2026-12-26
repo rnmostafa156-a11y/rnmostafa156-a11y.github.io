@@ -62,7 +62,7 @@
   /* ================= 2) تثبيت المكان ================= */
   var SCROLL_IDS = ['g16sheet', 'g18subs', 'lockList', 'adminScreen', 'payList'];
   var SEL = '.g18row,.lkIt,.it,.card,.lkHint,.g18st';
-  var anchors = {}, fixing = false, pend = false;
+  var anchors = {}, fixing = false, pend = false, syncing = false;
   var recent = [], jumps = [];
 
   function keyOf(el) {
@@ -131,7 +131,7 @@
     }
     if (!cand) return;
     var d = (cand.getBoundingClientRect().top - top) - a.off;
-    if (Math.abs(d) >= 8 && !syncing) diag(id + ' ' + Math.round(d) + 'px');
+    /* الإصلاح: مفيش صندوق دياج على شاشة الأدمن (كان بيظهر مربع JUMP) */
     if (Math.abs(d) >= 2) { fixing = true; el.scrollTop = el.scrollTop + d; fixing = false; }
   }
   function snapAll() { if (fixing) return; scrollers().forEach(function (p) { snapOne(p[0], p[1]); }); }
