@@ -1,33 +1,35 @@
 /* gate84-autobind.js — الجهاز الجديد يتسجّل لوحده والطالب يدخل من غير رمز
-   الفكرة: bind_device بقى بيسجّل الجهاز تلقائيًا لو الاشتراك فعّال (سيرفر).
-   هنا: لو شاشة «الجهاز ده مش مفعّل» ظهرت، بننده bind_device وبعدها reload مرة واحدة بس.
-   مفيش أي كتابة في الداتابيز من هنا. الرجوع: امسح سطر الملف ده من index.html. */
+   السيرفر (bind_device) بقى بيسجّل الجهاز تلقائيًا لو الاشتراك فعّال.
+   هنا: لو شاشة «الجهاز ده مش مفعّل» ظهرت، بننده bind_device مباشرة وبعدها reload مرة واحدة بس.
+   مفيش أي كتابة غير نداء bind_device اللي التطبيق بينده أصلًا. الرجوع: امسح سطر الملف ده من index.html. */
 (function () {
   'use strict';
   try {
     if (window.__gate84) return;
     window.__gate84 = 1;
+    var URL = 'https://efqvrnbetfctayswjgvq.supabase.co/rest/v1/rpc/bind_device';
+    var KEY = 'sb_publishable_2J4LghMDsFriTXfM2hIq2g_V7us-m0p';
     var FLAG = 'ttt_g84';
-    function nick() { try { return localStorage.getItem('ttt_nick') || ''; } catch (e) { return ''; } }
-    function tok() { try { return localStorage.getItem('ttt_dev') || ''; } catch (e) { return ''; } }
-    function seen() { try { return sessionStorage.getItem(FLAG) === '1'; } catch (e) { return true; } }
-    function mark() { try { sessionStorage.setItem(FLAG, '1'); } catch (e) {} }
-    function modal() {
-      try { return document.body ? (document.body.innerText || '').indexOf('الجهاز ده مش مفعّل') > -1 : false; } catch (e) { return false; }
-    }
+    function g(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+    function done() { try { return sessionStorage.getItem(FLAG) === '1'; } catch (e) { return true; } }
+    function modal() { try { return (document.body.innerText || '').indexOf('الجهاز ده مش مفعّل') > -1; } catch (e) { return false; } }
     function go() {
       try {
-        var n = nick(), t = tok();
-        if (!n || !t || t.length < 16) return;
-        if (!modal() || seen()) return;
-        mark();
-        if (!window.sb || typeof window.sb.rpc !== 'function') return;
-        window.sb.rpc('bind_device', { nick: n, tok: t }).then(function (r) {
-          if (r && r.data === 'ok') { setTimeout(function () { try { location.reload(); } catch (e) {} }, 700); }
-        }, function () {});
+        var n = g('ttt_nick'), t = g('ttt_dev');
+        if (!n || !t || t.length < 16 || !modal() || done()) return;
+        fetch(URL, {
+          method: 'POST',
+          headers: { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nick: n, tok: t })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          if (d === 'ok') {
+            try { sessionStorage.setItem(FLAG, '1'); } catch (e) {}
+            setTimeout(function () { try { location.reload(); } catch (e) {} }, 600);
+          }
+        }).catch(function () {});
       } catch (e) {}
     }
-    setTimeout(go, 6000);
+    setTimeout(go, 5000);
     try { document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(go, 1500); }); } catch (e) {}
   } catch (e) {}
 })();
