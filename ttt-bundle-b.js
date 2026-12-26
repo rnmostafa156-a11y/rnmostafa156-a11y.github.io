@@ -5297,6 +5297,8 @@ window.TTT_PACK = { grid:1, nav:1, badge:1, acct:1, ticker:1 };
   function render() {
     var list = D.getElementById('honorAlwaysList');
     if (!list || !rows) return;
+    if (list.__ra === fetchedAt && list.childElementCount) return;
+    list.__ra = fetchedAt;
     rows.sort(function (a, b) { return b.minutes - a.minutes; });
     var cnt = D.getElementById('honorAlwaysCount');
     if (cnt) cnt.textContent = '(' + rows.length + ' عضو)';
