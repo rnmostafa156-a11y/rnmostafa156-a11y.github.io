@@ -87,13 +87,22 @@
       lss(KEY, last);
       var n = purgeBank();
       try { window.__tttBankVer = 0; } catch (e) {}
+      /* نفس الطبقات التانية تتفرّغ عشان الجديد يبان من غير مسح بيانات المتصفح */
+      ['__g75clearIndex', '__gate57', '__gate55', '__g74clear'].forEach(function (nm) {
+        try {
+          var o = window[nm];
+          if (typeof o === 'function') o();
+          else if (o && typeof o.clear === 'function') o.clear();
+        } catch (e) {}
+      });
       toast('🔔 نزلت أسئلة جديدة — افتح المادة وهتلاقيها');
       try {
         var q = document.getElementById('quizScreen');
-        if (q && !q.classList.contains('hidden')) {
-          var b = document.getElementById('quizReload') || document.getElementById('qRefresh');
-          if (b) b.click();
-        }
+        var pl = document.getElementById('quizPlay');
+        var qOn = q && !q.classList.contains('hidden');
+        var playing = pl && !pl.classList.contains('hidden');
+        /* الطالب واقف على قايمة الأسئلة بس: نعيد رسمها. لو بيسأل أو في امتحان منلمسش */
+        if (qOn && !playing && typeof window.showQuiz === 'function') window.showQuiz();
       } catch (e) {}
       window.__g90Purged = n;
     }

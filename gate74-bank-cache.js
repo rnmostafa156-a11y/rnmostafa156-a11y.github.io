@@ -29,8 +29,8 @@
          (الأسئلة نفسها بعد ما الطالب يفتح مادة) بيفضل متكاش عادي لأنه كبير. */
       content_quiz_v1: 0,
       content_files_v1: 0,
-      free_samples_v1: 2 * HOUR,
-      free_catalog_v1: 1 * HOUR,
+      free_samples_v1: 15 * 60 * 1000,
+      free_catalog_v1: 5 * 60 * 1000,
       /* lock_status بينده كل ١٠ ثواني تقريبًا — ٣٠ ثانية كفاية ومش بيأثر على الأقفال */
       lock_status: 30 * 1000
     };
