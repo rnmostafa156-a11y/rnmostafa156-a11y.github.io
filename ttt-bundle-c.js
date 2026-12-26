@@ -6119,10 +6119,10 @@ try{
       var list = $('xML');
       if (!list) return;
       var it = $(ITEM);
-      if (!locked()) { if (it) it.style.display = 'none'; return; }
+      if (!locked()) { if (it && it.style.display !== 'none') it.style.display = 'none'; return; }
       if (it) {
-        it.style.display = '';
-        if (it.parentNode !== list) list.insertBefore(it, list.firstChild);
+        if (it.style.display !== '') it.style.display = '';
+        if (it.parentNode !== list || list.firstChild !== it) list.insertBefore(it, list.firstChild);
         return;
       }
       var b = document.createElement('button');
