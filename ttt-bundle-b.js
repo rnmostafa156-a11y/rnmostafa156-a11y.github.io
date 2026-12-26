@@ -1197,9 +1197,9 @@ try {
 const order = ['campNameIn', 'multiIn', 'boardIn', 'annIn', 'fbList', 'fFile', 'keyStatus', 'adminCamps', 'adminParts', 'adminMembers'];
 const doOrder = () => {
 const ref = Array.prototype.find.call(as.children, x => x.tagName === 'BUTTON');
-order.forEach(id => { const c = cardOf(id); if(c) as.insertBefore(c, ref || null); });
+order.forEach(id => { const c = cardOf(id); if(c && c.nextSibling !== (ref || null)) as.insertBefore(c, ref || null); });
 const v = Array.prototype.find.call(as.querySelectorAll('.card'), x => (x.textContent || '').indexOf('اللي دخلوا التطبيق') !== -1 && x.querySelector('h3'));
-if(v) as.insertBefore(v, ref || null);
+if(v && v.nextSibling !== (ref || null)) as.insertBefore(v, ref || null);
 };
 doOrder();
 try { const _sa2 = showAdmin; showAdmin = function(){ const r = _sa2.apply(this, arguments); setTimeout(doOrder, 1200); setTimeout(doOrder, 3500); return r; }; } catch(e) {}
