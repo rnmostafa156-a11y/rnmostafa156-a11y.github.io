@@ -11,7 +11,11 @@
     window.__g90 = 1;
 
     var KEY = 'g90|stamp';
-    var EVERY = 20000;
+    // gate91: مدة السؤال بتتحدد حسب حالة الشاشة بدل ٢٠ ثانية ثابتة
+    var EVERY_QUIZ = 4000;    // شاشة الأسئلة مفتوحة = الطالب بيحل دلوقتي
+    var EVERY_LIST = 9000;    // أي شاشة تانية والمستخدم لسه بيتفاعل
+    var EVERY_IDLE = 30000;   // مفيش تفاعل من ٣ دقايق أو التاب مخفي
+    var idleAt = Date.now();
     var KEEP = /ttt_nick|ttt_dev|ttt_best|ttt_qod|ttt_timer|ttt_tracked|ttt_chat_seen|pass|token|nick|ttt_epoch/i;
     var CACHE = /content_quiz_v1|content_files_v1|^g\d{2}\||^g\d{2}ver$|^g\d{2}mig$|^ttt_g64_|^ttt_bank_ver$|^g75p\|/;
 
@@ -94,9 +98,22 @@
       window.__g90Purged = n;
     }
 
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
-    window.addEventListener('focus', check);
-    setInterval(check, EVERY);
-    setTimeout(check, 2500);
+    function cadence() {
+      try {
+        if (document.hidden) return EVERY_IDLE;
+        if (Date.now() - idleAt > 180000) return EVERY_IDLE;
+        var q = document.getElementById('quizScreen');
+        if (q && !q.classList.contains('hidden')) return EVERY_QUIZ;
+        return EVERY_LIST;
+      } catch (e) { return EVERY_LIST; }
+    }
+    function tick() { check(); setTimeout(tick, cadence()); }
+    function markActive() { idleAt = Date.now(); }
+    ['click', 'touchstart', 'keydown', 'scroll'].forEach(function (ev) {
+      document.addEventListener(ev, markActive, { passive: true, capture: true });
+    });
+    document.addEventListener('visibilitychange', function () { markActive(); if (!document.hidden) check(); });
+    window.addEventListener('focus', function () { markActive(); check(); });
+    setTimeout(tick, 2500);
   } catch (e) { window.__g90Err = String(e && e.message || e); }
 })();
