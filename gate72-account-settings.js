@@ -120,9 +120,8 @@
         var b = kids[i];
         if (b.id === MENU_ITEM) continue;
         if (b.tagName !== 'BUTTON') continue;
-        if (isKeep(b)) { b.style.display = ''; continue; }
-        b.style.display = 'none';
-        b.setAttribute('data-g72hidden', '1');
+        if (isKeep(b)) { if (b.style.display !== '') b.style.display = ''; continue; }
+        if (b.style.display !== 'none') { b.style.display = 'none'; b.setAttribute('data-g72hidden', '1'); }
       }
       if (!$('' + MENU_ITEM)) {
         var it = document.createElement('button');
