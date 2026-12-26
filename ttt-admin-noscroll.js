@@ -431,7 +431,16 @@
     decorate();
     snapAll();
   }
-  setInterval(function () { try { boot(); } catch (e) {} }, 500);
+  /* المؤقت كان بيعيد decorate+snap كل ٥٠٠ مللي حتى لو مفيش تغيير = فطّة في لوحة الأدمن.
+     بقى بيشتغل بس عند تغيّر حالة الفتح/القفل. التحديث مع كل إعادة بناء بيجي من الـMutationObserver. */
+  var __admOpen = null;
+  setInterval(function () {
+    try {
+      var adm = $('adminScreen');
+      var open = !!(adm && !adm.classList.contains('hidden'));
+      if (open !== __admOpen) { __admOpen = open; boot(); }
+    } catch (e) {}
+  }, 500);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { try { boot(); } catch (e) {} });
   else { try { boot(); } catch (e) {} }
   window.__tttStillApi = { decorate: decorate, snap: snapAll, fix: fixAll, days: DAYS };
