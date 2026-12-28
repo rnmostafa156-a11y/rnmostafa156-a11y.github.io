@@ -1469,9 +1469,30 @@ async function kickParticipant(id){
   refreshList();
 }
 
+let adminDataSig = '';
 async function loadAdminData(){
   const { data: camps } = await sb.from('camps').select('*').order('created_at', { ascending: false }).limit(10);
   const ac = $('adminCamps');
+  /* gate94: بنقارن البيانات قبل الرسم. إعادة بناء الكروت كل ٤٥ ثانية كانت بتعمل نطة
+     والقائمة كانت بترجع لفوق. مفيش رسم لو مفيش تغيير حقيقي. */
+  const _cSig = (camps || []).map(c => [c.id, c.name, c.duration_minutes, c.starts_at,
+    (new Date(c.starts_at).getTime() + c.duration_minutes * 60000 > Date.now()) ? 1 : 0].join('~')).join('|');
+  if (_cSig === adminDataSig && ac && ac.firstChild) {
+    const { data: _m } = await sb.from('members').select('nickname,total_minutes,current_streak').order('total_minutes', { ascending: false });
+    const _mSig = (_m || []).map(m => [m.nickname, m.total_minutes, m.current_streak].join('~')).join('|');
+    const am2 = $('adminMembers');
+    if (_mSig === adminDataSig + '#m' && am2 && am2.firstChild) return;
+    adminDataSig = _cSig;
+    am2.innerHTML = '';
+    (_m || []).forEach(m => {
+      const d = document.createElement('div');
+      d.className = 'row';
+      d.innerHTML = '<span>' + esc(m.nickname) + '</span><span>' + m.total_minutes + ' د · 🔥' + m.current_streak + '</span>';
+      am2.appendChild(d);
+    });
+    adminDataSig = _cSig + '#m' + _mSig;
+    return;
+  }
   ac.innerHTML = '';
   (camps || []).forEach(c => {
     const end = new Date(new Date(c.starts_at).getTime() + c.duration_minutes * 60000);
@@ -1487,6 +1508,8 @@ async function loadAdminData(){
 
   const { data: members } = await sb.from('members').select('*').order('total_minutes', { ascending: false });
   const am = $('adminMembers');
+  const _mSig2 = (members || []).map(m => [m.nickname, m.total_minutes, m.current_streak].join('~')).join('|');
+  adminDataSig = _cSig + '#m' + _mSig2;
   am.innerHTML = '';
   (members || []).forEach(m => {
     const d = document.createElement('div');
@@ -3456,7 +3479,17 @@ const v = Array.prototype.find.call(as.querySelectorAll('.card'), x => (x.textCo
 if(v && v.nextSibling !== (ref || null)) as.insertBefore(v, ref || null);
 };
 doOrder();
-try { const _sa2 = showAdmin; showAdmin = function(){ const r = _sa2.apply(this, arguments); setTimeout(doOrder, 1200); setTimeout(doOrder, 3500); return r; }; } catch(e) {}
+try { const _sa2 = showAdmin; showAdmin = function(){ const r = _sa2.apply(this, arguments);
+  try { requestAnimationFrame(function(){ try { doOrder(); } catch(e) {} }); } catch(e) {}
+  return r; }; } catch(e) {}
+/* gate94: ترتيب الكروت بعد ما بيانات الأدمن توصل، مش بتوقيت ثابت (كان بينط بعد ١.٢ و٣.٥ ثانية) */
+try {
+  if (typeof loadAdminData === 'function') {
+    const _lad94 = loadAdminData;
+    loadAdminData = async function(){ const out = await _lad94.apply(this, arguments);
+      try { doOrder(); } catch(e) {} return out; };
+  }
+} catch(e) {}
 ['fbList', 'adminMembers', 'adminParts', 'adminCamps'].forEach((id, k) => {
 const c = cardOf(id); if(!c) return;
 const hd = c.querySelector('h3.sec'); if(!hd) return;
@@ -15474,9 +15507,15 @@ try{
     'border-radius:11px!important;border:1px solid rgba(196,181,253,.4)!important;background:#1e1b4b!important;' +
     'color:#fff!important;font-size:.86rem!important;text-align:right!important;margin:0!important;height:auto!important';
 
+  var paintSig = '';
   function paintCard() {
     var card = $('fpCard'); if (!card) return;
     var box = $('fpList'); if (!box) return;
+    /* gate94: مفيش إعادة رسم لو البيانات زي ما هي — إعادة الرسم كل ١٥ ثانية كانت بتعمل نطة في الشاشة */
+    var sig = rows.map(function (r) { return [r.who, r.device, r.created_at || r.at].join('~'); }).join('|') +
+              '|' + (accts ? accts.length : 0);
+    if (sig === paintSig && box.firstChild) return;
+    paintSig = sig;
     box.textContent = '';
     if (!rows.length) { box.appendChild(mk('div', 'empty', 'مفيش طلبات استرجاع دلوقتي.')); return; }
     rows.forEach(function (r) {
@@ -15878,11 +15917,16 @@ try{
     });
   }
 
+  var nunSig = '';
   function paintNoUser() {
     var card = $('nunCard'); if (!card) return;
     var box = $('nunList'); if (!box) return;
-    box.textContent = '';
     var rows = nunRows || [];
+    /* gate94: نفس الحكاية — مفيش إعادة رسم من غير تغيير حقيقي */
+    var sig = rows.map(function (r) { return String(r.nick || '') + '~' + String(r.user || ''); }).join('|');
+    if (sig === nunSig && box.firstChild) return;
+    nunSig = sig;
+    box.textContent = '';
     var cnt = $('nunCnt');
     if (cnt) cnt.textContent = rows.length ? (rows.length + ' عضو من غير يوزر (من إجمالي الأعضاء)') : 'كل الأعضاء عندهم يوزر ✅';
     if (!rows.length) { box.appendChild(mk('div', 'empty', 'مفيش حسابات بدون يوزر دلوقتي.')); return; }
@@ -19908,15 +19952,20 @@ try{
   function fixOne(id, el) {
     var a = anchors[id]; if (!a) return;
     var top = el.getBoundingClientRect().top, arr = all(SEL, el), cand = null, i;
-    for (i = 0; i < arr.length; i++) { if (keyOf(arr[i]) === a.key) { cand = arr[i]; break; } }
-    if (!cand) {
-      var same = arr.filter(function (x) { return x.className === a.cls; });
-      cand = same[a.idx] || null;
-    }
+    var same = arr.filter(function (x) { return x.className === a.cls; });
+    var byKey = [];
+    for (i = 0; i < arr.length; i++) { if (keyOf(arr[i]) === a.key) byKey.push(arr[i]); }
+    /* gate95: صفوف قائمة الأدمن كلها بنفس الـkey ('row||')، فالمطابقة كانت بتلقط أول صف
+       مش الصف اللي اتسجّل، والفرق كان بيتكتب في scrollTop كل مرة = نطة فوق وتحت.
+       لو المفتاح مش فريد، نستخدم مكان الصف اللي اتسجّل. */
+    if (byKey.length === 1) cand = byKey[0];
+    else if (same[a.idx] && byKey.indexOf(same[a.idx]) !== -1) cand = same[a.idx];
+    else cand = byKey[0] || same[a.idx] || null;
     if (!cand) return;
     var d = (cand.getBoundingClientRect().top - top) - a.off;
     /* الإصلاح: مفيش صندوق دياج على شاشة الأدمن (كان بيظهر مربع JUMP) */
-    if (Math.abs(d) >= 2) { fixing = true; el.scrollTop = el.scrollTop + d; fixing = false; }
+    /* ومفيش تصحيح أكبر من الشاشة نفسها — ده دايماً قياس غلط */
+    if (Math.abs(d) >= 2 && Math.abs(d) < el.clientHeight) { fixing = true; el.scrollTop = el.scrollTop + d; fixing = false; }
   }
   function snapAll() { if (fixing) return; scrollers().forEach(function (p) { snapOne(p[0], p[1]); }); }
   function fixAll() { scrollers().forEach(function (p) { fixOne(p[0], p[1]); }); }
