@@ -27,7 +27,12 @@
       '#adminScreen.g96 .card>input,#adminScreen.g96 .card>textarea,#adminScreen.g96 .card>select{margin-top:6px}',
       '#adminScreen.g96 .card>button{margin-top:8px}',
       '#adminScreen.g96 .card .g96row{display:flex;gap:8px;flex-wrap:nowrap;margin-top:8px}',
-      '#adminScreen.g96 .card .g96row>button{flex:1 1 0;min-width:0;margin:0!important}'
+      '#adminScreen.g96 .card .g96row>button{flex:1 1 0;min-width:0;margin:0!important}',
+      '#adminScreen.g96>button{order:90;margin:6px 0 0!important;padding:9px 12px!important;font-size:.84rem!important;opacity:.92}',
+      '#adminScreen.g96>div:not(.card):not(#adminTabs){order:90}',
+      /* مسافات موحّدة بين الكروت — كارت باسورد الاستعادة كان عليه margin-bottom ٩٦px من طبقة قديمة،
+         ولما بقى فوق كانت بتبان كفراغ كبير */
+      '#adminScreen.g96>.card{margin-top:0!important;margin-bottom:12px!important}'
     ].join('');
 
     function $(id) { return document.getElementById(id); }
@@ -65,9 +70,11 @@
       var kids = scr.children;
       for (var i = 0; i < kids.length; i++) {
         var c = kids[i];
-        if (!c.classList || !c.classList.contains('card')) continue;
-        var o = pick(map, origTitle(c));
-        var v = o ? String(o) : '50';
+        if (!c.classList) continue;
+        var v;
+        if (c.id === 'adminTabs') v = '-1';                    /* شريط التابات يفضل فوق دايماً */
+        else if (c.classList.contains('card')) v = String(pick(map, origTitle(c)) || 50);
+        else v = '90';                                          /* أي زرار/عنصر بره الكروت (خروج/رجوع) يروح الآخر */
         if (c.style.order !== v) c.style.order = v;
       }
     }
