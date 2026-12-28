@@ -17753,6 +17753,9 @@ try{
   'use strict';
   if (window.__g67admin) return; window.__g67admin = 1;
   var memo = [];
+  /* gate96: تصفير ذاكرة السكرول (بتُنادى لما الأدمن يغيّر التاب — مصطفى وافق ٢٨ ديسمبر).
+     الدالة إضافية ومالهاش أي تأثير لو محدش ناداها. */
+  try { window.__tttScrollMemReset = function () { try { memo.length = 0; } catch (e) {} }; } catch (e) {}
   var userAt = 0, tmr = null;
   ['wheel','touchstart','touchmove'].forEach(function (ev) {
     window.addEventListener(ev, function () { userAt = Date.now(); }, { passive: true, capture: true });
