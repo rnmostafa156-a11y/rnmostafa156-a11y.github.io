@@ -113,6 +113,30 @@
       badge($('adminCamps'), '.campItem');
       badge($('adminParts'), 'li');
       rows();
+      bindScrollReset();
+    }
+
+    /* تصفير السكرول عند تغيير التاب (بس) — مصطفى وافق عليه ٢٨ ديسمبر */
+    function bindScrollReset() {
+      var scr = $('adminScreen');
+      if (!scr || scr.__g96sr) return;
+      scr.__g96sr = 1;
+      scr.addEventListener('click', function (e) {
+        var t = e.target;
+        var hit = t && t.closest ? t.closest('#adminTabs button,#adminTabs [data-t],#admBar .it,#admBar button,#admBar [data-t]') : null;
+        if (!hit) return;
+        var go = function () {
+          try { if (window.__tttScrollMemReset) window.__tttScrollMemReset(); } catch (x) {}
+          try { scr.scrollTop = 0; } catch (x) {}
+          try { if (window.scrollY) window.scrollTo(0, 0); } catch (x) {}
+          /* لازم نعيد تسجيل نقطة التثبيت بعد التصفير، وإلا gate95 يرجّع المكان القديم */
+          try { if (window.__tttStillApi && window.__tttStillApi.snap) window.__tttStillApi.snap(); } catch (x) {}
+        };
+        try { (window.requestAnimationFrame || setTimeout)(go, 0); } catch (x) {}
+        setTimeout(go, 60);
+        setTimeout(go, 260);
+        setTimeout(go, 650);
+      }, true);
     }
 
     var t = null;
