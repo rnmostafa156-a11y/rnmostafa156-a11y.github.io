@@ -8597,7 +8597,7 @@ try{
     }
     if(d && d.reason === 'expired'){
       return { title: 'اشتراكك خلص',
-        msg: 'اشتراكك كان خلص ' + (d.expires_at ? 'يوم ' + arDate(d.expires_at) : '') + '.<br>جدد بـ' + p + ' ج كل ' + dd + ' يوم وهيفتح على طول.' };
+        msg: 'اشتراكك كان خلص ' + (d.expires_at ? 'يوم ' + arDate(d.expires_at) : '') + '.<br>جدد بـ' + p + ' ج وهيفتح على طول.' };
     }
     if(d && d.reason === 'throttle'){
       return { title: 'استنى شوية', msg: 'محاولات كتير في وقت قصير. استنى ربع ساعة وجرّب تاني.' };
@@ -8606,7 +8606,7 @@ try{
       return { title: 'اكتب اسمك الأول',
         msg: 'اكتب اسمك في الشاشة الأولى عشان نعرف مين بذاكر.<br>ولو عندك رمز اشتراك اكتبه هنا وهيفتح معاك.' };
     }
-    return { title: 'المحتوى مقفول', msg: 'اشترك عشان تفتح كل الأقسام.<br>الاشتراك <b>' + p + ' ج كل ' + dd + ' يوم</b>.' };
+    return { title: 'المحتوى مقفول', msg: 'اشترك عشان تفتح كل الأقسام.<br>الاشتراك <b>' + p + ' ج</b>.' };
   }
   function openSheet(){
     addCss();
@@ -8655,11 +8655,11 @@ try{
     var im = logo();
     o.innerHTML = '<div class="sh">'
       + '<div class="hd">' + (im ? '<img class="lg" src="' + im + '" alt="">' : '') + '<h3>الاشتراك</h3><button class="x" id="lockX2" type="button">✕</button></div>'
-      + '<div style="text-align:center"><span class="tag">' + p + ' ج كل ' + dd + ' يوم</span></div>'
+      + '<div style="text-align:center"><span class="tag">' + p + ' ج</span></div>'
       + '<ol>'
       +   '<li>كلّم الدعم وخد رمز التفعيل.</li>'
       +   '<li>ادفع ' + p + ' ج كاش.</li>'
-      +   '<li>ارجع هنا، اكتب الرمز، وهيفتح معاك ' + dd + ' يوم.</li>'
+      +   '<li>ارجع هنا، اكتب الرمز، وهيفتح معاك على طول.</li>'
       + '</ol>'
       + (cfg.pay_note ? '<div class="foot">' + esc(cfg.pay_note) + '</div>' : '')
       + (wa ? '<button class="b sub2" id="lockWa" type="button">💬 واتساب الدعم</button>' : '')
@@ -9087,7 +9087,7 @@ try{
 
   async function gen(){
     var n = await askNum('كام رمز تحب تولّد؟', 5); if(n == null) return;
-    var d = await askNum('المدة بالأيام لكل رمز؟', (cfg && cfg.days) || 15); if(d == null) return;
+    var d = await askNum('المدة بالأيام لكل رمز؟', (cfg && cfg.days) || 21); if(d == null) return;
     var r = await rpc('lock_admin_new', { p_count: parseInt(n, 10) || 1, p_days: parseInt(d, 10) || 15 });
     var data = r && r.data;
     if(!data || data.denied){ toast('مقدرتش أولّد. اتأكد إنك داخل بحساب الأدمن.'); return; }
@@ -9117,7 +9117,7 @@ try{
     s.textContent = '';
     var chips = modeChips();
     var price = h('input', { cls: 's', type: 'number', value: String((cfg && cfg.price_egp) || 50), placeholder: 'سعر الاشتراك بالجنيه' });
-    var days = h('input', { cls: 's', type: 'number', value: String((cfg && cfg.days) || 15), placeholder: 'عدد أيام الاشتراك' });
+    var days = h('input', { cls: 's', type: 'number', value: String((cfg && cfg.days) || 21), placeholder: 'عدد أيام الاشتراك (مش بيظهر للطالب)' });
     var maxd = h('input', { cls: 's', type: 'number', value: String((cfg && cfg.max_devices) || 2), placeholder: 'عدد الأجهزة المسموحة' });
     var wa = h('input', { cls: 's', value: String((cfg && cfg.wa) || ''), placeholder: 'واتساب للاشتراك (2010… أو فاضي)' });
     wa.style.direction = 'ltr'; wa.style.textAlign = 'left';
@@ -9129,17 +9129,27 @@ try{
     s.appendChild(price); s.appendChild(days); s.appendChild(maxd); s.appendChild(wa); s.appendChild(tg); s.appendChild(note);
     s.appendChild(btn('💾 احفظ الإعدادات', 'join', async function(){
       var mode = chips.getAttribute('data-mode') || 'all';
+      var pv = parseInt(price.value, 10), dv = parseInt(days.value, 10), mv = parseInt(maxd.value, 10);
+      if(!(pv > 0)){ toast('اكتب سعر صحيح — رقم أكبر من صفر'); return; }
+      if(!(dv > 0)){ toast('اكتب عدد أيام صحيح — رقم أكبر من صفر'); return; }
+      if(!(mv > 0)) mv = 2;
       var r = await rpc('lock_admin_set_config', {
         p_mode: mode,
-        p_price: parseInt(price.value, 10),
-        p_days: parseInt(days.value, 10),
-        p_max: parseInt(maxd.value, 10),
+        p_price: pv,
+        p_days: dv,
+        p_max: mv,
         p_wa: wa.value.trim(),
         p_tg: tg.value.trim(),
         p_pay_note: note.value.trim()
       });
-      if(r && r.data && !r.data.denied && !r.data.err){ toast('اتحفظ ✅'); cfg = r.data; load(true); }
-      else toast('مقدرتش أحفظ. اتأكد إنك داخل بحساب الأدمن.');
+      if(r && r.data && !r.data.denied && !r.data.err){
+        cfg = r.data;
+        var gp = parseInt(r.data.price_egp, 10), gd = parseInt(r.data.days, 10);
+        /* نتأكد إن اللي اتخزن هو اللي اتكتب، مش قيمة قديمة */
+        if(gp !== pv || gd !== dv) toast('السيرفر حفظ ' + gp + ' ج / ' + gd + ' يوم — مش زي اللي كتبته. جرّب تاني.');
+        else toast('اتحفظ ✅ ' + gp + ' ج / ' + gd + ' يوم');
+        load(true);
+      } else toast('مقدرتش أحفظ. اتأكد إنك داخل بحساب الأدمن.');
     }));
     if(!(cfg && cfg.mode === 'all')) s.appendChild(h('div', { cls: 'lkHint', style: 'margin-top:8px', text: 'ملاحظة: «مطفي» معناها مفيش أقفال خالص لحد ما تختار «مقفول للكل».' }));
   }
@@ -12430,7 +12440,7 @@ try{
       if (cur) cur.style.display = hasPrice ? '' : 'none';
       if (chips) {
         chips.textContent = '';
-        if (cfg.days) chips.appendChild(el('span', 'g45chip', cfg.days + ' يوم'));
+        /* مدة الاشتراك مش بتظهر للطالب — بتتحدد من إعدادات الأدمن بس */
         chips.appendChild(el('span', 'g45chip', 'كل المواد والأسئلة'));
       }
     }
@@ -14021,7 +14031,7 @@ try{
     function lineText() {
       var c = cfgOf(), p = c.price_egp || 50, d = c.days || 21;
       var wa = String(c.wa || '01144462949').replace(/[^0-9]/g, '') || '01144462949';
-      return 'الاشتراك ' + p + ' جنيه / ' + d + ' يوم — الدفع كاش على ' + wa + '، والكود بيوصلك على واتساب أو تلجرام بعد ما تبعت سكرين التحويل';
+      return 'الاشتراك ' + p + ' جنيه — الدفع كاش على ' + wa + '، والكود بيوصلك على واتساب أو تلجرام بعد ما تبعت سكرين التحويل';
     }
     var LABEL  = 'عندك كود؟ اكتبه هنا';
     var GREEN  = 'تفعيل الرمز';
@@ -14550,7 +14560,7 @@ try{
       b.appendChild(sp);
       var sm = document.createElement('small');
       var c = price();
-      sm.textContent = arNum(c.p) + ' ج · ' + arNum(c.d) + ' يوم';
+      sm.textContent = arNum(c.p) + ' ج';
       b.appendChild(sm);
       b.onclick = function (ev) {
         if (ev) { ev.preventDefault(); ev.stopPropagation(); }
@@ -17227,7 +17237,7 @@ try{
       c.appendChild(h);
       var t = totals(cat && cat.subjects), pr = price();
       var line = el('div', 'g65line');
-      line.innerHTML = 'كل المواد والدروس هنا مقفولة. اشترك بـ<b>' + ar(pr.p) + ' ج / ' + ar(pr.d) + ' يوم</b> '
+      line.innerHTML = 'كل المواد والدروس هنا مقفولة. اشترك بـ<b>' + ar(pr.p) + ' ج</b> '
         + 'وهتفتح <b>' + ar(t.q) + ' سؤال</b> في <b>' + ar(t.s) + ' مواد</b>.';
       c.appendChild(line);
       var b = el('button', 'amber', 'اشترك الآن');
