@@ -249,8 +249,8 @@
 
     /* جداول بتتقرأ بس (GET) */
     var TABLE_TTL = {
-      honor_board: 5 * MIN,
-      quiz_board: 5 * MIN,
+      honor_board: 20 * 1000,
+      quiz_board: 20 * 1000,
       members: 5 * MIN,
       member_minutes: 5 * MIN,
       quiz_subjects: 10 * MIN,
@@ -6178,6 +6178,7 @@ window.TTT_PACK = { grid:1, nav:1, badge:1, acct:1, ticker:1 };
         lastSeen = t;
         burst(e);
         if(myPts !== null) setPts(myPts + 2, false);
+        setTimeout(fetchPts, 2000);   /* طابق الرقم مع السيرفر بعد الإجابة */
       }catch(e){}
     }
     function watchExp(){
@@ -13261,7 +13262,7 @@ try{
   if (window.__gate56) return;
   window.__gate56 = 1;
 
-  var EVERY = 60000;
+  var EVERY = 20000;
   var timer = null;
   var last = 0;
 
@@ -19146,8 +19147,8 @@ try{
     var MIN = 60 * 1000;
 
     var POLL_TTL = {
-      honor_board: 5 * MIN,
-      quiz_board: 5 * MIN,
+      honor_board: 20 * 1000,
+      quiz_board: 20 * 1000,
       announcements: 5 * MIN,
       app_board: 5 * MIN,
       members: 5 * MIN,
